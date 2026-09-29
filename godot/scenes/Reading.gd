@@ -113,8 +113,8 @@ func _ready() -> void:
 	# player without a mouse cannot reach READ IT to end the turn.
 	UIKit.focus_first(focus_on, self)
 	_deal_in()
-	# Last, so it is over the page's containers: the machine on the table.
-	root.add_child(_the_minitel())
+	# Last, so they are over the page's containers: the things on the table.
+	_the_room_to_touch(root)
 
 
 ## WHO IS SITTING THERE: their portrait, their name and job, their element, and
@@ -709,45 +709,225 @@ func _span_of(cards: Array, origin: Control) -> Vector2:
 	return Vector2(left - at, right - at)
 
 
-## THE MINITEL ON THE TABLE IS A MINITEL. The room draws it (Table.gd); this
-## puts a hand on it: pointing at it lights its screen, and pressing it turns to
-## the machine — the terminal, with the reading waiting behind it and BACK
-## returning to it as it was. A thing in the room that does what it is, rather
-## than a menu that happens to have its name.
+## THE THINGS ON THE TABLE ARE THINGS. The room draws them (Table.gd); this
+## puts a hand on the ones room.json's `touch` names. Pointing at one lights
+## it; pressing it does what the thing does — the Minitel is dialled, the door
+## is listened at, your own tea is sipped. A thing in the room that does what it
+## is, rather than a menu that happens to have its name.
 ##
-## Its size follows the room's, which is the screen's, every time the screen
-## changes shape.
-func _the_minitel() -> Control:
+## `does` is one of DOES; a `touch` entry naming anything else is reported at
+## load (Feel.room_problems()) and left alone here.
+const DOES := ["dial", "listen", "sip"]
+
+
+## Where a hand goes for each `does`, on a screen of size `s`: the same
+## measurements the room draws with.
+static func touch_rect(does: String, s: Vector2) -> Rect2:
+	match does:
+		"dial":
+			return Table.minitel_rect(s)
+		"listen":
+			return Table.door_rect(s)
+		"sip":
+			return Table.cup_rect(s)
+	return Rect2()
+
+
+func _the_room_to_touch(root: Control) -> void:
+	_room = root.find_child("Room", false, false)
+	if _room != null:
+		_room.set_meta("tea", _tea_left())
+	for id in Content.touch:
+		var rec: Dictionary = Content.touch[id]
+		if DOES.has(str(rec.get("does", ""))):
+			root.add_child(_touchable(str(id), rec))
+
+
+## One thing on the table a hand can go to. Its size follows the room's, which
+## is the screen's, every time the screen changes shape.
+func _touchable(id: String, rec: Dictionary) -> Control:
+	var does := str(rec.get("does", ""))
 	var b := Button.new()
-	b.name = "MinitelOnTheTable"
+	b.name = "Touch_" + id
 	b.flat = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.tooltip_text = I18n.t("The Minitel. Dial 3615.")
-	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.tooltip_text = I18n.content("room/" + id, "hint", str(rec.get("hint", "")))
+	for style in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(style, StyleBoxEmpty.new())
 	var place := func() -> void:
-		var r := Table.minitel_rect(get_viewport_rect().size)
+		var r := touch_rect(does, get_viewport_rect().size)
 		b.position = r.position
 		b.size = r.size
 	place.call()
 	get_viewport().size_changed.connect(place)
-	# Lit while a pointer or the focus is on it: the tube glows, the way it
-	# would if you leaned toward it.
+	# Lit while a pointer or the focus is on it, the way a thing is when you
+	# lean toward it.
 	b.draw.connect(func():
 		if b.is_hovered() or b.has_focus():
-			var glass := Rect2(b.size * Vector2(0.14, 0.12), b.size * Vector2(0.72, 0.62))
-			for i in 4:
-				b.draw_rect(glass.grow(float(i) * 3.0), Color(0.36, 0.70, 0.41, 0.10 - float(i) * 0.02))
-			b.draw_rect(glass, Color(0.63, 0.94, 0.68, 0.35), false, 1.5))
+			_draw_lit(b, does))
 	for sig in ["mouse_entered", "mouse_exited", "focus_entered", "focus_exited"]:
 		b.connect(sig, b.queue_redraw)
-	b.pressed.connect(func():
-		Audio.play("ui_press")
-		Nav.goto_minitel(scene_file_path))
+	b.pressed.connect(_touch.bind(id, b.get_instance_id()))
 	return b
+
+
+func _draw_lit(b: Control, does: String) -> void:
+	if does == "dial":
+		# The tube glows, phosphor green.
+		var glass := Rect2(b.size * Vector2(0.14, 0.12), b.size * Vector2(0.72, 0.62))
+		for i in 4:
+			b.draw_rect(glass.grow(float(i) * 3.0), Color(0.36, 0.70, 0.41, 0.10 - float(i) * 0.02))
+		b.draw_rect(glass, Color(0.63, 0.94, 0.68, 0.35), false, 1.5)
+		return
+	# Everything else catches the lamp.
+	var lamp := Color(1.0, 0.82, 0.52)
+	for i in 4:
+		b.draw_rect(Rect2(Vector2.ZERO, b.size).grow(float(i) * 2.0), Color(lamp, 0.05 - float(i) * 0.01))
+	b.draw_rect(Rect2(Vector2.ZERO, b.size), Color(lamp, 0.22), false, 1.0)
+
+
+func _touch(id: String, button_id: int) -> void:
+	var rec: Dictionary = Content.touch.get(id, {})
+	var button = instance_from_id(button_id)
+	var where: Rect2 = (button as Control).get_global_rect() if is_instance_valid(button) else Rect2()
+	match str(rec.get("does", "")):
+		"dial":
+			Audio.play("ui_press")
+			Nav.goto_minitel(scene_file_path)
+		"listen":
+			_listen(id, rec, where)
+		"sip":
+			_sip(id, rec, where)
+
+
+## How many are still waiting tonight, after the one sitting here: the hours of
+## the night left to go.
+static func waiting() -> int:
+	return maxi(0, 7 - int(Run.state.get("step", 0)))
+
+
+## The line the door gives for `n` still waiting: the entry with the highest
+## `waiting_from` that `n` reaches.
+static func door_line(id: String, rec: Dictionary, n: int) -> String:
+	var best := -1
+	var at := -1
+	var lines: Array = rec.get("lines", [])
+	for i in lines.size():
+		var from := int(lines[i].get("waiting_from", 0))
+		if n >= from and from > best:
+			best = from
+			at = i
+	if at < 0:
+		return ""
+	return I18n.content("room/" + id, "line%d" % at, str(lines[at].get("line", "")))
+
+
+## LISTENING AT THE DOOR. If anybody is still out there, somebody knocks back,
+## softly — the door rattles in its frame and the knock is felt — and either
+## way the door says how full the bench is.
+func _listen(id: String, rec: Dictionary, where: Rect2) -> void:
+	var n := waiting()
+	if n > 0:
+		Feel.play(str(rec.get("feel", "")), null, {"at": where.get_center()})
+		Audio.play("knock")
+		if _room != null and not UIKit.motion_off():
+			var room_id := _room.get_instance_id()
+			var rattle := func(v: float) -> void:
+				if is_instance_id_valid(room_id):
+					Table.set_knock(instance_from_id(room_id), v)
+			var t := UIKit.bound_tween(_room)
+			t.tween_method(rattle, 0.0, 0.6, UIKit.dur(0.03))
+			t.tween_method(rattle, 0.6, 0.0, UIKit.dur(0.25)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_whisper(door_line(id, rec, n), where)
+
+
+## How much tea is left, 1 to 0, from the sips this visit (`f.sips`). The
+## reader's own cup, poured fresh for each person who sits down. Cosmetic, like
+## the room: nothing in the rules reads it.
+static func tea_left_after(sips: int, of: int) -> float:
+	return 1.0 - clampf(float(sips) / float(maxi(1, of)), 0.0, 1.0)
+
+
+func _tea_left() -> float:
+	var rec: Dictionary = Content.touch.get("cup", {})
+	return tea_left_after(int(Run.state.get("f", {}).get("sips", 0)), rec.get("lines", []).size())
+
+
+## A SIP. The cup comes up off the saucer, a breath of steam, a tick in the
+## hands, and it goes back down with less in it. Once it is empty it stays
+## empty until the next person sits down.
+func _sip(id: String, rec: Dictionary, where: Rect2) -> void:
+	var f: Dictionary = Run.state.get("f", {})
+	var lines: Array = rec.get("lines", [])
+	var sips := int(f.get("sips", 0))
+	if sips >= lines.size():
+		_whisper(I18n.content("room/" + id, "empty", str(rec.get("empty", ""))), where)
+		return
+	f["sips"] = sips + 1
+	Feel.play(str(rec.get("feel", "")), null, {"at": where.get_center()})
+	_whisper(I18n.content("room/" + id, "line%d" % sips, str(lines[sips])), where)
+	if _room == null:
+		return
+	var left := tea_left_after(sips + 1, lines.size())
+	if UIKit.motion_off():
+		_room.set_meta("tea", left)
+		_room.queue_redraw()
+		return
+	var room_id := _room.get_instance_id()
+	var lift := func(v: float) -> void:
+		if is_instance_id_valid(room_id):
+			var r: Control = instance_from_id(room_id)
+			r.set_meta("sip", v)
+			r.queue_redraw()
+	var t := UIKit.bound_tween(_room)
+	t.tween_method(lift, 0.0, 1.0, UIKit.dur(0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_callback(func():
+		if is_instance_id_valid(room_id):
+			(instance_from_id(room_id) as Control).set_meta("tea", left))
+	t.tween_method(lift, 1.0, 0.0, UIKit.dur(0.45)).set_delay(UIKit.dur(0.25)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## A line said quietly by the thing you touched, under it, for a few seconds.
+## One at a time: a second replaces the first.
+func _whisper(text: String, under: Rect2) -> void:
+	# Out of the tree at once, not at the end of the frame: a queued node is
+	# still a child, and the new whisper beside it would be renamed.
+	if is_instance_valid(_whispered):
+		if _whispered.get_parent() != null:
+			_whispered.get_parent().remove_child(_whispered)
+		_whispered.queue_free()
+	if text == "":
+		return
+	var l := UIKit.block(text, 12, UIKit.INK)
+	l.name = "Whisper"
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.x = WHISPER_WIDTH * UIKit.text_scale
+	l.size = Vector2(l.custom_minimum_size.x, 0)
+	add_child(l)
+	_whispered = l
+	var screen := get_viewport_rect().size
+	l.position = Vector2(clampf(under.get_center().x - l.custom_minimum_size.x * 0.5, 8.0, screen.x - l.custom_minimum_size.x - 8.0),
+		minf(under.end.y + 6.0, screen.y - 60.0))
+	if UIKit.motion_off():
+		get_tree().create_timer(WHISPER_FOR).timeout.connect(l.queue_free)
+		return
+	l.modulate.a = 0.0
+	var t := UIKit.bound_tween(l)
+	t.tween_property(l, "modulate:a", 1.0, UIKit.dur(0.25))
+	t.tween_interval(WHISPER_FOR)
+	t.tween_property(l, "modulate:a", 0.0, UIKit.dur(0.6))
+	t.tween_callback(l.queue_free)
+
+
+## How long a whisper stays, in seconds, and how wide it is allowed to be.
+const WHISPER_FOR := 3.5
+const WHISPER_WIDTH := 260.0
+
+var _room: Control
+var _whispered: Control
 
 
 ## Face down from the moment it is built, before anything can focus it: focus

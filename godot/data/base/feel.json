@@ -13,7 +13,9 @@
     "sitter_win":      { "particles": "bloom", "color": "#D4B038", "haptic": "swell", "hands": "open" },
     "sitter_lose":     { "motion": "lean", "haptic": "fall", "hands": "sink" },
     "knock":           { "haptic": "knock" },
-    "coin":            { "particles": "coins", "color": "#D4B038", "haptic": "tick" }
+    "coin":            { "particles": "coins", "color": "#D4B038", "haptic": "tick" },
+    "listen":          { "haptic": "knock" },
+    "sip":             { "particles": "steam", "haptic": "tick" }
   },
   "particles": {
     "dust":    { "status": "placeholder", "texture": "", "amount": 14, "lifetime": 0.5, "explosiveness": 0.95, "from": "edge", "direction": [0, -1], "spread": 180, "speed": [20, 60], "gravity": [0, 60], "scale": [0.15, 0.35] },

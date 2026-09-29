@@ -724,18 +724,25 @@ func _test_the_minitel_on_the_table_is_a_minitel() -> void:
 		for i in 4:
 			await process_frame
 		var reading: Node = root.get_tree().current_scene
-		var machine: Control = reading.find_child("MinitelOnTheTable", true, false)
+		var machine: Control = reading.find_child("Touch_minitel", true, false)
 		check(machine != null, "the reading should have the Minitel on its table")
 		if machine == null:
 			continue
-		var r := machine.get_global_rect()
-		check(Rect2(Vector2.ZERO, reading.get_viewport_rect().size).encloses(r), "at %s the Minitel's hot spot %s is off the screen" % [window, r])
-		for n in reading.find_children("*", "Control", true, false):
-			if n == machine or not (n as Control).is_visible_in_tree() or n.is_queued_for_deletion():
+		# EVERY thing on the table a hand can go to, not only this one: none of
+		# them may sit over something a player acts on, or off the screen.
+		for id in content.touch:
+			var thing: Control = reading.find_child("Touch_" + str(id), true, false)
+			check(thing != null, "the reading should let a hand go to the %s" % id)
+			if thing == null:
 				continue
-			var acts: bool = n is BaseButton or n is LineEdit or ((n as Control).focus_mode == Control.FOCUS_ALL and n is PanelContainer)
-			if acts and (n as Control).get_global_rect().intersects(r):
-				check(false, "at %s the Minitel's hot spot covers '%s' (%s)" % [window, n.get("text") if n.get("text") else n.name, (n as Control).get_global_rect()])
+			var r := thing.get_global_rect()
+			check(Rect2(Vector2.ZERO, reading.get_viewport_rect().size).encloses(r), "at %s the %s's hot spot %s is off the screen" % [window, id, r])
+			for n in reading.find_children("*", "Control", true, false):
+				if str(n.name).begins_with("Touch_") or not (n as Control).is_visible_in_tree() or n.is_queued_for_deletion():
+					continue
+				var acts: bool = n is BaseButton or n is LineEdit or ((n as Control).focus_mode == Control.FOCUS_ALL and n is PanelContainer)
+				if acts and (n as Control).get_global_rect().intersects(r):
+					check(false, "at %s the %s's hot spot covers '%s' (%s)" % [window, id, n.get("text") if n.get("text") else n.name, (n as Control).get_global_rect()])
 		# Wait out the deal, then go to the machine and come back.
 		await create_timer(1.2).timeout
 		machine.pressed.emit()
@@ -764,6 +771,89 @@ func _test_the_minitel_on_the_table_is_a_minitel() -> void:
 	settings.set_value("animation_scale", speed_before)
 	root.size = restore_size
 	print("--- the Minitel on the table opens the terminal, and BACK finds the reading as it was ---")
+	done()
+
+
+## THE DOOR AND THE CUP. Listening at the door tells you how full the bench
+## outside is — and somebody knocks back only if somebody is there. The cup is
+## your own, poured fresh for each person: it goes down a sip at a time, stays
+## empty once it is, and is still as empty after the screen is rebuilt.
+func _test_the_door_and_the_cup() -> void:
+	var feel: Node = root.get_node("Feel")
+	var ReadingScript := load("res://scenes/Reading.gd")
+	var door: Dictionary = content.touch["door"]
+	var cup: Dictionary = content.touch["cup"]
+	root.size = Vector2i(1280, 720)
+
+	# The door's line for every count a night can have left, each the one whose
+	# `waiting_from` the count reaches — and every line used by some count.
+	var used := {}
+	for n in range(0, 8):
+		var line: String = ReadingScript.door_line("door", door, n)
+		check(line != "", "with %d still waiting the door says nothing" % n)
+		used[line] = true
+		var want := ""
+		var best := -1
+		for l in door["lines"]:
+			if n >= int(l["waiting_from"]) and int(l["waiting_from"]) > best:
+				best = int(l["waiting_from"])
+				want = str(l["line"])
+		check(line == want, "with %d waiting the door should say '%s', says '%s'" % [n, want, line])
+	check(used.size() == door["lines"].size(), "every line the door has should be reachable, %d of %d are" % [used.size(), door["lines"].size()])
+
+	for last_hour in [false, true]:
+		run.state = run.fresh("the-door")
+		run.pick_reader(0)
+		run.take_pick(0)
+		for o in run.state["options"]:
+			if o["kind"] in ["sitter", "elite"]:
+				run.choose(run.state["options"].find(o))
+				break
+		if last_hour:
+			run.state["step"] = 7
+		var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(reading)
+		for i in 3:
+			await process_frame
+		var knocks_before: int = feel.haptic_log.size()
+		(reading.find_child("Touch_door", true, false) as Button).pressed.emit()
+		await process_frame
+		var whisper: Label = reading.find_child("Whisper", true, false)
+		check(whisper != null and whisper.text == ReadingScript.door_line("door", door, ReadingScript.waiting()),
+			"listening should whisper the door's line, whispered '%s'" % (whisper.text if whisper else "nothing"))
+		var knocked: bool = feel.haptic_log.size() > knocks_before
+		check(knocked == not last_hour, "somebody should knock back only while somebody is waiting (last hour %s, knocked %s)" % [last_hour, knocked])
+		reading.queue_free()
+		await process_frame
+
+	# The cup: a sip at a time, then empty, and empty it stays.
+	var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for i in 3:
+		await process_frame
+	var room: Control = reading.find_child("Room", true, false)
+	check(is_equal_approx(float(room.get_meta("tea", -1.0)), 1.0), "a new visit starts with a full cup")
+	var sips: int = cup["lines"].size()
+	for i in sips + 2:
+		(reading.find_child("Touch_cup", true, false) as Button).pressed.emit()
+		await create_timer(1.2).timeout
+		var whisper: Label = reading.find_child("Whisper", true, false)
+		var want: String = str(cup["lines"][i]) if i < sips else str(cup["empty"])
+		check(whisper != null and whisper.text == want, "sip %d should say '%s', said '%s'" % [i + 1, want, whisper.text if whisper else "nothing"])
+	check(int(run.state["f"].get("sips", 0)) == sips, "the cup holds %d sips, %d were taken" % [sips, run.state["f"].get("sips", 0)])
+	check(is_equal_approx(float(room.get_meta("tea", -1.0)), 0.0), "the cup should be empty, the room draws %s of it" % room.get_meta("tea", -1.0))
+	check(is_equal_approx(float(room.get_meta("sip", -1.0)), 0.0), "and back on its saucer")
+	reading.queue_free()
+	await process_frame
+	# Rebuilt, as after any action: still empty.
+	reading = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	room = reading.find_child("Room", true, false)
+	check(is_equal_approx(float(room.get_meta("tea", -1.0)), 0.0), "the cup should still be empty after the screen is rebuilt")
+	reading.queue_free()
+	await process_frame
+	print("--- the door says how many are waiting; the cup goes down and stays down ---")
 	done()
 
 

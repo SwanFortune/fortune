@@ -193,6 +193,18 @@ func _collect_sources() -> Dictionary:
 	# Minitel services. The terminal's fixed chrome is deliberately untranslated
 	# (see Minitel.gd), but what a SERVICE prints is prose an author wrote, and
 	# a mod's terminal may well be set somewhere other than France.
+	# What the things on the table say when touched (room.json `touch`,
+	# Reading._touch()): each one's hint, and every line it can whisper.
+	for id in content.touch:
+		var rec: Dictionary = content.touch[id]
+		if str(rec.get("hint", "")) != "":
+			_put(src, "room/%s/hint" % id, rec["hint"])
+		var said: Array = rec.get("lines", [])
+		for li in said.size():
+			var line = said[li]
+			_put(src, "room/%s/line%d" % [id, li], line.get("line", "") if line is Dictionary else line)
+		if str(rec.get("empty", "")) != "":
+			_put(src, "room/%s/empty" % id, rec["empty"])
 	for code in content.minitel_codes:
 		var lines: Array = content.minitel_codes[code].get("screen", [])
 		for li in lines.size():

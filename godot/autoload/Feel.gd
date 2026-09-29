@@ -56,6 +56,8 @@ const EVENTS := {
 	"sitter_lose": "they leave as they came",
 	"knock": "somebody at the front door",
 	"coin": "centimes changing hands",
+	"listen": "listening at the door, when somebody out there knocks back",
+	"sip": "a sip from your own cup on the table",
 }
 
 ## The motions a preset may name as its `kind`. Every one of them is a tween on
@@ -1063,6 +1065,19 @@ func room_problems() -> Array[String]:
 		for n in (names if names is Array else ([names] if names != null else [])):
 			if not Content.has_card(str(n)):
 				out.append("room.json: trace '%s' names the card '%s', which no loaded pack has" % [id, n])
+	# What a hand can do to the room. The things that do it are the reading's
+	# (DOES); a `touch` naming anything else would be a spot that lights up and
+	# does nothing when pressed.
+	var does: Array = (load("res://scenes/Reading.gd") as GDScript).get_script_constant_map().get("DOES", [])
+	for id in Content.touch:
+		var rec: Dictionary = Content.touch[id]
+		if not does.has(str(rec.get("does", ""))):
+			out.append("room.json: touch '%s' does '%s', which is not one of %s" % [id, rec.get("does", ""), does])
+		var moment := str(rec.get("feel", ""))
+		if moment != "" and not Content.feel.has(moment):
+			out.append("room.json: touch '%s' feels like '%s', which feel.json does not define" % [id, moment])
+		if str(rec.get("does", "")) in ["listen", "sip"] and rec.get("lines", []).is_empty():
+			out.append("room.json: touch '%s' has no lines to say" % id)
 	for id in Content.props:
 		var pre: Dictionary = Content.props[id]
 		if not draws.has(str(pre.get("draw", ""))) and Art.prop_texture(str(id)) == null:

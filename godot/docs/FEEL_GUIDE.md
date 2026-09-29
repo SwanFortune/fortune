@@ -258,6 +258,38 @@ What the room remembers is kept on the fight, so it is saved with it, TAKE IT
 BACK takes it away with the card, and it is gone for the next person. Nothing
 in the rules reads it.
 
+## The things on the table
+
+`touch` in `room.json` is what a hand can do to what is already in the room
+during a reading. Each entry names what it `does` — one of the reading's own
+(`Reading.DOES`): `dial`, `listen`, `sip` — its `hint` (the tooltip), the
+`feel` moment to play, and the `lines` it whispers under itself for a few
+seconds.
+
+```json
+"door": { "does": "listen", "hint": "The door. Listen.", "feel": "listen",
+  "lines": [ { "waiting_from": 4, "line": "Voices on the bench outside…" },
+             { "waiting_from": 0, "line": "Nothing but the rain…" } ] },
+"cup":  { "does": "sip", "hint": "Your tea.", "feel": "sip",
+  "lines": [ "Still hot.", "Warm.", "Lukewarm now.", "The last of it, and a leaf." ],
+  "empty": "Empty…" }
+```
+
+- **The Minitel** (`dial`) opens the terminal; BACK returns to the reading.
+- **The door** (`listen`) says how full the bench outside is: the line whose
+  `waiting_from` is the highest the hours left tonight reach. While anybody is
+  still out there, somebody knocks back — the door rattles in its frame and the
+  `listen` moment is felt; on the last hour, only the rain.
+- **The cup** (`sip`) is the reader's own, poured fresh for each person: one
+  line per sip, the cup lifted off its saucer and put down with less in it,
+  then `empty` once it is. The sips are kept on the fight (`f.sips`), so the
+  cup stays empty when the screen is rebuilt. Nothing in the rules reads it.
+
+Each one lights when a pointer or the focus is on it, and none of them may sit
+over anything a player acts on — `tests/test_scenes.gd` checks every entry at
+two window shapes. A `touch` naming a `does` nobody wrote, or a `feel` nobody
+defined, is reported at load. The lines translate under `room/<thing>/line<i>`.
+
 ## Haptics
 
 ```json

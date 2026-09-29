@@ -82,8 +82,15 @@ func _test_every_event_is_fired_from_somewhere() -> void:
 				if (in_helper or line.contains("Feel.")) and not line.strip_edges().begins_with("#"):
 					feel_lines.append(line)
 	var said := "\n".join(feel_lines)
+	# A moment the room's things play is named in DATA (room.json `touch`,
+	# `feel`), and the code that plays it reads the field. Counted as fired only
+	# while that code is still there to read it.
+	var plays_touch := FileAccess.get_file_as_string("res://scenes/Reading.gd").contains('Feel.play(str(rec.get("feel", ""))')
+	var touched := {}
+	for id in content.touch:
+		touched[str(content.touch[id].get("feel", ""))] = true
 	for event in feel.EVENTS:
-		var fired: bool = said.contains('"%s"' % event)
+		var fired: bool = said.contains('"%s"' % event) or (plays_touch and touched.has(event))
 		if event.begins_with("card_link_"):
 			fired = fired or said.contains('"card_link_" +')
 		check(fired, "nothing in scenes/ or autoload/ hands '%s' to Feel" % event)

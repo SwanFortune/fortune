@@ -266,6 +266,16 @@ la carte apparaît et se transforme sous tes yeux. **TOUT** pose tous les objets
 d'un coup (pratique pour voir si la table est trop chargée), **DÉBARRASSER**
 vide la table.
 
+### Les objets qu'on touche
+
+Pendant une lecture, trois objets de la pièce répondent quand on les touche :
+**le Minitel** (il ouvre le terminal), **la porte** (on écoute : elle dit
+combien de gens attendent encore, et quelqu'un frappe en retour s'il reste du
+monde) et **votre tasse** (une gorgée à chaque fois, jusqu'à ce qu'elle soit
+vide). Ils s'éclairent quand on passe dessus. Leurs phrases, leurs vibrations
+et leurs réglages sont dans `touch`, dans `data/base/room.json`. Pour que la
+tasse se vide autrement ou que la porte parle d'autre chose, c'est là.
+
 ## 7. Si quelque chose ne s'affiche pas
 
 - Un nom de fichier qui ne correspond à aucune image attendue, une taille

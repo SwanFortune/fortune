@@ -101,7 +101,7 @@ somewhere other than 1980s France will want its own terminal.
 | `autoload/Minitel.gd` | validation, persistence, the three levers |
 | `data/base/minitel.json` | the code registry (two demonstrators) |
 | `scenes/MinitelScreen.gd` | the terminal UI — a thin shell, no rules: pages, keys, the line's speed |
-| `scenes/Reading.gd` | `_the_minitel()`, the machine on the table |
+| `scenes/Reading.gd` | the machine on the table, one of room.json's `touch` things |
 | `tests/test_minitel.gd` | the codes, the levers, the pages and the speed, including the secret-event guard |
 | `autoload/Profile.gd` | `codes_entered`, and `meets()` reading it |
 | `autoload/Run.gd` | `ordinary_events()` and the armed-event injection |

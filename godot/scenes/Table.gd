@@ -133,7 +133,13 @@ static func _draw_room(c: Control) -> void:
 	var wall_h := s.y * HORIZON
 	_draw_wall(c, s, wall_h)
 	_draw_floor(c, s, wall_h)
-	_draw_door(c, s, Rect2(s.x * 0.615, wall_h * 0.10, s.x * 0.155, wall_h * 0.90))
+	# A knock moves the leaf, as in the doorway view — here it is what you hear
+	# when you listen at it and somebody is still out there.
+	var hit: float = float(c.get_meta("knock", 0.0))
+	var leaf := door_leaf(s)
+	if hit > 0.001:
+		leaf.position += Vector2(s.y * 0.004 * hit, -s.y * 0.0025 * hit)
+	_draw_door(c, s, leaf, false, hit)
 	_draw_coat(c, s, Vector2(s.x * 0.855, wall_h * 0.24), wall_h * 0.74)
 	var cloth := _draw_table(c, s)
 	_draw_minitel(c, s)
@@ -411,6 +417,26 @@ static func _draw_minitel(c: Control, s: Vector2) -> void:
 const MINITEL_AT := Vector2(0.875, 0.535)
 
 
+## The door's leaf in the table view, on a room of size `s`.
+static func door_leaf(s: Vector2) -> Rect2:
+	var wall_h := s.y * HORIZON
+	return Rect2(s.x * 0.615, wall_h * 0.10, s.x * 0.155, wall_h * 0.90)
+
+
+## Where a hand can go on the door: its lower half, from the knob down. The top
+## of it stands behind the header's buttons and the sign's rule.
+static func door_rect(s: Vector2) -> Rect2:
+	var leaf := door_leaf(s)
+	return Rect2(leaf.position.x, leaf.position.y + leaf.size.y * 0.52, leaf.size.x, leaf.size.y * 0.48)
+
+
+## The cup and its saucer, on a room of size `s`.
+static func cup_rect(s: Vector2) -> Rect2:
+	var u := s.y * 0.085
+	var at := s * TEACUP_AT
+	return Rect2(at.x - u * 0.66, at.y - u * 0.66, u * 1.40, u * 0.96)
+
+
 ## Where the Minitel's body and screen are on a room of size `s` — not the
 ## keyboard, which sits low enough to run under whatever the screen puts at the
 ## bottom of the table. The same measurements _draw_minitel() draws with, for
@@ -425,14 +451,24 @@ const TEACUP_AT := Vector2(0.635, 0.435)
 
 ## A cup of tea, going cold on the far side of the table where the sitter left
 ## it. POUR THE TEA and WARM THE CUP are both cards; this is the cup they mean.
+## The room's meta "tea" is how much is left in the cup, 1 full to 0 empty; "sip"
+## is how far through being lifted to the lips it is, 0 to 1 and back.
 static func _draw_teacup(c: Control, s: Vector2) -> void:
 	var u := s.y * 0.085
 	var at := s * TEACUP_AT
+	var tea := clampf(float(c.get_meta("tea", 1.0)), 0.0, 1.0)
+	var sip := clampf(float(c.get_meta("sip", 0.0)), 0.0, 1.0)
 
 	# Saucer, then the shadow it sits in.
-	c.draw_circle(at + Vector2(u * 0.06, u * 0.05), u * 0.62, Color(0, 0, 0, 0.28))
+	c.draw_circle(at + Vector2(u * 0.06, u * 0.05), u * 0.62, Color(0, 0, 0, 0.28 * (1.0 - sip * 0.5)))
 	_blob(c, at, u * 0.60, u * 0.24, CHINA_SHADE)
 	_blob(c, at - Vector2(0, u * 0.03), u * 0.54, u * 0.20, CHINA)
+
+	# A sip lifts the cup off the saucer and tips it toward you: everything from
+	# here is drawn raised and turned.
+	if sip > 0.001:
+		c.draw_set_transform(at + Vector2(0, -u * 0.55 * sip), -0.35 * sip, Vector2.ONE)
+		at = Vector2.ZERO
 
 	# The cup: a body tapering down onto the saucer, an ellipse of tea on top.
 	var rim := at - Vector2(0, u * 0.44)
@@ -446,7 +482,16 @@ static func _draw_teacup(c: Control, s: Vector2) -> void:
 	c.draw_arc(rim + Vector2(u * 0.40, u * 0.18), u * 0.17, -PI * 0.55, PI * 0.55,
 		12, CHINA_SHADE, maxf(1.5, u * 0.07), true)
 	_blob(c, rim, u * 0.34, u * 0.12, CHINA_SHADE)
-	_blob(c, rim, u * 0.28, u * 0.09, TEA)
+	# The tea, lower and narrower as it goes down the tapering cup. An empty
+	# cup shows its own inside, and the ring the tea left.
+	if tea > 0.01:
+		var w := lerpf(0.62, 1.0, tea)
+		_blob(c, rim + Vector2(0, u * 0.05 * (1.0 - tea)), u * 0.28 * w, u * 0.09 * w, TEA.darkened(0.25 * (1.0 - tea)))
+	else:
+		_blob(c, rim, u * 0.28, u * 0.09, CHINA.darkened(0.35))
+		c.draw_arc(rim + Vector2(0, u * 0.02), u * 0.18, 0.0, TAU, 18, Color(TEA, 0.35), maxf(1.0, u * 0.02), true)
+	if sip > 0.001:
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The lamp overhead, as the light it throws rather than as a lamp: a warm pool

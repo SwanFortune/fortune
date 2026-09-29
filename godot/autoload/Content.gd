@@ -64,6 +64,8 @@ var gestures: Dictionary
 var deal: Dictionary
 ## How the Minitel's tube behaves — data/base/minitel.json, Minitel.gd.
 var terminal: Dictionary
+## What a hand can do to the things in the room — room.json `touch`, Reading.gd.
+var touch: Dictionary
 var card_states: Array
 ## The room remembers — data/base/room.json, drawn by scenes/RoomTraces.gd.
 var props: Dictionary
@@ -134,6 +136,7 @@ func reload() -> void:
 	gestures = registries.get("gestures", {})
 	deal = registries.get("deal", {})
 	terminal = registries.get("terminal", {})
+	touch = registries.get("touch", {})
 	card_states = registries.get("card_states", [])
 	props = registries.get("props", {})
 	spots = registries.get("spots", {})
