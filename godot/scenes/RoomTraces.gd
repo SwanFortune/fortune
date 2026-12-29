@@ -102,7 +102,7 @@ func _draw() -> void:
 		var at := where(t, size)
 		if shake > 0.0:
 			at += Vector2(sin(now * 0.07 + i * 1.7), cos(now * 0.09 + i)) * h * 0.004 * shake
-		draw_prop(self, str(t.get("prop", "")), at, h, clampf(age / FADE_IN, 0.0, 1.0), element)
+		draw_prop(self, str(t.get("prop", "")), at, Table.frame(size).size.y, clampf(age / FADE_IN, 0.0, 1.0), element)
 
 
 ## Seconds since the thing arrived; negative while it is still on its way.
@@ -117,7 +117,7 @@ static func _age(t: Dictionary, now: int) -> float:
 static func where(t: Dictionary, s: Vector2) -> Vector2:
 	var spot: Array = Content.spots.get(str(t.get("spot", "")), [0.5, 0.5])
 	var j: Array = t.get("jitter", [0, 0])
-	return Vector2(float(spot[0]) * s.x, float(spot[1]) * s.y) + Vector2(float(j[0]), float(j[1])) * s.y
+	return Table.at(spot, s) + Vector2(float(j[0]), float(j[1])) * Table.frame(s).size.y
 
 
 ## A running emitter on a thing that asks for one — the steam off the tea —
@@ -182,6 +182,12 @@ static func draw_prop(c: CanvasItem, id: String, at: Vector2, h: float, a: float
 	if str(pre.get("tint", "")) == "element" and el != "":
 		tint = Color(str(Content.elements.get(el, {}).get("color", "#EAE4D7")))
 	var tex := Art.prop_texture(id)
+	var placed := Table.sprite_rect(id, [0.0, 0.0], Vector2(h * 16.0 / 9.0, h))
+	if tex != null and placed.size.x > 0.0:
+		# Rendered where it stands, with its shadow: its rect is measured from
+		# the spot by the camera that took it (art/blender/sprites.py).
+		c.draw_texture_rect(tex, Rect2(at + placed.position, placed.size), false, Color(1, 1, 1, a))
+		return
 	if tex != null:
 		var w := u * float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
 		# Centred on its spot, or hung from it by its top edge (their coat).

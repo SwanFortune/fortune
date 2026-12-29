@@ -140,6 +140,9 @@ func _walk(label: String, path: String, setup: Callable) -> void:
 
 	var stranded: Array[String] = []
 	for c in here:
+		# Gone while the walk was on — a line that said itself and faded.
+		if not is_instance_valid(c):
+			continue
 		if not seen.has(c.get_instance_id()):
 			stranded.append(_describe(c))
 	if not stranded.is_empty():

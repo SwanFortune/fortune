@@ -25,6 +25,15 @@ static var GOLD := Color(0.83, 0.69, 0.22)
 ## still tellable apart from a row that is merely gold-accented.
 static var FOCUS := Color(0.45, 0.78, 0.95)
 
+## What a card is printed on, and in. PAPER multiplies the sheet
+## (assets/art/ui/paper.webp).
+static var PAPER := Color(1, 1, 1)
+static var PAPER_INK := Color(0.17, 0.10, 0.07)
+static var PAPER_DIM := Color(0.17, 0.10, 0.07, 0.72)
+## The wax a card's price is pressed into, and the ink its restore is written in.
+const WAX := Color(0.55, 0.12, 0.13)
+const PAPER_GREEN := Color(0.16, 0.38, 0.17)
+
 ## Multiplies every font size handed out by label()/block(), and the card face
 ## with them so the words still fit inside it. Driven by Settings.text_scale.
 static var text_scale := 1.0
@@ -34,6 +43,7 @@ static var text_scale := 1.0
 ## genuinely hard to see for anyone who cannot pick low-contrast greys off a
 ## dark ground.
 const NORMAL := {
+	"paper": Color(1, 1, 1), "paper_ink": Color(0.17, 0.10, 0.07), "paper_dim": Color(0.17, 0.10, 0.07, 0.72),
 	"bg": Color(0.08, 0.07, 0.09),
 	"panel": Color(0.13, 0.12, 0.14),
 	"ink": Color(0.92, 0.9, 0.84),
@@ -48,6 +58,7 @@ const NORMAL := {
 ## ground, and gold and the focus ring are both brightened so they stay
 ## distinguishable from ink now that ink is white.
 const HIGH := {
+	"paper": Color(1.12, 1.14, 1.22), "paper_ink": Color(0, 0, 0), "paper_dim": Color(0, 0, 0, 0.9),
 	"bg": Color(0.0, 0.0, 0.0),
 	"panel": Color(0.18, 0.17, 0.2),
 	"ink": Color(1.0, 1.0, 1.0),
@@ -67,6 +78,9 @@ static func apply_palette(high: bool) -> void:
 	DIM = p["dim"]
 	GOLD = p["gold"]
 	FOCUS = p["focus"]
+	PAPER = p["paper"]
+	PAPER_INK = p["paper_ink"]
+	PAPER_DIM = p["paper_dim"]
 
 ## Ported from KEYS in Parlour v23.dc.html (~line 1131) — the words on a card
 ## that mean something exact. The source's object literal defines "once"
@@ -140,7 +154,7 @@ static func refresh_look() -> void:
 ## Table.gd is loaded by path rather than preloaded: this file is reached from
 ## autoloads, and preload() resolves at compile time, before `godot -s` has
 ## registered them. See autoload/Content.gd's header — seventh time.
-static func root_control(room: String = "table") -> Control:
+static func root_control(room: String = "table", pan: float = 0.0) -> Control:
 	refresh_look()
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -152,7 +166,15 @@ static func root_control(room: String = "table") -> Control:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.add_child(bg)
 	if room != "none":
-		c.add_child((load("res://scenes/Table.gd") as GDScript).background(room))
+		c.add_child((load("res://scenes/Table.gd") as GDScript).background(room, pan))
+	# The bare wall is behind the screens that are mostly words, and its paper is a
+	# pattern the size of the words: small dim text went in and out of it.
+	if room == "wall":
+		var veil := ColorRect.new()
+		veil.color = Color(BG, 0.86 if BG == HIGH["bg"] else 0.58)
+		veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(veil)
 	return c
 
 
@@ -181,6 +203,70 @@ static func side_scrim(width: float, strength: float = 0.55) -> Control:
 	return c
 
 
+# ── type ────────────────────────────────────────────────────────────────
+
+## The game's three hands. Alegreya, a book face with a large x-height, for
+## everything that is read; IM Fell English, cut from seventeenth-century type,
+## for what is announced; VT323 for the Minitel, which was never set in either.
+## All three are under the SIL Open Font License (assets/fonts/OFL-*.txt) and
+## credited in Version.credits().
+const FONT_FILES := {
+	"body": "Alegreya-Medium.ttf",
+	"bold": "Alegreya-Bold.ttf",
+	"italic": "Alegreya-MediumItalic.ttf",
+	"title": "IMFellEnglish-Regular.ttf",
+	"tube": "VT323-Regular.ttf",
+}
+static var _fonts := {}
+
+
+## A face by its name in FONT_FILES, or the engine's own when it is not there.
+##
+## From BYTES first, like Art.load_texture() and for the same two cases: a fresh
+## clone has the .ttf and no import, an exported build has the import and no
+## .ttf. The engine's font stands behind each of them, for the element glyphs
+## (△ ▽ ◇ □) and the arrows, which a book face does not carry.
+static func font(name: String) -> Font:
+	if _fonts.has(name):
+		return _fonts[name]
+	var path: String = "res://assets/fonts/" + str(FONT_FILES.get(name, ""))
+	var f: Font = null
+	if FileAccess.file_exists(path):
+		var made := FontFile.new()
+		if made.load_dynamic_font(path) == OK:
+			f = made
+	elif ResourceLoader.exists(path):
+		f = load(path)
+	if f == null:
+		return ThemeDB.fallback_font
+	f.fallbacks = [ThemeDB.fallback_font]
+	var cut := FontVariation.new()
+	cut.base_font = f
+	# LINING FIGURES. Both book faces default to old-style ones, in which a zero
+	# is a small round o — on a card game's numbers, "o / 28".
+	var ts := TextServerManager.get_primary_interface()
+	cut.opentype_features = {ts.name_to_tag("lnum"): 1}
+	if name == "bold":
+		# Set in capitals on buttons and captions, which want air between them.
+		cut.spacing_glyph = 1
+	f = cut
+	_fonts[name] = f
+	return f
+
+
+## Book faces run smaller than the engine's at the same size, so what was tuned
+## by eye in the one is set a little larger in the other — and never below
+## MIN_TYPE, which is as small as anything a player has to read should be.
+const TYPE_SCALE := 1.16
+const MIN_TYPE := 13
+## From here up a line is announced rather than read.
+const TITLE_FROM := 20
+
+
+static func type_size(size: int) -> int:
+	return maxi(int(round(maxf(size * TYPE_SCALE, MIN_TYPE) * text_scale * _zoom)), 1)
+
+
 ## Single-line label at its natural (unwrapped) width. Use for short fixed
 ## strings — captions, chip labels, anything sitting in an HBoxContainer row
 ## next to other content — where staying at natural width is the point.
@@ -191,10 +277,29 @@ static func label(text: String, size: int = 16, color: Color = INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	# The one place font sizes are set, which is what makes text_scale a
-	# one-line feature instead of forty. maxi(...,1) because a 9px tag at the
-	# bottom of the range must not round to zero and vanish.
-	l.add_theme_font_size_override("font_size", maxi(int(round(size * text_scale)), 1))
+	# one-line feature instead of forty.
+	l.add_theme_font_size_override("font_size", type_size(size))
+	l.add_theme_font_override("font", font("title" if size >= TITLE_FROM else ("bold" if _shouts(text) else "body")))
 	l.add_theme_color_override("font_color", color)
+	# The room behind the words is lit now, and words cross bright cloth and dark
+	# wall in one line. A soft dark edge keeps them off both.
+	l.add_theme_color_override("font_shadow_color", Color(0.03, 0.015, 0.01, 0.75))
+	l.add_theme_constant_override("shadow_outline_size", 5)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	return l
+
+
+## Whether a line is all capitals: a caption, set in the bold with its spacing.
+static func _shouts(text: String) -> bool:
+	return text.length() > 2 and text == text.to_upper() and text != text.to_lower()
+
+
+## The same label printed on paper: ink, and no shadow under it.
+static func on_paper(l: Label, color: Color = PAPER_INK) -> Label:
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("shadow_outline_size", 0)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	return l
 
 
@@ -233,6 +338,7 @@ const BUTTON_FONT_SIZE := 16
 ## the theme rather than from label() — Button and its subclasses.
 static func style_text(c: Control, base: int = BUTTON_FONT_SIZE) -> void:
 	c.add_theme_font_size_override("font_size", maxi(int(round(base * text_scale)), 1))
+	c.add_theme_font_override("font", font("bold"))
 	c.add_theme_color_override("font_color", INK)
 
 
@@ -248,10 +354,10 @@ static func style_text(c: Control, base: int = BUTTON_FONT_SIZE) -> void:
 
 ## How round everything is. One number: a game with three corner radii in it
 ## looks like three games.
-const RADIUS := 5
+const RADIUS := 6
 ## The lift under a panel. Small — this is a table with paper on it, not a
 ## phone with cards floating over it.
-const SHADOW := 4
+const SHADOW := 7
 
 ## The group every "leave this screen for the main menu" control belongs to.
 ##
@@ -296,25 +402,91 @@ static func surface(fill: Color, border: Color = Color(0, 0, 0, 0), width: int =
 ## air either side of it. Equal padding all round adds height to every button in
 ## the game, which is enough to push the last entry off the main menu.
 static func style_button(b: Button, weight: float = 1.0) -> void:
-	var pad_x := int(14 * weight)
+	var pad_x := int(16 * weight)
 	var pad_y := int(5 * weight)
-	b.add_theme_stylebox_override("normal",
-		_padded(surface(warm(PANEL, 0.05 * weight), Color(INK, 0.10), 1, 0, weight), pad_x, pad_y))
-	b.add_theme_stylebox_override("hover",
-		_padded(surface(warm(PANEL, 0.16), Color(GOLD, 0.45), 1, 0, weight), pad_x, pad_y))
-	# Pressed loses the shadow: the paper is under your finger, not floating.
-	b.add_theme_stylebox_override("pressed",
-		_padded(surface(warm(PANEL, 0.01), Color(GOLD, 0.30), 1, 0), pad_x, pad_y))
-	b.add_theme_stylebox_override("disabled",
-		_padded(surface(Color(PANEL, 0.35), Color(INK, 0.06), 1, 0), pad_x, pad_y))
-	# Focus is drawn OVER the state box, so it is a ring and nothing else.
-	b.add_theme_stylebox_override("focus",
-		_padded(surface(Color(0, 0, 0, 0), FOCUS, 2, 0), pad_x, pad_y))
+	var states := {
+		"normal": surface(Color(warm(PANEL, 0.07), 0.86), Color(GOLD, 0.28), 1, 0, weight),
+		"hover": surface(Color(warm(PANEL, 0.22), 0.95), Color(GOLD, 0.85), 1, 0, weight),
+		# Pressed loses the shadow: the paper is under your finger, not floating.
+		"pressed": surface(Color(warm(PANEL, 0.02), 0.95), Color(GOLD, 0.5), 1, 0),
+		"disabled": surface(Color(PANEL, 0.45), Color(INK, 0.08), 1, 0),
+		# Focus is drawn OVER the state box, so it is a ring and nothing else.
+		"focus": surface(Color(0, 0, 0, 0), FOCUS, 2, 0),
+	}
+	for state in states:
+		b.add_theme_stylebox_override(state, _padded(states[state], pad_x, pad_y))
+	b.add_theme_font_override("font", font("bold"))
 	b.add_theme_color_override("font_color", INK)
-	b.add_theme_color_override("font_hover_color", INK)
+	b.add_theme_color_override("font_hover_color", Color(1, 0.96, 0.86))
 	b.add_theme_color_override("font_pressed_color", GOLD)
 	b.add_theme_color_override("font_focus_color", INK)
 	b.add_theme_color_override("font_disabled_color", Color(INK, 0.35))
+
+
+## THE thing to do on a screen: a button in gold with the words cut out of it.
+## At most one per screen, or it means nothing.
+static func style_primary(b: Button) -> void:
+	for pair in [["normal", GOLD], ["hover", GOLD.lightened(0.25)], ["pressed", GOLD.darkened(0.2)]]:
+		var box := surface(pair[1], Color(1, 0.93, 0.72, 0.8), 1, 0, 1.0 if pair[0] != "pressed" else 0.0)
+		if pair[0] == "hover":
+			box.shadow_color = Color(GOLD, 0.35)
+			box.shadow_size = 12
+			box.shadow_offset = Vector2.ZERO
+		b.add_theme_stylebox_override(pair[0], _padded(box, 22, 6))
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, Color(0.13, 0.07, 0.04))
+
+
+## `inside` on a plate of its own width, for a column of words over the wall.
+static func on_plate(inside: Control, pad: int = 18, alpha: float = 0.80) -> PanelContainer:
+	var p := plate(pad, alpha)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(inside)
+	return p
+
+
+## A card shown to be looked at: the same face as in the hand, built `zoom`
+## times bigger rather than stretched, so its type is as sharp as anything.
+static var _zoom := 1.0
+
+static func big_card(c: Dictionary, zoom: float, enabled: bool = true) -> Control:
+	_zoom = zoom
+	var face := card_face(c, func(): pass, enabled, false)
+	face.custom_minimum_size = card_face_size()
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_zoom = 1.0
+	return face
+
+
+## One of several things to choose between, standing up: a picture over its
+## words, in a column as wide as its neighbours. panel_button() with `leading`
+## on top.
+static func offer(lines: Array, on_pressed: Callable, enabled: bool, tooltip: String, top: Control) -> Control:
+	var wrap := panel_button(lines, on_pressed, enabled, tooltip)
+	wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var words: VBoxContainer = wrap.get_child(0)
+	words.add_theme_constant_override("separation", 4)
+	for l in words.get_children():
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if top != null:
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 6
+		words.add_child(gap)
+		words.move_child(gap, 0)
+		words.add_child(top)
+		words.move_child(top, 0)
+	return wrap
+
+
+## A dark sheet to put words on where the room behind them is bright.
+static func plate(pad: int = 14, alpha: float = 0.74) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := surface(Color(BG.r * 0.8, BG.g * 0.75, BG.b * 0.7, alpha), Color(GOLD, 0.16), 1, pad, 1.0)
+	p.add_theme_stylebox_override("panel", box)
+	return p
 
 
 static func _padded(box: StyleBoxFlat, x: int, y: int) -> StyleBoxFlat:
@@ -354,6 +526,8 @@ static func style_field(e: LineEdit) -> void:
 	e.add_theme_stylebox_override("normal", surface(Color(BG, 0.85), Color(INK, 0.14), 1, 8))
 	e.add_theme_stylebox_override("focus", surface(Color(BG, 0.85), FOCUS, 2, 8))
 	e.add_theme_stylebox_override("read_only", surface(Color(BG, 0.5), Color(INK, 0.07), 1, 8))
+	e.add_theme_font_override("font", font("body"))
+	e.add_theme_font_size_override("font_size", type_size(14))
 	e.add_theme_color_override("font_color", INK)
 	e.add_theme_color_override("font_placeholder_color", Color(INK, 0.30))
 	e.add_theme_color_override("caret_color", GOLD)
@@ -371,7 +545,7 @@ static func button(text: String, on_pressed: Callable) -> Button:
 		on_pressed.call()
 	)
 	b.focus_entered.connect(func(): Audio.play("ui_move"))
-	b.custom_minimum_size = Vector2(0, 36)
+	b.custom_minimum_size = Vector2(0, 38)
 	style_button(b)
 	return b
 
@@ -443,8 +617,16 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 	wrap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	wrap.focus_mode = Control.FOCUS_ALL
 
-	wrap.mouse_entered.connect(func(): style.bg_color = base_bg.lightened(0.12))
-	wrap.mouse_exited.connect(func(): style.bg_color = base_bg)
+	wrap.mouse_entered.connect(func():
+		style.bg_color = Color(base_bg.lightened(0.10), minf(1.0, base_bg.a + 0.08))
+		style.shadow_color = Color(GOLD, 0.28)
+		style.shadow_size = 12)
+	var base_shadow := style.shadow_color
+	var base_size := style.shadow_size
+	wrap.mouse_exited.connect(func():
+		style.bg_color = base_bg
+		style.shadow_color = base_shadow
+		style.shadow_size = base_size)
 	wrap.focus_entered.connect(func():
 		style.border_color = FOCUS
 		style.set_border_width_all(maxi(base_width, 2))
@@ -623,12 +805,12 @@ static func panel_button(lines: Array, on_pressed: Callable, enabled: bool = tru
 	# A sheet of paper on the table, not a slab: the same surface every button
 	# and card face uses, with a hairline of ink round it and a little shadow
 	# under it. See the surfaces section at the top of this file.
-	var edge := Color(INK, 0.10 if enabled else 0.05)
+	var edge := Color(GOLD, 0.22 if enabled else 0.08)
 	if accent.a > 0.0:
-		edge = Color(accent, 0.45 if enabled else 0.18)
+		edge = Color(accent, 0.6 if enabled else 0.2)
 	var style := surface(
-		warm(PANEL, 0.04) if enabled else Color(PANEL, 0.5),
-		edge, 1, 10, 1.0 if enabled else 0.0)
+		Color(warm(PANEL, 0.05), 0.90) if enabled else Color(PANEL, 0.72),
+		edge, 1, 12, 1.0 if enabled else 0.0)
 	wrap.add_theme_stylebox_override("panel", style)
 
 	make_interactive(wrap, style, on_pressed, enabled)
@@ -1027,10 +1209,10 @@ static func animate_in(node: Control, delay: float = 0.0, duration: float = 0.32
 ##
 ## PLACEHOLDER, on the same terms as scenes/Table.gd — geometry, not
 ## illustration. See docs/ART_GUIDE.md.
-static func sitter_portrait(sitter: Dictionary, hp_ratio: float, art: Texture2D = null) -> Control:
+static func sitter_portrait(sitter: Dictionary, hp_ratio: float, art: Texture2D = null, was: Texture2D = null) -> Control:
 	var el := str(sitter.get("el", ""))
 	if art != null:
-		return sitter_portrait_art(el, hp_ratio, art)
+		return sitter_portrait_art(el, hp_ratio, art, was)
 	var port := Control.new()
 	# 3:4, the same shape the delivered portraits are authored at, so swapping
 	# one in does not move the layout around it.
@@ -1341,19 +1523,40 @@ const PORTRAIT_SLOT := Vector2(112, 112.0 * 4.0 / 3.0)
 ##     which is the shape the guide asks for, so nothing is cropped at all;
 ##   - the glow it promised "so the they're-softening read survives" was drawn
 ##     UNDER an opaque covering texture. It survived nowhere.
-static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D) -> Control:
+static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was: Texture2D = null) -> Control:
 	var port := Control.new()
 	port.custom_minimum_size = PORTRAIT_SLOT
 	var flush := clampf(hp_ratio, 0.0, 1.0)
 	var glow := el_color(el)
 
-	var tex := TextureRect.new()
-	tex.texture = art
-	tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	port.add_child(tex)
+	var show := func(texture: Texture2D) -> TextureRect:
+		var tex := TextureRect.new()
+		tex.texture = texture
+		tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		port.add_child(tex)
+		return tex
+	# Their face CHANGES in front of you: what the last reading did to them, a
+	# beat after its number has landed, rather than a different picture there.
+	if was != null and was != art and not motion_off():
+		show.call(was)
+		var now: TextureRect = show.call(art)
+		now.modulate.a = 0.0
+		bound_tween(now).tween_property(now, "modulate:a", 1.0, dur(0.9)).set_delay(dur(0.35)).set_trans(Tween.TRANS_SINE)
+	else:
+		show.call(art)
+	# A frame: the portrait is a picture on the plate, not a hole in it.
+	var frame := Panel.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edge := StyleBoxFlat.new()
+	edge.draw_center = false
+	edge.border_color = Color(GOLD, 0.55)
+	edge.set_border_width_all(1)
+	frame.add_theme_stylebox_override("panel", edge)
+	port.add_child(frame)
 
 	# ON TOP, and only at the edges: a rim that reaches a few pixels in and
 	# fades out, so composure stays readable without the face being tinted.
@@ -1383,7 +1586,11 @@ static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D) -> 
 ## Returns null when there is no such icon, so a caller can fall back to the
 ## text glyph rather than leaving a hole. Never assume one exists: a mod can
 ## add elements without adding art for them.
-static func icon_badge(kind: String, name: String, size: int, color: Color) -> Control:
+static func icon_badge(kind: String, name: String, size: int, color: Color, paper: bool = false) -> Control:
+	# On a card the badge is an enamel pin: solid, dark, the sign bright on it.
+	# The see-through tile the panels use disappears into ivory.
+	if paper:
+		color = color.lightened(0.45)
 	var px := int(round(size * Icons.ICON_FRACTION))
 	var tex := Icons.texture(kind, name, px * 2, color)   # 2x, for a crisp downscale
 	if tex == null:
@@ -1394,7 +1601,7 @@ static func icon_badge(kind: String, name: String, size: int, color: Color) -> C
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(color, Icons.BADGE_FILL_ALPHA)
+	style.bg_color = Color(color.darkened(0.72), 1.0) if paper else Color(color, Icons.BADGE_FILL_ALPHA)
 	style.border_color = Color(color, Icons.BADGE_BORDER_ALPHA)
 	style.set_border_width_all(1)
 	var r := int(round(size * Icons.RADIUS_FRACTION))
@@ -1416,13 +1623,13 @@ static func icon_badge(kind: String, name: String, size: int, color: Color) -> C
 
 ## The badge for a card's archetype, in the archetype's own colour. Null when
 ## the card has none — twenty-two of the base cards are plain.
-static func archetype_badge(key: String, size: int = 16) -> Control:
+static func archetype_badge(key: String, size: int = 16, paper: bool = false) -> Control:
 	if key == "":
 		return null
 	var rec: Dictionary = Content.archetypes.get(key, {})
 	if rec.is_empty():
 		return null
-	return icon_badge("archetype", key, size, Color(str(rec.get("color", "#eae4d7"))))
+	return icon_badge("archetype", key, size, Color(str(rec.get("color", "#eae4d7"))), paper)
 
 
 ## What an archetype means, for a card's tooltip — the source's own one-line
@@ -1442,10 +1649,10 @@ static func archetype_text(key: String) -> String:
 
 
 ## The badge for an element, in the element's own colour.
-static func el_badge(el: String, size: int = 18) -> Control:
+static func el_badge(el: String, size: int = 18, paper: bool = false) -> Control:
 	if el == null or str(el) == "":
 		return null
-	return icon_badge("element", str(el), size, el_color(str(el)))
+	return icon_badge("element", str(el), size, el_color(str(el)), paper)
 
 
 ## An element badge followed by its name, as a row — the Control counterpart of
@@ -1542,10 +1749,13 @@ static func tr_line(value) -> String:
 		if value.is_empty():
 			return ""
 		var fmt: String = I18n.t(str(value[0]))
-		var args: Array = value.slice(1)
+		var args: Array = value.slice(1).map(func(a): return tr_line(a) if a is Dictionary else a)
 		if args.is_empty():
 			return fmt
 		return fmt % (args[0] if args.size() == 1 else args)
+	# A name, by where it is written (Run._named()).
+	if value is Dictionary:
+		return I18n.content(str(value.get("id", "")), str(value.get("field", "")), str(value.get("en", "")))
 	return I18n.t(str(value))
 
 
@@ -1584,7 +1794,7 @@ static func card_text(c: Dictionary) -> String:
 ##
 ## docs/ART_GUIDE.md states the same numbers for whoever is drawing them. If
 ## either moves, both move.
-const CARD_FACE_SIZE := Vector2(122, 184)
+const CARD_FACE_SIZE := Vector2(124, 192)
 
 ## The art window as a fraction of the card's INNER width — 1.0 wide, 0.75 tall.
 const ART_WELL := Vector2(1.0, 0.75)
@@ -1602,7 +1812,7 @@ const CARD_PAD := 8
 ## to move with it or the fingers grip thin air. That was the bug: the band was
 ## a fixed 176 and a card at the top of the range is 196.
 static func card_scale() -> float:
-	return lerpf(1.0, text_scale, 0.8)
+	return lerpf(1.0, text_scale, 0.8) * _zoom
 
 
 ## The card face at the current text scale. A fixed 122x158 with 30% larger
@@ -1681,12 +1891,20 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	if kw != "":
 		tip_lines.append(kw)
 	wrap.tooltip_text = "\n\n".join(tip_lines)
+	# What the reading prints under the pointer (Reading._inspect()): the same
+	# parts, without the two that are already in front of the player — the price
+	# and the restore, on the card's own corners — and without the flavour, which
+	# is for lingering. The rule first: it is what the glance is for.
+	var said: Array = [card_text(c), arch_tip, kw.replace("\n\n", "   ·   ")].filter(func(t): return str(t) != "")
+	wrap.set_meta("line", "   ·   ".join(said) if not said.is_empty() else card_price(c))
 
-	# The element's colour is the border; everything else is the house surface.
-	var style := surface(
-		warm(PANEL, 0.05) if enabled else Color(PANEL, 0.5),
-		el_c if enabled else Color(el_c, 0.35), 2, 8, 1.0 if enabled else 0.0)
+	# A CARD IS PAPER. The panel is only what shows round it — the lamp's edge,
+	# the focus ring, the shadow — and the sheet is drawn over it, with its rule
+	# in the element's colour.
+	var style := surface(Color(0.10, 0.06, 0.04), Color(0.10, 0.06, 0.04), 2, CARD_PAD, 1.0 if enabled else 0.3)
+	style.set_corner_radius_all(9)
 	wrap.add_theme_stylebox_override("panel", style)
+	wrap.draw.connect(_draw_paper.bind(wrap, el_c, enabled))
 
 	if interactive:
 		make_interactive(wrap, style, on_pressed, enabled)
@@ -1696,16 +1914,19 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 
 	var v := vbox(4)
 	var top := hbox(0)
-	var cost_l := label(str(c.get("cost", 0)), 13, GOLD if enabled else DIM)
-	var restore_l := label("+%s" % c.get("f", 0), 13, GREEN if enabled else DIM)
+	var ink := PAPER_INK if enabled else PAPER_DIM
+	var cost_l := _seal(str(c.get("cost", 0)), enabled)
+	var restore_l := on_paper(label("+%s" % c.get("f", 0), 16), PAPER_GREEN if enabled else PAPER_DIM)
+	restore_l.add_theme_font_override("font", font("bold"))
 	restore_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	restore_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	restore_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(cost_l)
 	# The element badge sits between cost and restore, which is the only spare
 	# room on a card this size. The border already carries the element's colour;
 	# the badge is what tells a player WHICH element without reading the name.
-	var face_badge := el_badge(el, int(round(17 * text_scale))) if el != null and str(el) != "" else null
+	var face_badge := el_badge(el, int(round(21 * text_scale * _zoom)), true) if el != null and str(el) != "" else null
 	if face_badge != null:
 		if not enabled:
 			face_badge.modulate = Color(1, 1, 1, 0.45)
@@ -1722,7 +1943,16 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# the numbers, because those are chrome. Nothing goes over it.
 	v.add_child(art_well(Art.card_texture(c), enabled))
 
-	var name_l := block(I18n.card_name(c), 12, INK if enabled else DIM)
+	var name_l := on_paper(block(I18n.card_name(c), 12), ink)
+	name_l.add_theme_font_override("font", font("bold"))
+	name_l.add_theme_constant_override("line_spacing", -4)
+	# A name never widens its card: one long word ("Mid-Sentence") did, and seven
+	# cards that fit became a second row nobody could see. It is set smaller.
+	var inner := card_face_size().x - 2.0 * CARD_PAD - 2.0
+	var set_at := type_size(12)
+	for word in name_l.text.split(" "):
+		set_at = mini(set_at, _fits(word, type_size(12), inner))
+	name_l.add_theme_font_size_override("font_size", set_at)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1748,7 +1978,7 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# showed up as an orphan count climbing 6, 11, 19, 27, 34, 38 across six
 	# rounds of building and freeing the reading screen, and it leaked during
 	# ordinary play, once per plain card, on every hand and every rebuild.
-	var arch_badge := archetype_badge(str(c.get("a", "")), 16)
+	var arch_badge := archetype_badge(str(c.get("a", "")), int(round(19 * text_scale * _zoom)), true)
 	if arch_badge != null or tags.size() > 0:
 		var foot := hbox(6)
 		foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1757,8 +1987,63 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 				arch_badge.modulate = Color(1, 1, 1, 0.45)
 			foot.add_child(arch_badge)
 		if tags.size() > 0:
-			foot.add_child(label(" · ".join(tags), 9, DIM))
+			var words := on_paper(label(" · ".join(tags), 9), PAPER_DIM)
+			words.add_theme_font_size_override("font_size",
+				_fits(words.text, type_size(9), inner - (26.0 * text_scale * _zoom if arch_badge != null else 0.0)))
+			foot.add_child(words)
 		v.add_child(foot)
 
 	wrap.add_child(v)
 	return wrap
+
+
+static var _paper: Texture2D
+
+
+## The sheet, and its rule: a line in the element's colour with a hairline
+## inside it, the way a printed card is bordered.
+static func _draw_paper(wrap: Control, el_c: Color, enabled: bool) -> void:
+	if _paper == null:
+		_paper = Art.ui_texture("paper")
+	var r := Rect2(Vector2.ZERO, wrap.size).grow(-2)
+	var tone := PAPER if enabled else PAPER.darkened(0.42)
+	if _paper != null:
+		wrap.draw_texture_rect(_paper, r, false, tone)
+	else:
+		wrap.draw_rect(r, Color(0.88, 0.82, 0.68) * tone)
+	var rule := StyleBoxFlat.new()
+	rule.draw_center = false
+	rule.set_corner_radius_all(6)
+	rule.set_border_width_all(2)
+	rule.border_color = Color(el_c.darkened(0.25), 0.95 if enabled else 0.4)
+	wrap.draw_style_box(rule, r.grow(-3))
+
+
+## The size, `at` or smaller, that `text` has to be set in to be no wider than
+## `room` in the bold.
+static func _fits(text: String, at: int, room: float) -> int:
+	var wide := font("bold").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, at).x
+	return at if wide <= room else maxi(1, int(floor(at * room / wide)))
+
+
+## A card's price, pressed into wax.
+static func _seal(text: String, enabled: bool) -> Control:
+	var d := 24.0 * card_scale()
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(d, d)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var wax: Texture2D = Art.ui_texture("seal")
+		var tone := Color.WHITE if enabled else Color(0.62, 0.58, 0.56)
+		if wax != null:
+			c.draw_texture_rect(wax, Rect2(Vector2.ZERO, Vector2(d, d)).grow(d * 0.12), false, tone)
+		else:
+			c.draw_circle(Vector2(d, d) * 0.5, d * 0.52, WAX * tone, true, -1.0, true))
+	var l := label(text, 14, Color(1.0, 0.93, 0.80) if enabled else Color(1, 1, 1, 0.6))
+	l.add_theme_font_override("font", font("bold"))
+	l.add_theme_constant_override("shadow_outline_size", 1)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	return c

@@ -136,7 +136,8 @@ func _test_simulate_shield_denial() -> void:
 ## next_wall(): the port's own rule (NOT in the source), driven by the
 ## denial_wall registry — a Taurus wall is worn down by whatever it absorbs and
 ## thickens 2 again after every reading, and never passes base denial x cap.
-## Pisces (tide) keeps the source's undrainable, uncapped wall.
+## Pisces (tide) is not worn down either, as in the source, but comes in only as far
+## as the sitter's own denial: without a shore it ended two evenings in three.
 func _test_simulate_wall_growth() -> void:
 	var base := 10
 	var f := {
@@ -153,9 +154,11 @@ func _test_simulate_wall_growth() -> void:
 	f["denial"] = base * 2
 	check(rules.next_wall(f, {"absorbed": 0}) == base * 2, "a capped wall should stop growing, got %s" % rules.next_wall(f, {"absorbed": 0}))
 
-	# Pisces: no drain, no ceiling — unchanged from the source.
-	var t := {"quirk": content.get_sign("pisces"), "sitter": {"denial": 0}, "denial": 40, "denialUp": 4}
-	check(rules.next_wall(t, {"absorbed": 40}) == 44, "tide should not be worn down by what it absorbs, got %s" % rules.next_wall(t, {"absorbed": 40}))
+	# Pisces: no drain, and a shore.
+	var t := {"quirk": content.get_sign("pisces"), "sitter": {"denial": 7}, "denial": 3, "denialUp": 3}
+	check(rules.next_wall(t, {"absorbed": 3}) == 6, "tide should not be worn down by what it absorbs, got %s" % rules.next_wall(t, {"absorbed": 3}))
+	t["denial"] = 6
+	check(rules.next_wall(t, {"absorbed": 0}) == 7, "the tide should stop at their denial, got %s" % rules.next_wall(t, {"absorbed": 0}))
 
 	# A sign with no wall at all must stay at 0 rather than picking up a rule.
 	var none := {"quirk": content.get_sign("leo"), "sitter": {"denial": 7}, "denial": 0, "denialUp": 0}

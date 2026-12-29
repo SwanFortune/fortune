@@ -22,6 +22,13 @@ document explains how to read and use it.
 Anything with no art yet keeps rendering the current placeholder, so the game
 is always runnable — art can land one piece at a time, in any order.
 
+**Your PNG always wins.** Much of the game already has a picture: a `.webp`,
+rendered from a 3D model of the parlour, status `wip` in the manifest. Those are
+stand-ins, made so the game can be judged with something in every frame. Save
+`the-moon.png` beside `the-moon.webp` and yours is the one shown; delete yours
+and the render comes back. Never edit a `.webp`: it is written again by the
+scripts in `art/blender/` (`art/blender/README.md`).
+
 ---
 
 ## Sizes and formats
@@ -52,9 +59,11 @@ is always runnable — art can land one piece at a time, in any order.
   pixels deep at the edges — the face is never tinted.
 - **Sitters** are the villagers who sit across the table from you — this is
   the face the player watches for a whole encounter, and the one that visibly
-  softens as their composure fills. If it's practical, a **second variant**
-  showing them noticeably more at ease is very welcome (name it
-  `<slug>-mended.png`); it isn't required, and the game works fine with one.
+  softens as their composure fills. There can be **three faces**: `<slug>.png`
+  as they arrive, `<slug>-softer.png` once a third of the way there, and
+  `<slug>-mended.png` near the end. The game fades from one to the next as the
+  reading lands. Only the first is needed: draw one, and it is their face
+  throughout — a render never takes over from a drawing halfway.
 - **Readers** are the fortune-teller the player chooses to *be*, shown on the
   sign-select screen.
 
@@ -276,25 +285,38 @@ It prints a by-status summary (how many missing / wip / final).
 
 ---
 
-## What is drawn in code, and what replaces it
+## The room, the hands, and what is still drawn in code
 
-Four things on screen are drawn by the game itself rather than loaded from a
-file. They exist so the game looks like a
-game rather than a spreadsheet while the real art is being made, and each one
-is a placeholder with a clear replacement.
-
-| Where | What it draws | Replaced by |
+| Where | What it is | Replaced by |
 |---|---|---|
-| `scenes/UIKit.gd` — `sitter_portrait()` | A face: an oval, two eyes, a mouth whose curve follows the sitter's mood | A sitter portrait PNG, via the manifest. Already wired: deliver the file and the drawing stops being used. |
-| `scenes/Table.gd` | The parlour, behind EVERY screen in the game, in three views: the table (a papered wall, a door, a coat on a hook, a floor, the table in perspective with its cloth, a Minitel and a cup of tea on it, and the reader's two hands holding the fan with every mark drawn on them), the closed door, and the bare wall | Nothing yet. See below. |
-| `scenes/Deck.gd` | The back of every card — wine, a gold rule, a moon — on the deck on the table and on each card as it is dealt | `assets/art/ui/card-back.png`, via the manifest. Already wired. |
-| `autoload/Icons.gd` | The element, sign, planet and archetype glyphs, rasterised at runtime from the vector paths in `data/base/icons.json` | These are FINISHED, not placeholders — they came from the design document and are meant to stay. Redraw a path in `icons.json` to change one. |
+| `assets/art/room/` | The parlour, behind EVERY screen, in three views: the table, the closed door, and the bare wall | Your PNG, see below |
+| `assets/art/ui/paper`, `seal`, `card-back` | The paper a card is printed on, the wax its price is pressed into, its back | `assets/art/ui/<name>.png`, at the size on its manifest row |
+| `scenes/Table.gd`, `assets/shaders/hand.gdshader` | The reader's two hands, modelled and lit in a shader | See "The hands" |
+| `scenes/UIKit.gd` — `sitter_portrait()` | A drawn face, for a sitter with no picture at all (a mod's) | A portrait |
+| `autoload/Icons.gd` | The element, sign, planet and archetype glyphs, from `data/base/icons.json` | FINISHED, not placeholders: they came from the design document |
 
-### The room, the table and the hands
+### The room
 
-`scenes/Table.gd` draws the reading screen's background and the pair of hands
-holding the player's cards. It is geometry — ellipses, tapered capsules, a few
-lines — and it is the piece most obviously waiting for a person.
+Each view is **three pictures of the same thing, one per light**, 2592 × 1440:
+
+| File | What is lit |
+|---|---|
+| `<view>_lamp` | what the lamp and the candle light |
+| `<view>_cold` | what the rain and the window light |
+| `<view>_glow` | what shines by itself: the flame, the Minitel's tube, the shade |
+
+`<view>` is `table`, `door` or `wall`. The game adds the three together and moves
+each on its own (`scenes/Room.gd`): the lamp breathes, the rain passes over the
+cold one, LIGHT THE LAMP turns the first up. To paint a view, save all three as
+PNG over a black background. If you paint a single lit picture, save it as
+`_lamp` and give the other two plain black.
+
+The frame a 16:9 screen shows is the middle of the picture, on its bottom edge;
+the rest is there for wider and taller windows.
+
+**The things on the table have to stay where they are**, or be moved in
+`assets/art/room/layout.json`: it holds where the door, the cup, the Minitel and
+the pile of cards are, and the game reads it to know what a click has touched.
 
 **Every prop in it is something the game already says.** None were invented to
 fill space:
@@ -304,46 +326,24 @@ fill space:
 | The door | Someone knocks on it. A run ends when the knocking stops. |
 | The coat on a hook | TAKE THEIR COAT, a basic card in every deck. |
 | The cup of tea | POUR THE TEA and WARM THE CUP. |
-| The Minitel | The 3615 screen (`docs/MINITEL.md`) dials it. It had never been drawn. |
+| The Minitel | The 3615 screen (`docs/MINITEL.md`) dials it. |
 | The cloth | SET DOWN THE CLOTH. |
-| The lamplight | LIGHT THE LAMP — drawn as the light it throws, since the framing never shows a ceiling. |
+| The lamp | LIGHT THE LAMP. |
 
 If you add a prop, take it from the card list or the writing the same way. A
-teapot is fine; a crystal ball is a different game.
+teapot is fine; a crystal ball is a different game. And everything above the
+horizon is deliberately darker than the table, so it is recognised rather than
+read: a prettier wall that makes a sentence hard to read is a bad trade.
 
-**Two placement rules the drawing already follows.** The room is BEHIND the
-screen's words, and the reading screen's left third — from the composure bar
-down to the hand label — is solid text in every layout it produces. Props go in
-the gaps (`MINITEL_AT` and `TEACUP_AT` in the file), and everything above the
-horizon is deliberately darker than the table so it is recognised rather than
-read. A prettier wall that makes a sentence hard to read is a bad trade.
+### The hands
 
-**It is not decoration, and whatever replaces it has to keep one thing.** The
-overlay that lists your relics is called YOUR HANDS; the four kinds of mark are
-rings, tattoos, scars and boons. The game has always described them as things
-on the reader's own hands, and for the whole port they were a list on a panel.
-Now a ring you win goes on a finger and stays there for the rest of the run,
-where you can see it while you play. A replacement that is a beautiful painting
-of hands with nothing on them would be a step backwards.
+The overlay that lists your relics is called YOUR HANDS, and the four kinds of
+mark are rings, tattoos, scars and boons. A ring you win goes on a finger and
+stays there for the rest of the run, where you can see it while you play. A
+beautiful painting of hands with nothing on them would be a step backwards.
 
-**There are three views, and a replacement needs all three** — `VIEW_TABLE`,
-`VIEW_DOOR` and `VIEW_WALL` in the file. They are the same room from three
-places in it, and they have to look like the same room: same wallpaper, same
-door, same light. The wall view is deliberately empty, because the screens that
-use it are dense with words.
-
-If you want to take it over, the two useful shapes are:
-
-- **A painted background.** One image, roughly 16:9, of a table with a cloth on
-  it, lit from above, dark at the edges. Drop-in: it replaces `background()`
-  and nothing else changes.
-- **Hands.** Harder, because the marks have to be able to land on them at run
-  time, in any number and any combination, and the hands MOVE: they rest,
-  lay a card, flinch (the `gestures` in `data/base/feel.json`,
-  `docs/FEEL_GUIDE.md`). The marks themselves can already be drawn one by one
-  (above). A painted hand would need what `Table.hand_parts()` gives today —
-  where each finger, the thumb, the back and the wrist are — so each mark can
-  still be placed on it. Talk to whoever is doing the code before starting.
-
-Sizes are all fractions of the space the game gives it, so there is no fixed
-pixel size to match: it is drawn at whatever height the window works out to.
+The marks can already be drawn one by one (above). The hands themselves MOVE:
+they rest, lay a card, flinch (the `gestures` in `data/base/feel.json`,
+`docs/FEEL_GUIDE.md`). A painted hand would need what `Table.hand_parts()` gives
+today — where each finger, the thumb, the back and the wrist are — so each mark
+can still be placed on it. Talk to whoever is doing the code before starting.

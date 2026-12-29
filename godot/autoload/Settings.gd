@@ -304,7 +304,9 @@ func key_label(action: String) -> String:
 		return "?"
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey:
-			return e.as_text_physical_keycode() if e.physical_keycode != 0 else e.as_text_keycode()
+			var name: String = e.as_text_physical_keycode() if e.physical_keycode != 0 else e.as_text_keycode()
+			# The keys with a word on them are named in English by the engine.
+			return get_node("/root/I18n").t(name) if name.length() > 3 else name
 	return "—"
 
 
@@ -313,18 +315,21 @@ func key_label(action: String) -> String:
 ## already promised that rebinding a key leaves the pad button alone, and a
 ## promise about a button nobody can see is not much of one.
 ##
-## The name comes from Godot's own as_text(), trimmed to the part that is
-## useful — it renders "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A,
-## Nintendo B)", and the parenthesised list is the half that tells a player
-## anything.
+## By what is printed on the button, Xbox then PlayStation. Godot's own as_text()
+## says "Bottom Action, Sony Cross, Xbox A, Nintendo B", which is four names for
+## a player who is holding one pad.
+const PAD_NAMES := {
+	JOY_BUTTON_A: "A / ✕", JOY_BUTTON_B: "B / ○", JOY_BUTTON_X: "X / □", JOY_BUTTON_Y: "Y / △",
+	JOY_BUTTON_LEFT_SHOULDER: "LB / L1", JOY_BUTTON_RIGHT_SHOULDER: "RB / R1",
+	JOY_BUTTON_BACK: "Back / Select", JOY_BUTTON_START: "Start",
+}
+
 func pad_label(action: String) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for e in InputMap.action_get_events(action):
 		if e is InputEventJoypadButton:
-			var text := e.as_text()
-			var open := text.find("(")
-			return text.substr(open + 1, text.rfind(")") - open - 1) if open >= 0 else text
+			return str(PAD_NAMES.get(e.button_index, e.as_text()))
 	return ""
 
 

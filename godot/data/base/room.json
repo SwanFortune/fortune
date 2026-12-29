@@ -1,5 +1,5 @@
 {
-  "_comment": "NOT from the source prototype — added during the port; see docs/FEEL_GUIDE.md and docs/ATELIER.md. THE ROOM REMEMBERS: some cards, when laid, become a thing in the parlour and stay there for the rest of that visit — the tea becomes a cup on their side of the table, their coat goes on the hook by the door. `traces` are the rules, first match wins, matched like card_states (a `when` over the card's fields). Each names what the card `becomes` (a key of `props`), where it lands (`at`, a key of `spots`), and `how` it gets there: 'melt' (the card dissolves into steam and the thing appears), 'burn' (the same, from its edges, in embers) or 'carry' (the card is carried across the room and becomes the thing where it lands). `once: true` means only one of that thing per visit. A rule with `shakes: true` and nothing to become rattles what is already on the table instead. `haptic` is a pattern from feel.json, felt when it lands. `spots` are fractions of the screen [x, y], chosen in the parts of the table the reading screen leaves clear of text. `props` are drawn in code as placeholders (`draw`) until a drawing lands at assets/art/prop/<id>.png; `size` is a fraction of the screen's height; `tint: 'element'` colours it by the sitter's element; `particles` is a feel.json preset left running on it (steam off the tea). `touch` is what a hand can do to the things already in the room during a reading: `does` is one of what scenes/Reading.gd knows how to do (dial the Minitel, listen at the door, sip from the cup); `feel` is a moment in feel.json to play; `lines` are what is whispered, translated under room/<thing>/line<i>. The door's lines are picked by how many are still waiting tonight (`waiting_from`, the fewest each covers, highest first); the cup's are one per sip, then `empty` once it is.",
+  "_comment": "NOT from the source prototype — added during the port; see docs/FEEL_GUIDE.md and docs/ATELIER.md. THE ROOM REMEMBERS: some cards, when laid, become a thing in the parlour and stay there for the rest of that visit — the tea becomes a cup on their side of the table, their coat goes on the hook by the door. `traces` are the rules, first match wins, matched like card_states (a `when` over the card's fields). Each names what the card `becomes` (a key of `props`), where it lands (`at`, a spot: they are measured by the camera that rendered the room, assets/art/room/layout.json, and a pack may move one with a `spots` of its own, [x, y] in the 16:9 frame), and `how` it gets there: 'melt' (the card dissolves into steam and the thing appears), 'burn' (the same, from its edges, in embers) or 'carry' (the card is carried across the room and becomes the thing where it lands). `once: true` means only one of that thing per visit. A rule with `shakes: true` and nothing to become rattles what is already on the table instead. `haptic` is a pattern from feel.json, felt when it lands. `spots` are fractions of the screen [x, y], chosen in the parts of the table the reading screen leaves clear of text. `props` are drawn in code as placeholders (`draw`) until a drawing lands at assets/art/prop/<id>.png; `size` is a fraction of the screen's height; `tint: 'element'` colours it by the sitter's element; `particles` is a feel.json preset left running on it (steam off the tea). `touch` is what a hand can do to the things already in the room during a reading: `does` is one of what scenes/Reading.gd knows how to do (dial the Minitel, listen at the door, sip from the cup); `feel` is a moment in feel.json to play; `lines` are what is whispered, translated under room/<thing>/line<i>. The door's lines are picked by how many are still waiting tonight (`waiting_from`, the fewest each covers, highest first); the cup's are one per sip, then `empty` once it is.",
   "touch": {
     "minitel": { "does": "dial", "hint": "The Minitel. Dial 3615." },
     "door": { "does": "listen", "hint": "The door. Listen.", "feel": "listen",
@@ -22,16 +22,6 @@
     "coins":      { "draw": "coins", "size": 0.05 },
     "stones":     { "draw": "stones", "size": 0.06 },
     "house":      { "draw": "paper", "size": 0.08 }
-  },
-  "spots": {
-    "deck": [0.74, 0.47],
-    "their_side": [0.53, 0.40],
-    "middle":     [0.60, 0.50],
-    "beside":     [0.70, 0.52],
-    "left":       [0.47, 0.50],
-    "front":      [0.585, 0.565],
-    "hook":       [0.80, 0.072],
-    "lamp":       [0.50, 0.44]
   },
   "traces": [
     { "id": "coat",   "when": { "n": ["Take Their Coat", "The Sun"] }, "becomes": "their_coat", "at": "hook", "how": "carry", "once": true, "haptic": "swell" },

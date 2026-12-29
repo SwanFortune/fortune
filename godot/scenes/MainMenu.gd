@@ -32,14 +32,14 @@ func _ready() -> void:
 func _build() -> void:
 	if _root != null:
 		_root.queue_free()
-	_root = UIKit.root_control(Table.VIEW_DOOR)
+	_root = UIKit.root_control(Table.VIEW_DOOR, -0.06)
 	add_child(_root)
 	# The menu is a COLUMN down the left, not a stack of buttons stretched from
 	# one side of the window to the other. Two reasons, and the second is the
 	# one that matters: a 1100-pixel-wide button is bad at any resolution, and
 	# leaving the right two thirds clear is what lets the room behind be a room
 	# rather than a texture behind some widgets.
-	_root.add_child(UIKit.side_scrim(MENU_WIDTH * UIKit.text_scale * 1.6))
+	_root.add_child(UIKit.side_scrim(MENU_WIDTH * UIKit.text_scale * 1.7, 0.85))
 	var m := UIKit.margin(48)
 	_root.add_child(m)
 	var row := UIKit.hbox(0)
@@ -54,18 +54,20 @@ func _build() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 
-	v.add_child(UIKit.block(I18n.t("PARLOUR"), 40, UIKit.GOLD))
+	v.add_child(UIKit.block(I18n.t("PARLOUR"), 58, UIKit.GOLD))
 	# The prototype's own words. What this build IS — a port, the engine, the
 	# version — belongs to the workshop, and the credits carry the version for a
 	# player writing a bug report.
-	v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 14, UIKit.DIM))
+	v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 17, UIKit.INK))
 	if Mode.is_work():
 		v.add_child(UIKit.block(Version.full(), 11, UIKit.DIM))
 
 	var saved: Dictionary = Save.peek()
 	if not saved.is_empty():
-		v.add_child(UIKit.button(
-			I18n.t("RESUME ANYWAY") if _dropped > 0 else I18n.t("CONTINUE"), _continue))
+		var again := UIKit.button(
+			I18n.t("RESUME ANYWAY") if _dropped > 0 else I18n.t("CONTINUE"), _continue)
+		UIKit.style_primary(again)
+		v.add_child(again)
 		v.add_child(UIKit.block(_saved_line(saved), 11, UIKit.DIM))
 		if Save.restored_from_backup:
 			# Quietly rolling a player back in time is the kind of thing they
@@ -97,7 +99,10 @@ func _build() -> void:
 			"NOTHING IS BEING SAVED — your run, settings and unlocks will all be lost when you close the game. %s"
 		) % (write_problem if write_problem != "" else Save.last_error), 11, UIKit.RED))
 
-	v.add_child(UIKit.button(_begin_label(), _begin))
+	var begin := UIKit.button(_begin_label(), _begin)
+	if saved.is_empty():
+		UIKit.style_primary(begin)
+	v.add_child(begin)
 	# Above LIBRARY on purpose: a player who has just arrived needs this more
 	# than they need the card editor, and a rules screen nobody finds is worth
 	# about as much as no rules screen.

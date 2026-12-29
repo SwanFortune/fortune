@@ -98,6 +98,29 @@ func reader_id(reader: Dictionary) -> String:
 	return "reader/" + slug(reader.get("k", ""))
 
 
+## Where the picture for `id` is. A PNG IS SOMEBODY'S DRAWING and wins: what the
+## repository ships is rendered (art/blender/) and saved as .webp, so dropping
+## <slug>.png beside it is all it takes to replace one, and taking the PNG away
+## brings the render back.
+func path_of(id: String) -> String:
+	var png := ART_ROOT + id + ".png"
+	var webp := ART_ROOT + id + ".webp"
+	if not _is_there(png) and _is_there(webp):
+		return webp
+	return png
+
+
+func _is_there(path: String) -> bool:
+	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
+
+
+## A picture of the room, or of something that stands in it whatever happens —
+## scenes/Room.gd. Not in the manifest: there is nothing per-record about it.
+func room_texture(id: String) -> Texture2D:
+	var path := path_of("room/" + id)
+	return load_texture(path) if _is_there(path) else null
+
+
 ## The texture for an asset id, or null if there isn't one yet. Callers draw
 ## their placeholder on null rather than treating it as an error.
 func texture(id: String) -> Texture2D:
@@ -108,7 +131,7 @@ func texture(id: String) -> Texture2D:
 	# An explicit "file" wins; otherwise the id itself is the path.
 	var path: String = entry.get("file", "")
 	if path == "":
-		path = ART_ROOT + id + ".png"
+		path = path_of(id)
 	# A "missing" status is the artist's own signal that nothing is delivered
 	# yet — trust it and skip the disk check entirely. Any other status still
 	# gets verified against the filesystem, so a status of "final" with no
@@ -117,8 +140,27 @@ func texture(id: String) -> Texture2D:
 		tex = animated(entry, path)
 		if tex == null:
 			tex = load_texture(path)
+	var modded := _from_a_pack(id)
+	if modded != null:
+		tex = modded
 	_cache[id] = tex
 	return tex
+
+
+## A MOD'S OWN PICTURE: art/<id>.png (or .webp) in its folder, beside its JSON.
+## No manifest — the file being there is the delivery. The last pack to have one
+## wins, as it does for everything else a pack says, so a mod can redraw a card
+## of the base game as well as illustrate its own.
+func _from_a_pack(id: String) -> Texture2D:
+	for i in range(Content.packs.size() - 1, -1, -1):
+		var pack: Dictionary = Content.packs[i]
+		if pack.get("base", false) or not pack.get("enabled", false):
+			continue
+		for kind in [".png", ".webp"]:
+			var path := str(pack["path"]).path_join("art").path_join(id + kind)
+			if _is_there(path):
+				return load_texture(path)
+	return null
 
 
 ## A DRAWING THAT MOVES. Two ways to deliver one, because animation tools export
@@ -223,10 +265,23 @@ func load_texture(path: String) -> Texture2D:
 			return null
 		var res = ResourceLoader.load(path)
 		return res if res is Texture2D else null
+	# By its own bytes: Image.load() on a res:// path warns, rightly, that the
+	# file will not be there in an export — and the branch above is for that.
 	var img := Image.new()
-	if img.load(path) != OK or img.is_empty():
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var read := ERR_FILE_UNRECOGNIZED
+	if bytes.slice(0, 4).get_string_from_ascii() == "RIFF":
+		read = img.load_webp_from_buffer(bytes)
+	elif bytes.size() > 3 and bytes[0] == 0x89:
+		read = img.load_png_from_buffer(bytes)
+	elif bytes.size() > 3 and bytes[0] == 0xFF:
+		read = img.load_jpg_from_buffer(bytes)
+	if read != OK or img.is_empty():
 		push_warning("[Art] %s could not be read as an image." % path)
 		return null
+	# A 768px drawing is shown 106px wide in the hand. Without mipmaps that is
+	# one pixel in seven, picked, and every fine line sparkles.
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
@@ -236,6 +291,39 @@ func card_texture(card: Dictionary) -> Texture2D:
 
 func sitter_texture(sitter: Dictionary) -> Texture2D:
 	return texture(sitter_id(sitter))
+
+
+## How reached somebody has to be, 0 to 1, before their other faces show.
+const SOFTER_FROM := 0.34
+const MENDED_FROM := 0.78
+
+
+## The face for how far they have been reached: <slug>, then <slug>-softer, then
+## <slug>-mended, each optional — a sitter drawn once has one face, and shows it.
+## A drawing beats a render whatever its mood: one PNG from the illustrator is
+## that person's face at every mood until the others are drawn too.
+func sitter_mood(sitter: Dictionary, ratio: float) -> Texture2D:
+	var id := sitter_id(sitter)
+	var base := texture(id)
+	if base == null or ratio < SOFTER_FROM:
+		return base
+	var modded := _from_a_pack(id) != null
+	var drawn := path_of(id).ends_with(".png")
+	for mood in (["-mended", "-softer"] if ratio >= MENDED_FROM else ["-softer"]):
+		if modded:
+			# A mod's face changes into the mod's other faces, never into ours.
+			if not _cache.has(id + mood):
+				_cache[id + mood] = _from_a_pack(id + mood)
+			if _cache[id + mood] != null:
+				return _cache[id + mood]
+			continue
+		var path := path_of(id + mood)
+		if not _is_there(path) or (drawn and not path.ends_with(".png")):
+			continue
+		if not _cache.has(id + mood):
+			_cache[id + mood] = load_texture(path)
+		return _cache[id + mood]
+	return base
 
 
 func reader_texture(reader: Dictionary) -> Texture2D:

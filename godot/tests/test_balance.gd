@@ -3,7 +3,7 @@
 ##
 ## Thirteen readers are thirteen ways to play, and a player picks one before
 ## they know anything. Measured at the point where the field actually separates
-## — night 2, hour 6, difficulty 2 — they ran from 14% to 94%, which makes the
+## (the fifth knock of the second night, on the ten cards a run starts with) they ran from 14% to 94%, which makes the
 ## choice a trap rather than a choice. This fails if any of them drifts back
 ## out of the band.
 ##
@@ -40,7 +40,9 @@ const CANNOT_PRICE := ["CAPRICORN", "GEMINI"]
 ## Fights per sweep. 5200 over the field is ~370 each: enough that the ceiling
 ## check has real margin under it rather than flickering on noise. Not trying to
 ## resolve five points either — this is a band, not a target.
-const FIGHTS := 5200
+## Twice that since the curve was made steeper: over three sweeps the weakest
+## reader averages 39.7%, and at 370 fights one sweep in thirty read under the floor.
+const FIGHTS := 10400
 
 var failures: Array[String] = []
 
@@ -51,9 +53,9 @@ func _initialize() -> void:
 	content.reload()
 
 	var sim := SimEngine.new(root)
-	sim.at_night = 2
-	sim.at_step = 6
-	sim.at_level = 2
+	sim.at_night = 1
+	sim.at_step = 4
+	sim.at_level = 0
 	sim.run.state["level"] = sim.at_level
 
 	# BASE READERS ONLY. Content.reload() merges whatever packs are enabled on
@@ -70,7 +72,7 @@ func _initialize() -> void:
 
 	var lowest := 1.0
 	var highest := 0.0
-	print("--- by reader, night 2 hour 6, difficulty 2, %d fights ---" % FIGHTS)
+	print("--- by reader, second night, fifth knock, %d fights ---" % FIGHTS)
 	for g in by_reader:
 		var name := str(g["label"])
 		var rate: float = g["rate"]

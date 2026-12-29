@@ -479,6 +479,40 @@ func _test_an_override_may_restate_only_what_it_changes() -> void:
 # the rest of the game — so this exercises the real code rather than a mock of
 # it.
 
+## A MOD'S PICTURES ARE FILES IN ITS FOLDER, art/<id>.png, and its own card, a
+## card of the base game and a face with one mood all have to find them. The
+## guide promised this for months while Art.gd read one manifest, the base game's.
+func _test_a_mod_ships_its_own_art() -> void:
+	var content: Node = root.get_node("Content")
+	var art: Node = root.get_node("Art")
+	var dir := _pack("art", {}, {})
+	var paint := func(id: String, w: int) -> void:
+		var path := dir.path_join("art").path_join(id + ".png")
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var img := Image.create(w, 3, false, Image.FORMAT_RGBA8)
+		img.fill(Color.RED)
+		img.save_png(path)
+	paint.call("card/a-card-only-this-mod-has", 5)
+	paint.call("card/pour-the-tea", 6)
+	paint.call("sitter/mme-perrot", 7)
+	content.reload()
+	var own: Texture2D = art.card_texture({"n": "A Card Only This Mod Has"})
+	check(own != null and own.get_width() == 5, "a mod's card should show the picture in the mod's folder")
+	var over: Texture2D = art.card_texture({"n": "Pour The Tea"})
+	check(over != null and over.get_width() == 6, "a mod should be able to redraw a card of the base game")
+	var face: Texture2D = art.sitter_mood({"name": "Mme Perrot"}, 1.0)
+	check(face != null and face.get_width() == 7, "a face a mod drew once should not turn into the base game's halfway through")
+	DirAccess.remove_absolute(dir.path_join("art/card/a-card-only-this-mod-has.png"))
+	DirAccess.remove_absolute(dir.path_join("art/card/pour-the-tea.png"))
+	DirAccess.remove_absolute(dir.path_join("art/sitter/mme-perrot.png"))
+	for d in ["art/card", "art/sitter", "art"]:
+		DirAccess.remove_absolute(dir.path_join(d))
+	_clean()
+	content.reload()
+	check(art.card_texture({"n": "A Card Only This Mod Has"}) == null, "and it goes when the mod does")
+	done()
+
+
 ## Where a simulated item is written: deliberately NOT under user://mods, so
 ## that a pack found here can only have been found through Workshop. Under
 ## user://mods it would load either way and the test would pass without the

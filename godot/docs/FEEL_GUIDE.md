@@ -154,7 +154,7 @@ design decision, not a feel one. Remove `"off": true` to try it.
 ## The deal
 
 A card drawn comes off the **deck on the table** — a pile of backs at the `deck`
-spot in `room.json`, as thick as what is left to draw — face down, arcs over to
+spot in `assets/art/room/layout.json`, as thick as what is left to draw — face down, arcs over to
 its place in the hand and turns over there. `deal` in `feel.json`:
 
 ```json
@@ -164,8 +164,7 @@ its place in the hand and turns over there. `deal` in `feel.json`:
 `flight` and `flip` are seconds, `stagger` the gap between one card and the
 next in a hand dealt together, `arc` how high the card rises on the way, in
 screen heights. The card's click and its rumble (`card_draw`) land as it turns
-over. The back is `assets/art/ui/card-back.png` (`docs/ART_GUIDE.md`); until
-it is drawn, `scenes/Deck.gd` draws a stand-in. The studio's MOMENTS tab has a
+over. The back is `assets/art/ui/card-back` (`docs/ART_GUIDE.md`). The studio's MOMENTS tab has a
 DEAL button that deals the card on show from a deck on its own table.
 
 A card on its way is hidden by its WIDTH (`scale.x = 0`), never by its
@@ -234,8 +233,9 @@ It is all in `data/base/room.json`:
 
 - `when` matches the card, like `card_states`; the first rule that matches wins.
 - `becomes` is a key of `props`, and `at` a key of `spots`, which are fractions
-  of the screen chosen in the parts of the table the reading screen leaves
-  clear. The studio's ROOM → EVERYTHING puts every thing down at once, which is
+  of the 16:9 frame, in the parts of the table the reading screen leaves clear.
+  They come with the picture of the room (`assets/art/room/layout.json`); a
+  `spots` in `room.json` moves one or adds one. The studio's ROOM → EVERYTHING puts every thing down at once, which is
   how to see whether a new spot collides with one already there.
 - `how`: `melt` (the card drifts to the spot and comes apart into steam),
   `burn` (the same, from its edges, in embers) or `carry` (it is carried there
@@ -246,9 +246,9 @@ It is all in `data/base/room.json`:
 - `shakes`: nothing to become — the table rattles instead.
 - `haptic`: a pattern from `feel.json`, felt when it lands.
 
-`props` are drawn in code as placeholders (`draw`: `teacup`, `coat`, `cloth`,
-`glow`, `ash`, `coins`, `stones`, `paper`) until a drawing lands at
-`assets/art/prop/<id>.png` — a 512×512 transparent PNG, listed in the art
+`props` with no picture are drawn in code (`draw`: `teacup`, `coat`, `cloth`,
+`glow`, `ash`, `coins`, `stones`, `paper`). The picture is
+`assets/art/prop/<id>.png`, transparent, at the size on its manifest row, listed in the art
 manifest like every other drawing. `size` is its height as a fraction of the
 screen's, `anchor: top` hangs it from its spot rather than centring it (the
 coat, from the hook), `tint: element` colours it by the sitter's element, and

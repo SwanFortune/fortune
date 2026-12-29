@@ -18,28 +18,18 @@ const Table := preload("res://scenes/Table.gd")
 ## The terminal's own palette, local to this screen. Everything else in the
 ## game is ink-on-dark parchment; a Minitel was a cathode tube in a beige box,
 ## and it should not look like the rest of the parlour.
-const SCREEN_BG := Color(0.04, 0.06, 0.05)
 const PHOSPHOR := Color(0.63, 0.94, 0.68)
 const PHOSPHOR_DIM := Color(0.63, 0.94, 0.68, 0.45)
 const PHOSPHOR_WARN := Color(0.95, 0.78, 0.42)
 
-## Roughly the width of a Minitel 1B's screen at this font size. See _build().
-const COLUMN_WIDTH := 600
-
-## The case around the tube. The screen had a green rectangle on it and nothing
-## else, which is a terminal emulator; the machine itself — the beige box, the
-## bezel, the curved dark glass, the scan lines and the little red light that
-## says it is on — is most of what anyone remembers about a Minitel, and it was
-## the one thing the game draws on the parlour table (see scenes/Table.gd) and
-## did not draw on the screen named after it.
-const TUBE_HEIGHT := 150
-const CASE_PAD := 26
-const CASE_FOOT := 30
-const CASE := Color(0.42, 0.39, 0.33)
-const CASE_LIT := Color(0.50, 0.46, 0.39)
-const CASE_SHADE := Color(0.27, 0.25, 0.21)
-const BEZEL := Color(0.13, 0.12, 0.10)
-const POWER_LED := Color(0.92, 0.30, 0.22)
+## The machine itself, a picture (room/minitel_front, art/blender/minitel.py) with
+## a dark tube the game prints on. Where the glass is in it comes from the same
+## camera, by way of layout.json. It was a drawn green rectangle in a beige one,
+## while the table the player had just left had the real thing standing on it.
+const MACHINE_HEIGHT := 632.0
+const GLASS_PAD := 16.0
+## What there is to press, beside the machine rather than under it.
+const PANEL_WIDTH := 430
 
 var _return_scene: String = "res://scenes/MainMenu.tscn"
 
@@ -76,32 +66,31 @@ func _build() -> void:
 	var m := UIKit.margin(32)
 	root.add_child(m)
 
-	# Centred, and CAPPED IN WIDTH. Every other screen in the game fills the
-	# window because it is showing a hand or a list that wants the room; this
-	# one is a single object sitting on a sideboard, and stretched across a
-	# 1152px window the tube read as a banner rather than as a screen. The cap
-	# is what makes it look like a machine.
-	var page := UIKit.vbox(0)
-	page.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	m.add_child(page)
-	var outer := UIKit.vbox(12)
-	outer.custom_minimum_size.x = COLUMN_WIDTH
-	outer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(outer)
+	var row := UIKit.hbox(36)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.add_child(row)
+	var machine := _terminal()
+	machine.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(machine)
+
+	var plate := UIKit.plate()
+	plate.custom_minimum_size.x = PANEL_WIDTH
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(plate)
+	var outer := UIKit.vbox(14)
+	plate.add_child(outer)
 
 	outer.add_child(UIKit.block(I18n.t("MINITEL"), 26, UIKit.GOLD))
 	outer.add_child(UIKit.block(
 		I18n.t("It hums on the sideboard where the telephone used to be. Someone left the bill unpaid and it never stopped working."),
 		12, UIKit.DIM))
-
-	outer.add_child(_terminal())
-	outer.add_child(_function_keys())
 	outer.add_child(_composer())
+	outer.add_child(_function_keys())
 	outer.add_child(_log())
 
 	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
+	actions.add_child(UIKit.button(I18n.t("HANG UP"), _back))
 	outer.add_child(actions)
 
 	# The PREFIX field, not the code and not the first button. The player came
@@ -122,40 +111,51 @@ func _build() -> void:
 ## the service's own idle line, so the screen is never a blank rectangle the
 ## player has to guess at.
 func _terminal() -> Control:
+	var front: Dictionary = Table.layout().get("minitel_front", {})
+	var shape: Array = front.get("size", [1010, 1040])
+	var part: Array = front.get("glass", [0.18, 0.15, 0.64, 0.45])
 	var stack := Control.new()
-	stack.custom_minimum_size.y = TUBE_HEIGHT + CASE_PAD * 2 + CASE_FOOT
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.custom_minimum_size = Vector2(MACHINE_HEIGHT * float(shape[0]) / float(shape[1]), MACHINE_HEIGHT)
+	var glass := Rect2(
+		Vector2(part[0], part[1]) * stack.custom_minimum_size, Vector2(part[2], part[3]) * stack.custom_minimum_size)
 
-	# The machine, drawn behind the text. A plain Control rather than a
-	# PanelContainer with a StyleBox: a StyleBox can do a rounded beige box and
-	# cannot do scan lines, a curved glass edge or a power light, and those are
-	# the three things that make it a Minitel rather than a green rectangle.
+	var body := TextureRect.new()
+	body.texture = Art.room_texture("minitel_front")
+	body.set_anchors_preset(Control.PRESET_FULL_RECT)
+	body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	body.stretch_mode = TextureRect.STRETCH_SCALE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(body)
+
+	var tube := Control.new()
+	tube.name = "Glass"
+	tube.position = glass.position
+	tube.size = glass.size
+	tube.clip_contents = true
+	tube.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(tube)
+
+	_lines_box = UIKit.vbox(0)
+	_lines_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines_box.position = Vector2(GLASS_PAD, GLASS_PAD)
+	_lines_box.size.x = glass.size.x - GLASS_PAD * 2.0
+	tube.add_child(_lines_box)
+
+	# The surface of the glass, over what is printed on it.
 	var skin := Control.new()
 	skin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skin.draw.connect(func(): _draw_case(skin))
-	skin.resized.connect(func(): skin.queue_redraw())
-	stack.add_child(skin)
+	skin.draw.connect(func(): _draw_glass(skin))
+	tube.add_child(skin)
 
-	var pad := MarginContainer.new()
-	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "top", "right"]:
-		pad.add_theme_constant_override("margin_" + side, CASE_PAD + 12)
-	pad.add_theme_constant_override("margin_bottom", CASE_PAD + CASE_FOOT + 12)
-	stack.add_child(pad)
-
-	_lines_box = UIKit.vbox(2)
-	_lines_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(_lines_box)
-
-	# Which page this is, top right of the glass, the way a Minitel printed it.
+	# Which page this is, in the corner of the glass, the way a Minitel printed it.
 	_page_mark = UIKit.label("", 12, PHOSPHOR_DIM)
-	_page_mark.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_page_mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_page_mark.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_page_mark.offset_right = -(CASE_PAD + 10)
-	_page_mark.offset_top = CASE_PAD + 6
-	stack.add_child(_page_mark)
+	_page_mark.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_page_mark.offset_right = -GLASS_PAD
+	_page_mark.offset_bottom = -6.0
+	tube.add_child(_page_mark)
 	_fill_tube()
 	return stack
 
@@ -181,6 +181,8 @@ func _fill_tube() -> void:
 			_lines_box.add_child(sp)
 		else:
 			var l := UIKit.block(str(line[0]), 15, line[1])
+			l.add_theme_font_override("font", UIKit.font("tube"))
+			l.add_theme_font_size_override("font_size", int(23 * UIKit.text_scale))
 			_lines_box.add_child(l)
 			printed.append(l)
 	_lines_box.add_child(_cursor())
@@ -244,72 +246,14 @@ func _cursor() -> Control:
 	return caret
 
 
-## The beige box, the bezel, the glass and the light.
-func _draw_case(c: Control) -> void:
-	var s := c.size
-	if s.x < 40.0 or s.y < 40.0:
-		return
-	var body := Rect2(Vector2.ZERO, s)
-	_rounded(c, body, 12.0, CASE_SHADE)
-	_rounded(c, Rect2(body.position, body.size - Vector2(0, 3)), 12.0, CASE)
-	# The lit top edge, which is what makes moulded plastic read as moulded.
-	c.draw_line(Vector2(14, 2), Vector2(s.x - 14, 2), Color(CASE_LIT, 0.9), 2.0, true)
-
-	# The bezel, then the glass sunk into it.
-	var glass := Rect2(CASE_PAD, CASE_PAD, s.x - CASE_PAD * 2.0, s.y - CASE_PAD - CASE_FOOT)
-	_rounded(c, glass.grow(5.0), 9.0, BEZEL)
-	_rounded(c, glass, 7.0, SCREEN_BG)
-
-	# The phosphor haze, brightest in the middle where the text is.
+## A breath of phosphor in the middle of the tube, and its scan lines.
+func _draw_glass(c: Control) -> void:
 	for i in range(6, 0, -1):
-		var f := float(i) / 6.0
-		c.draw_circle(glass.position + glass.size * Vector2(0.5, 0.45),
-			glass.size.x * 0.52 * f, Color(PHOSPHOR, 0.012))
-
-	# Scan lines. Three pixels apart is what reads as a tube rather than as a
-	# hatch pattern, and the alpha has to stay low enough to leave the words
-	# alone — the point is the surface, not the effect.
-	var y := glass.position.y + 1.0
-	while y < glass.end.y:
-		c.draw_line(Vector2(glass.position.x + 2.0, y), Vector2(glass.end.x - 2.0, y),
-			Color(0, 0, 0, 0.16), 1.0)
+		c.draw_circle(c.size * Vector2(0.5, 0.45), c.size.x * 0.5 * float(i) / 6.0, Color(PHOSPHOR, 0.012))
+	var y := 1.0
+	while y < c.size.y:
+		c.draw_line(Vector2(0, y), Vector2(c.size.x, y), Color(0, 0, 0, 0.16), 1.0)
 		y += 3.0
-
-	# The corners of the glass, going off into the dark the way a curved tube
-	# does. Four soft wedges rather than a real barrel distortion, which would
-	# need a shader and would be the wrong amount of work for a bezel.
-	for i in 10:
-		var f := float(i) / 10.0
-		var inset := glass.grow(-glass.size.y * 0.42 * f)
-		c.draw_rect(Rect2(glass.position, Vector2(glass.size.x, inset.position.y - glass.position.y)), Color(0, 0, 0, 0.035))
-		c.draw_rect(Rect2(glass.position.x, inset.end.y, glass.size.x, glass.end.y - inset.end.y), Color(0, 0, 0, 0.035))
-
-	# The foot: vents, and the light that says it is on.
-	var foot_y := glass.end.y + 12.0
-	for i in 9:
-		var vx := s.x - CASE_PAD - 8.0 - float(i) * 9.0
-		c.draw_line(Vector2(vx, foot_y), Vector2(vx, foot_y + 9.0), Color(CASE_SHADE, 0.85), 3.0)
-	c.draw_circle(Vector2(CASE_PAD + 6.0, foot_y + 5.0), 6.0, Color(POWER_LED, 0.18))
-	c.draw_circle(Vector2(CASE_PAD + 6.0, foot_y + 5.0), 2.6, POWER_LED)
-
-
-## A filled rounded rectangle. Same construction as scenes/Table.gd's; kept
-## local because this screen is the only thing in the file that needs one.
-func _rounded(c: Control, rect: Rect2, r: float, col: Color) -> void:
-	r = minf(r, minf(rect.size.x, rect.size.y) * 0.5)
-	var pts := PackedVector2Array()
-	const CORNERS := [[PI, 1.5 * PI], [1.5 * PI, TAU], [0.0, 0.5 * PI], [0.5 * PI, PI]]
-	var centres := [
-		rect.position + Vector2(r, r),
-		rect.position + Vector2(rect.size.x - r, r),
-		rect.end - Vector2(r, r),
-		rect.position + Vector2(r, rect.size.y - r),
-	]
-	for i in 4:
-		for j in 7:
-			var a: float = lerpf(CORNERS[i][0], CORNERS[i][1], float(j) / 6.0)
-			pts.append(centres[i] + Vector2(cos(a), sin(a)) * r)
-	c.draw_colored_polygon(pts, col)
 
 
 ## [text, colour] rows for the tube: the page on show.
@@ -421,7 +365,8 @@ func _field(length: int, placeholder: String) -> LineEdit:
 	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	e.custom_minimum_size = Vector2(90, 36)
 	e.add_theme_color_override("font_color", PHOSPHOR)
-	e.add_theme_font_size_override("font_size", 18)
+	e.add_theme_font_override("font", UIKit.font("tube"))
+	e.add_theme_font_size_override("font_size", 24)
 	return e
 
 

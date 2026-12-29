@@ -93,6 +93,9 @@ func credits() -> Array:
 		[I18n.t("THE GAME"), game],
 		[I18n.t("BUILT WITH"), [
 			"· " + I18n.t("Godot Engine %s — MIT licence, godotengine.org") % _godot_version(),
+			"· " + I18n.t("Alegreya, by Juan Pablo del Peral — SIL Open Font License."),
+			"· " + I18n.t("IM Fell English, by Igino Marini — SIL Open Font License."),
+			"· " + I18n.t("VT323, by Peter Hull — SIL Open Font License."),
 			"· " + I18n.t("The engine's default interface font, Open Sans (Apache 2.0)."),
 		]],
 	]

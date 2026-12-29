@@ -20,7 +20,9 @@ const UIKit := preload("res://scenes/UIKit.gd")
 ## cannot be written to disk. Callers add whatever comes back without caring
 ## which, so every screen with a header inherits the warning.
 static func build(host: Node) -> Control:
-	var bar := _bar(host)
+	var bar := UIKit.plate(5, 0.70)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(_bar(host))
 	if not Save.write_failed:
 		return bar
 	# Loud, permanent, and NOT a modal: a player mid-reading should not have
@@ -37,7 +39,7 @@ static func build(host: Node) -> Control:
 
 static func _bar(host: Node) -> Control:
 	var st: Dictionary = Run.state
-	var bar := UIKit.hbox(14)
+	var bar := UIKit.hbox(9)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var reader: Dictionary = st.get("reader", {})
@@ -61,8 +63,16 @@ static func _bar(host: Node) -> Control:
 			I18n.t(str(rung.get("text", "")))))
 	var seed_text := str(st.get("seed", ""))
 	if seed_text != "":
-		bar.add_child(_stat(I18n.t("Evening no."), seed_text, UIKit.DIM,
-			I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again.")))
+		var seed_stat := _stat(I18n.t("Evening no."), seed_text, UIKit.DIM,
+			I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again."))
+		# A seed can be a sentence, and it is the one thing here that may be cut:
+		# whole on the hover, and on the page a run ends with.
+		var typed: Label = seed_stat.get_child(1)
+		typed.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		typed.clip_text = true
+		typed.custom_minimum_size.x = 62 * UIKit.text_scale
+		typed.tooltip_text = seed_text
+		bar.add_child(seed_stat)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -244,7 +254,7 @@ static func _show_deck(host: Node) -> void:
 		v.add_child(UIKit.block(
 			"%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 400)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
 		var fan := HFlowContainer.new()
 		fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -260,7 +270,7 @@ static func _show_deck(host: Node) -> void:
 			# ten dead stops before reaching CLOSE — which is now what focus
 			# lands on when the overlay opens.
 			box.add_child(UIKit.card_face(first[n], Callable(), true, false))
-			var count_l := UIKit.label("x%d" % counts[n], 12, UIKit.GOLD if counts[n] > 1 else UIKit.DIM)
+			var count_l := UIKit.label("×%d" % counts[n], 12, UIKit.GOLD if counts[n] > 1 else UIKit.DIM)
 			count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(count_l)
 			fan.add_child(box)
@@ -277,7 +287,7 @@ static func _show_rules(host: Node) -> void:
 	var HowToPlay = load("res://scenes/HowToPlay.gd")
 	_overlay(host, I18n.t("HOW TO PLAY"), func(v: VBoxContainer):
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 420)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
 		var inner := UIKit.vbox(6)
 		inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -296,7 +306,7 @@ static func _show_marks(host: Node) -> void:
 			v.add_child(UIKit.block(I18n.t("Nothing on your hands yet. Rings and marks come from elites, events and the apothecary."), 13, UIKit.DIM))
 			return
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 360)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
 		var list := UIKit.vbox(6)
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -306,7 +316,7 @@ static func _show_marks(host: Node) -> void:
 			var col: Color = UIKit.el_color(el) if el != null and el != "" else UIKit.GOLD
 			list.add_child(UIKit.panel_button([
 				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "n", str(mk.get("n", ""))), 15, col],
-				[str(mk.get("kind", "")), 10, UIKit.DIM],
+				[I18n.t(str(mk.get("kind", ""))), 10, UIKit.DIM],
 				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "text", str(mk.get("text", ""))), 12, UIKit.INK],
 			], func(): pass, true))
 	)

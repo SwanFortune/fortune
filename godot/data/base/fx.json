@@ -121,7 +121,7 @@
     },
     "tide": {
       "on": "sign",
-      "t": "Nothing is held off the first reading, and the wall thickens 4 after every one."
+      "t": "Nothing is held off the first reading. The wall comes in by 3 after every one, up to their denial."
     },
     "deal1": {
       "on": "job",
@@ -159,6 +159,12 @@
       "on": "job",
       "t": "Whatever closes the sentence restores +3."
     },
+    "evening": {
+      "on": "run",
+      "t": "How much harder each knock is to move than the last, as a share of the first caller's composure: per_knock is the straight line, bend what it adds the later it gets. The prototype's was 0.045 and 0; measured over whole evenings (tests/run_sim.py), a player who plans a sentence finished nineteen in twenty of those.",
+      "per_knock": 0.07,
+      "bend": 0.003
+    },
     "tax2": {
       "on": "job",
       "t": "One card fewer in every hand."
@@ -166,7 +172,7 @@
   },
   "denial_shield": {
     "shield": 3,
-    "tide": 4
+    "tide": 3
   },
   "_denial_wall_comment": "NOT in the source — added during the port, see docs/PORTING_NOTES.md 'Taurus and Virgo'. denial_shield says how much a wall thickens by each reading; this says whether it is worn down in the meantime, and how far it may go. 'drain': true means whatever the wall absorbed this reading is gone from it, so a wall is a buffer to break through rather than a toll charged again every reading. 'cap' is a multiple of the sitter's base denial the wall may never exceed (0 = no ceiling). An fx absent from this table behaves as {drain: false, cap: 0} — the source's behaviour — so a mod adding its own wall fx needs no entry here unless it wants these rules.",
   "denial_wall": {
@@ -176,7 +182,7 @@
     },
     "tide": {
       "drain": false,
-      "cap": 0
+      "cap": 1
     }
   },
   "_fx_amount_comment": "HOW BIG each reader trait is. The mechanic lives in autoload/Rules.gd; the SIZE of it lives here, so a balance pass is a data change the author can read and revert in one file rather than a hunt for magic numbers in the engine. Every one of these was a literal in Rules.gd until the readers were measured against each other and found to run from 14% to 94% at the same point in a run (tests/balance_sim.gd). A trait with no `amount` here falls back to the number the engine was written with, so a mod adding a trait needs no entry."

@@ -139,7 +139,10 @@ func reload() -> void:
 	touch = registries.get("touch", {})
 	card_states = registries.get("card_states", [])
 	props = registries.get("props", {})
-	spots = registries.get("spots", {})
+	# Where things land is measured by the camera that took the picture of the
+	# room; a pack may move one or add its own.
+	spots = (load("res://scenes/Table.gd") as GDScript).layout().get("spots", {}).duplicate()
+	spots.merge(registries.get("spots", {}), true)
 	traces = registries.get("traces", [])
 	music = registries.get("music", {})
 	minitel_codes = registries.get("minitel_codes", {})

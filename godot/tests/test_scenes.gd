@@ -572,16 +572,16 @@ func _test_the_marks_are_on_the_hands() -> void:
 	root.add_child(instance)
 	await process_frame
 	await process_frame
-	var scroll := _first_of_class(instance, "ScrollContainer")
-	if scroll == null:
-		check(false, "the reading screen has no card scroller to hold")
+	# The fan's own scroller: the plate about the person is another one.
+	var fan := _first_of_class(instance, "HFlowContainer")
+	var hands := instance.find_child("Hands", true, false)
+	if fan == null or hands == null:
+		check(false, "the reading screen has no fan of cards, or no hands to hold it")
 	else:
-		var stack := scroll.get_parent()
-		var hands_i := -1
-		for i in stack.get_child_count():
-			if stack.get_child(i) != scroll:
-				hands_i = i
-		if hands_i < scroll.get_index():
+		var scroll: Node = fan
+		while scroll.get_parent() != hands.get_parent():
+			scroll = scroll.get_parent()
+		if hands.get_index() < scroll.get_index():
 			check(false, "the hands are drawn behind the cards, so nothing looks held")
 		else:
 			print("--- the marks are on the hands, and the hands are in front of the cards ---")
@@ -1401,7 +1401,10 @@ func _test_the_reading_shows_its_own_maths() -> void:
 		card.grab_focus()
 		await process_frame
 		var tip: String = card.tooltip_text
-		var opening: String = tip.split("\n")[0].substr(0, 20) if tip != "" else ""
+		# The rule, when it has one: the first paragraph after the price, which is
+		# on the card's own corners and is not said twice.
+		var parts := tip.split("\n\n")
+		var opening: String = (parts[1] if parts.size() > 1 else parts[0]).split("\n")[0].substr(0, 20) if tip != "" else ""
 		if opening == "":
 			check(false, "a card in hand carries no text at all, so there is nothing to show")
 		elif not _text_of(instance).contains(opening):
@@ -1842,25 +1845,24 @@ func _test_an_offered_card_shows_its_price() -> void:
 	root.add_child(instance)
 	for i in 4:
 		await process_frame
-	# ONE line carrying BOTH numbers, rather than either digit appearing loose
-	# somewhere on a screen that also holds a coin purse and a faith score. Not
-	# matched on the wording, so rephrasing the line — or translating it — does
-	# not break this; what is asserted is that the card's own cost and restore
-	# reach the player together.
+	# BOTH numbers, on the card's own face where the card is offered — not either
+	# digit loose somewhere on a screen that also holds a coin purse and a faith
+	# score. The face is what carries the art window.
 	var cost := str(plain.get("cost", 0))
 	var restore := str(plain.get("f", 0))
 	var said := ""
-	for node in _all_of(instance, []):
-		if node is Label:
-			var text: String = (node as Label).text
-			if text.contains(cost) and text.contains(restore):
-				said = text
-				break
+	for well in _all_of(instance, []):
+		if well.name != "ArtWell":
+			continue
+		var on_face := _all_of(well.get_parent(), []).filter(func(n): return n is Label).map(func(n): return n.text)
+		if on_face.has(cost) and on_face.has("+" + restore):
+			said = " / ".join(on_face)
+			break
 	instance.queue_free()
 	await process_frame
 
 	if said == "":
-		check(false, "'%s' costs %s and restores %s, and no line on the offer says both"
+		check(false, "'%s' costs %s and restores %s, and no face on the offer says both"
 			% [plain.get("n", "?"), cost, restore])
 	else:
 		print("--- a card you are offered says what it costs and what it restores ('%s') ---" % said.strip_edges())

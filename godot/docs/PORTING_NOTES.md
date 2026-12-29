@@ -475,7 +475,8 @@ hardest sign (next is Cancer at 73.6%), with the reader spread narrowed to
 Both the drain and the ceiling live in the new `denial_wall` registry in
 `fx.json`, and the growth rate stays in `denial_shield`, so this is retunable
 (and mod-overridable) without touching engine code. An fx with no `denial_wall`
-entry keeps the source's exact behaviour, which is what Pisces (`tide`) does.
+entry keeps the source's exact behaviour. Pisces (`tide`) did until whole evenings
+were measured; see below.
 
 ### Virgo (the reader) — a design fix, not a win-rate fix
 
@@ -1954,6 +1955,54 @@ turned a 1.1 multiplier into 1 — a rung that silently does nothing, which is
 exactly the bug this whole exercise was about. `Run.SET_OUTRIGHT` names the keys
 a higher rung replaces instead of adding to, and `test_run.gd` checks every
 declared value survives the fold.
+
+## Whole evenings, which nothing had ever played
+
+`tests/balance_sim.gd` prices one fight, on the ten cards a run starts with. A
+player meets something else: the deck grows and marks pile up while the callers
+get harder, and ONE of them leaving as they came is the end of the run. So
+`tests/run_sim.gd` plays the real `Run` from the first pick to the last knock
+(`python3 tests/run_sim.py 40 level=3 policy=greedy`), with something that
+searches the orders its hand can be said in, and something that lays one best
+card at a time, which is how a beginner plays.
+
+Three things were wrong, none visible one fight at a time:
+
+- **Once learned, the game asked nothing.** The planner finished 96% of evenings
+  with 67% of its readings to spare. The callers' composure climbed in a
+  straight line and a deck does not. The climb is now data (`evening` in
+  `fx.json`: `per_knock` 0.07 and `bend` 0.003; the source has 0.045 and 0).
+- **One sign ended most of the evenings that were lost.** Pisces' wall thickened
+  4 after every reading with no ceiling: 22 of 30 defeats for the beginner, and
+  half of the planner's. It now comes in by 3 and stops at the sitter's own
+  denial (`denial_wall.tide.cap` 1).
+- **The beginner died of Pisces, not of playing badly**, so softening it helped
+  the player who needed it while the climb caught the one who did not.
+
+Over 39 seeded evenings: the planner finishes 77%, the beginner 41%, and no one
+sign is behind more than a fifth of the defeats. In the 56-evening sweep the
+planner went from 68% on the first rung of the ladder to 38% on the fourth and
+39% on the sixth: the top of the ladder is flat, which is open
+(`docs/OPEN.md`). `tests/test_evenings.gd` holds the first two.
+
+All of it is in `fx.json`, so the differential test still compares the rules with
+the prototype's own arithmetic: it empties the registry and gets the source's
+line back. `tests/test_balance.gd` now measures the readers at the fifth knock of
+the second night, because the old position had moved up the new curve.
+
+## The parlour stopped being drawn in code
+
+The room was polygons. It is now a 3D model (`art/blender/`), rendered once per
+light and added back together in a shader, so the lamp can still breathe and the
+rain still pass. The same camera writes `layout.json` — where the door, the cup,
+the Minitel, the pile and every spot on the table are — so what a player can
+touch cannot drift from what they see.
+
+Restyling the interface turned up a quieter one. The locale said 99% French while
+every card's spoken line, the difficulty names, the rewards and the agenda were
+in English: they never passed through a list the coverage was counted against.
+`tests/test_leaks.gd` renders the game in a masked language and reads every
+label on 471 screens for a word that came through unmasked.
 
 ## Where to look
 

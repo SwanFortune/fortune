@@ -10,35 +10,60 @@ const RunHeader := preload("res://scenes/RunHeader.gd")
 const UIKit := preload("res://scenes/UIKit.gd")
 
 
+## How wide one offer stands, and the line that introduces them.
+const OFFER_WIDTH := 316.0
+const SAID_WIDTH := 660.0
+const CARD_ZOOM := 1.5
+
+
 func _ready() -> void:
 	var pick: Dictionary = Run.state["pick"]
 
 	var root := UIKit.root_control()
 	add_child(root)
-	var m := UIKit.margin(32)
+	var m := UIKit.margin(24)
+	m.add_theme_constant_override("margin_top", 14)
 	root.add_child(m)
-	var v := UIKit.vbox(14)
+	var v := UIKit.vbox(10)
 	m.add_child(v)
 
 	v.add_child(RunHeader.build(self))
+	var said := UIKit.vbox(2)
+	said.custom_minimum_size.x = SAID_WIDTH * UIKit.text_scale
 	if pick.get("head", "") != "":
-		v.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
-	v.add_child(UIKit.block(_said(pick, "title"), 22, UIKit.INK))
-	v.add_child(UIKit.block(_said(pick, "body"), 13, UIKit.DIM))
+		said.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
+	said.add_child(UIKit.block(_said(pick, "title"), 26, UIKit.INK))
+	said.add_child(UIKit.block(_said(pick, "body"), 14, UIKit.INK))
+	var plate := UIKit.on_plate(said, 14, 0.74)
+	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	v.add_child(plate)
 
+	# SIDE BY SIDE, each standing under its own picture: a choice is a
+	# comparison, and three rows down the page made the eye do it from memory.
+	var opts: Array = pick.get("opts", [])
 	var scroll := UIKit.scroll()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(scroll)
-	scroll.custom_minimum_size = Vector2(0, 420)
-	var list := UIKit.vbox(8)
+	var list := UIKit.hbox(16)
+	list.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
-
-	var opts: Array = pick.get("opts", [])
+	# Never wider between them than the screen, whatever the interface size.
+	var room := (get_viewport_rect().size.x - 64.0) / maxf(1.0, opts.size()) - 16.0
+	var wide := minf(OFFER_WIDTH * UIKit.text_scale, room)
 	for i in opts.size():
-		list.add_child(_opt_button(opts[i], i))
+		var one := _opt_button(opts[i], i)
+		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		one.custom_minimum_size.x = wide
+		one.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		list.add_child(one)
+		UIKit.animate_in(one, 0.07 * i)
 
 	if pick.get("skippable", false):
-		v.add_child(UIKit.button(I18n.t(str(pick.get("skipLabel", "SKIP"))), _skip))
+		var skip := UIKit.button(UIKit.tr_line(pick.get("skipLabel", "SKIP")), _skip)
+		skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		skip.custom_minimum_size.x = 300 * UIKit.text_scale
+		v.add_child(skip)
 	# The offers, not the run header above them. See Map.gd.
 	UIKit.focus_first(list)
 
@@ -71,10 +96,17 @@ func _said(pick: Dictionary, slot: String) -> String:
 ## the event — opt0/kind, opt0/name, opt0/text — which is the scheme the locale
 ## template writes them under.
 func _opt_said(o: Dictionary, i: int, field: String) -> String:
+	# Run.gd's own words (see its header): a key, or [key, what goes in it].
+	if o.get(field) is Array:
+		return UIKit.tr_line(o[field])
 	var english := str(o.get(field, ""))
 	if english == "":
 		return ""
 	var id := str(Run.state["pick"].get("id", ""))
+	# THE APOTHECARY'S SHELF is not an event's list of options: what is on it is
+	# rolled, and only the grate at the end of it is written in shop.json.
+	if id == "shop":
+		return I18n.content("shop", "burn_" + field, english) if field != "kind" else I18n.t(english)
 	if id == "":
 		return I18n.t(english)
 	return I18n.content("%s/opt%d" % [id, i], field, english)
@@ -91,27 +123,17 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	var cost := int(o.get("cost", 0))
 	var afford := cost <= int(Run.state["coin"])
 	var tooltip := ""
-	# The drawing, where the card is chosen. Not the whole face — three of those
-	# push the third option below the fold (see the price comment below) — but
-	# the same window, at three quarters, so the one screen where a card is
-	# decided on shows the picture that will be on it.
-	var thumb: Control = null
+	# The card itself, big, where it is chosen: what you are deciding to hold
+	# for the rest of the run.
+	var top: Control = null
 
 	if o.has("card"):
 		var c: Dictionary = o["card"]
-		var el_c: Color = UIKit.el_color(c["el"]) if c.get("el") != null else UIKit.DIM
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
-		lines.append([UIKit.card_summary(c), 16, el_c])
-		# The price, explicitly: auto_text() only describes what a card does
-		# BEYOND restoring, so without this the two numbers that define a card
-		# appear nowhere on the screen where you choose it for the rest of the
-		# run. A LINE, not the drawn face — a face is the better part of two
-		# hundred pixels tall and three of them push the third option below the
-		# fold, and a choice screen whose options cannot be compared at once is
-		# the worse problem. The art window beside the row is the compromise.
-		lines.append([UIKit.card_price(c), 12, UIKit.GOLD])
-		lines.append([UIKit.card_text(c), 12, UIKit.INK])
-		thumb = UIKit.art_well(Art.card_texture(c), afford, 0.75)
+		# Not its price: that is on the corners of the face standing above, at
+		# half again the size it has in the hand.
+		lines.append([UIKit.card_text(c), 14, UIKit.INK])
+		top = UIKit.big_card(c, CARD_ZOOM, afford)
 		if c.get("fl", "") != "":
 			lines.append([I18n.card_flavor(c), 11, UIKit.DIM])
 		tooltip = UIKit.card_keyword_tooltip(c)
@@ -122,8 +144,8 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))), 12, UIKit.DIM])
 	else:
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
-		lines.append([_opt_said(o, i, "name"), 16, UIKit.INK])
-		lines.append([_opt_said(o, i, "text"), 12, UIKit.DIM])
+		lines.append([_opt_said(o, i, "name"), 20, UIKit.INK])
+		lines.append([_opt_said(o, i, "text"), 14, UIKit.INK])
 
 	# An option handing over a card or a mark may still have SOMETHING TO SAY
 	# about it, and the events lean on that line. The branches above print the
@@ -139,7 +161,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	if reward.has("coin"):
 		lines.append([I18n.t("+%s centimes") % reward["coin"], 12, UIKit.GREEN])
 
-	return UIKit.panel_button(lines, _take.bind(i), afford, tooltip, thumb)
+	return UIKit.offer(lines, _take.bind(i), afford, tooltip, top)
 
 
 func _take(i: int) -> void:

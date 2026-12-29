@@ -6,6 +6,10 @@ const UIKit := preload("res://scenes/UIKit.gd")
 const Table := preload("res://scenes/Table.gd")
 
 
+## How wide a reader's picture is in the list.
+const MEDAL := 78.0
+
+
 func _ready() -> void:
 	var root := UIKit.root_control(Table.VIEW_WALL)
 	add_child(root)
@@ -65,7 +69,7 @@ func _ready() -> void:
 				UIKit.DIM if locked else UIKit.INK],
 			[I18n.reader_field(r, "line"), 12, UIKit.DIM],
 			[I18n.reader_field(r, "rule"), 12, UIKit.DIM if locked else el_c],
-			["%s %s" % [I18n.t("Starts with:"), ", ".join(r.get("deck", []))], 11, UIKit.DIM],
+			["%s %s" % [I18n.t("Starts with:"), ", ".join(r.get("deck", []).map(func(n): return I18n.card_name({"n": n})))], 11, UIKit.DIM],
 		]
 		if locked:
 			lines.append(["%s %s" % [I18n.t("LOCKED —"), Profile.unlock_text(r.get("unlock", null))], 12, UIKit.GOLD])
@@ -190,10 +194,8 @@ func _sigil(r: Dictionary, locked: bool) -> Control:
 	var face := Art.reader_texture(r)
 	if face != null:
 		var port := UIKit.sitter_portrait_art(str(r.get("el", "")), 0.0, face)
-		# The column's own width, in the portrait's 3:4. Anything taller makes a
-		# row with art visibly deeper than a row without one, and art lands one
-		# reader at a time.
-		port.custom_minimum_size = Vector2(52, 52 / UIKit.PORTRAIT_SLOT.x * UIKit.PORTRAIT_SLOT.y)
+		# As tall as the row's words, in the portrait's 3:4.
+		port.custom_minimum_size = Vector2(MEDAL, MEDAL / UIKit.PORTRAIT_SLOT.x * UIKit.PORTRAIT_SLOT.y)
 		if locked:
 			port.modulate = Color(1, 1, 1, 0.4)
 		col.add_child(port)
@@ -203,7 +205,7 @@ func _sigil(r: Dictionary, locked: bool) -> Control:
 	if sign_badge != null:
 		col.add_child(sign_badge)
 	var planet := str(r.get("planet", ""))
-	if planet != "":
+	if planet != "" and face == null:
 		var p := UIKit.icon_badge("planet", planet, 22, Color(UIKit.INK, 0.55 if not locked else 0.3))
 		if p != null:
 			p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -12,7 +12,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "agree that it is unfair",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-about-the-family": {
       "archetype": "",
@@ -25,7 +25,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "ask about the family",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-them-to-sit": {
       "archetype": "timing",
@@ -38,7 +38,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "ask them to sit",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-them-why": {
       "archetype": "",
@@ -51,7 +51,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "ask them why",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-what-it-costs": {
       "archetype": "channel",
@@ -64,7 +64,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "ask what it costs",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-what-the-village-would-say": {
       "archetype": "",
@@ -77,7 +77,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "ask what the village would say",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-who-told-them-that": {
       "archetype": "switch",
@@ -90,7 +90,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "ask who told them that",
-      "status": "missing"
+      "status": "wip"
     },
     "card/burn-the-letter": {
       "archetype": "",
@@ -103,7 +103,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "burn the letter",
-      "status": "missing"
+      "status": "wip"
     },
     "card/check-the-date": {
       "archetype": "",
@@ -116,7 +116,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "check the date",
-      "status": "missing"
+      "status": "wip"
     },
     "card/count-it-out-in-coins": {
       "archetype": "channel",
@@ -129,7 +129,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "count it out in coins",
-      "status": "missing"
+      "status": "wip"
     },
     "card/cry-a-little-with-them": {
       "archetype": "",
@@ -142,7 +142,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "cry a little with them",
-      "status": "missing"
+      "status": "wip"
     },
     "card/draw-the-house-on-paper": {
       "archetype": "",
@@ -155,7 +155,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "draw the house on paper",
-      "status": "missing"
+      "status": "wip"
     },
     "card/give-them-one-instruction": {
       "archetype": "switch",
@@ -168,7 +168,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "give them one instruction",
-      "status": "missing"
+      "status": "wip"
     },
     "card/hold-their-hand": {
       "archetype": "digging",
@@ -181,7 +181,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "hold their hand",
-      "status": "missing"
+      "status": "wip"
     },
     "card/judgement": {
       "archetype": "pinpoint",
@@ -194,7 +194,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/kick-the-chair-over": {
       "archetype": "timing",
@@ -207,7 +207,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "kick the chair over",
-      "status": "missing"
+      "status": "wip"
     },
     "card/lay-the-stones-out": {
       "archetype": "timing",
@@ -220,7 +220,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "lay the stones out",
-      "status": "missing"
+      "status": "wip"
     },
     "card/let-them-say-the-worst-of-it": {
       "archetype": "pinpoint",
@@ -233,7 +233,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "let them say the worst of it",
-      "status": "missing"
+      "status": "wip"
     },
     "card/light-the-lamp": {
       "archetype": "timing",
@@ -246,7 +246,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "light the lamp",
-      "status": "missing"
+      "status": "wip"
     },
     "card/look-at-their-hands": {
       "archetype": "",
@@ -259,7 +259,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "look at their hands",
-      "status": "missing"
+      "status": "wip"
     },
     "card/make-them-promise-a-date": {
       "archetype": "timing",
@@ -272,7 +272,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "make them promise a date",
-      "status": "missing"
+      "status": "wip"
     },
     "card/mention-the-mother": {
       "archetype": "",
@@ -285,7 +285,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "mention the mother",
-      "status": "missing"
+      "status": "wip"
     },
     "card/name-the-feeling": {
       "archetype": "switch",
@@ -298,7 +298,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "name the feeling",
-      "status": "missing"
+      "status": "wip"
     },
     "card/point-out-the-pattern": {
       "archetype": "digging",
@@ -311,7 +311,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "point out the pattern",
-      "status": "missing"
+      "status": "wip"
     },
     "card/pour-the-tea": {
       "archetype": "",
@@ -324,7 +324,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "pour the tea",
-      "status": "missing"
+      "status": "wip"
     },
     "card/read-for-yourself": {
       "archetype": "channel",
@@ -337,7 +337,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "read for yourself",
-      "status": "missing"
+      "status": "wip"
     },
     "card/read-their-palm": {
       "archetype": "",
@@ -350,7 +350,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "read their palm",
-      "status": "missing"
+      "status": "wip"
     },
     "card/say-nothing-at-all": {
       "archetype": "channel",
@@ -363,7 +363,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "say nothing at all",
-      "status": "missing"
+      "status": "wip"
     },
     "card/say-their-name": {
       "archetype": "pinpoint",
@@ -376,7 +376,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "say their name",
-      "status": "missing"
+      "status": "wip"
     },
     "card/send-them-out-the-back-door": {
       "archetype": "",
@@ -389,7 +389,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "send them out the back door",
-      "status": "missing"
+      "status": "wip"
     },
     "card/set-down-the-cloth": {
       "archetype": "timing",
@@ -402,7 +402,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "set down the cloth",
-      "status": "missing"
+      "status": "wip"
     },
     "card/shuffle-and-cut": {
       "archetype": "",
@@ -415,7 +415,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "shuffle and cut",
-      "status": "missing"
+      "status": "wip"
     },
     "card/sit-in-the-silence": {
       "archetype": "",
@@ -428,7 +428,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "sit in the silence",
-      "status": "missing"
+      "status": "wip"
     },
     "card/stand-up-mid-sentence": {
       "archetype": "digging",
@@ -441,7 +441,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "stand up mid-sentence",
-      "status": "missing"
+      "status": "wip"
     },
     "card/stir-the-soup": {
       "archetype": "digging",
@@ -454,7 +454,7 @@
       "pool": "cards_chroma",
       "rarity": "common",
       "spoken": "stir the soup",
-      "status": "missing"
+      "status": "wip"
     },
     "card/strength": {
       "archetype": "pinpoint",
@@ -467,7 +467,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/take-their-coat": {
       "archetype": "channel",
@@ -480,7 +480,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "take their coat",
-      "status": "missing"
+      "status": "wip"
     },
     "card/tell-them-to-go": {
       "archetype": "",
@@ -493,7 +493,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "tell them to go",
-      "status": "missing"
+      "status": "wip"
     },
     "card/tell-them-to-have-it-out": {
       "archetype": "",
@@ -506,7 +506,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "tell them to have it out",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-chariot": {
       "archetype": "digging",
@@ -519,7 +519,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-devil": {
       "archetype": "",
@@ -532,7 +532,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-emperor": {
       "archetype": "",
@@ -545,7 +545,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-empress": {
       "archetype": "digging",
@@ -558,7 +558,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-fool": {
       "archetype": "",
@@ -571,7 +571,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-hermit": {
       "archetype": "channel",
@@ -584,7 +584,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-hierophant": {
       "archetype": "switch",
@@ -597,7 +597,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-high-priestess": {
       "archetype": "",
@@ -610,7 +610,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-lovers": {
       "archetype": "digging",
@@ -623,7 +623,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-magician": {
       "archetype": "switch",
@@ -636,7 +636,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-moon": {
       "archetype": "timing",
@@ -649,7 +649,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-star": {
       "archetype": "timing",
@@ -662,7 +662,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-sun": {
       "archetype": "channel",
@@ -675,7 +675,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-world": {
       "archetype": "switch",
@@ -688,7 +688,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/turn-the-top-card": {
       "archetype": "",
@@ -701,7 +701,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "turn the top card",
-      "status": "missing"
+      "status": "wip"
     },
     "card/weigh-what-they-brought": {
       "archetype": "switch",
@@ -714,7 +714,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "weigh what they brought",
-      "status": "missing"
+      "status": "wip"
     },
     "card/whatever-is-in-season": {
       "archetype": "channel",
@@ -727,7 +727,7 @@
       "pool": "cards_chroma",
       "rarity": "common",
       "spoken": "say whatever is in season",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-bird-on-the-thumb": {
       "display": "A Bird On The Thumb",
@@ -926,7 +926,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "194x126",
+      "status": "wip"
     },
     "prop/cloth": {
       "anchor": "center",
@@ -935,7 +936,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "397x227",
+      "status": "wip"
     },
     "prop/coins": {
       "anchor": "center",
@@ -944,7 +946,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "157x109",
+      "status": "wip"
     },
     "prop/house": {
       "anchor": "center",
@@ -953,7 +956,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "207x134",
+      "status": "wip"
     },
     "prop/lamplight": {
       "anchor": "center",
@@ -971,7 +975,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "219x109",
+      "status": "wip"
     },
     "prop/their-coat": {
       "anchor": "top",
@@ -980,7 +985,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "311x388",
+      "status": "wip"
     },
     "prop/their-cup": {
       "anchor": "center",
@@ -989,7 +995,8 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "status": "missing"
+      "pixels": "152x127",
+      "status": "wip"
     },
     "reader/aquarius": {
       "display": "The Water Bearer — AQUARIUS",
@@ -1009,7 +1016,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MARS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/cancer": {
       "display": "The Crab — CANCER",
@@ -1019,7 +1026,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MOON",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/capricorn": {
       "display": "The Goat — CAPRICORN",
@@ -1039,7 +1046,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MERCURY",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/leo": {
       "display": "The Lion — LEO",
@@ -1049,7 +1056,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "SUN",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/libra": {
       "display": "The Scales — LIBRA",
@@ -1059,7 +1066,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "VENUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/pisces": {
       "display": "The Fishes — PISCES",
@@ -1089,7 +1096,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "PLUTO",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/serpentarius": {
       "display": "The Serpent Bearer — SERPENTARIUS",
@@ -1109,7 +1116,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "VENUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/virgo": {
       "display": "The Maiden — VIRGO",
@@ -1119,7 +1126,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MERCURY",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/ambroise-marchand": {
       "display": "Ambroise Marchand · THE BUTCHER",
@@ -1227,7 +1234,23 @@
       "file": "",
       "kind": "ui",
       "notes": "",
-      "status": "missing"
+      "status": "wip"
+    },
+    "ui/paper": {
+      "display": "The paper every card is printed on",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "366x552",
+      "status": "wip"
+    },
+    "ui/seal": {
+      "display": "The wax a card's price is pressed into",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
     }
   },
   "spec": {

@@ -75,6 +75,8 @@ godot --headless --path godot -s tests/test_room.gd            # the room rememb
 godot --headless --path godot -s tests/test_mode.gd            # the play view shows nothing of the workshop
 godot --headless --path godot -s tests/test_profile.gd         # cross-run stats + reader unlocks
 godot --headless --path godot -s tests/test_dead_content.gd    # content fields nothing reads
+godot --headless --path godot -s tests/test_leaks.gd           # no English on a French screen: 471 of them, read
+godot --headless --path godot -s tests/test_evenings.gd        # whole evenings: a good player can lose, a beginner can win
 godot --headless --path godot -s tests/test_minitel.gd         # the 3615 code channel + secret events
 godot --headless --path godot -s tests/test_modloader.gd       # pack discovery, merge rules, every error path
 godot --headless --path godot -s tests/test_boot.gd            # the game actually starts
@@ -83,7 +85,7 @@ godot --headless --path godot -s tests/test_the_suite.gd       # every test meth
 godot --headless --path godot -s tests/test_against_the_prototype.gd  # the engine against the prototype's own simulate()
 ```
 
-All twenty-seven should print `ALL PASS`. Several of them
+All twenty-nine should print `ALL PASS`. Several of them
 also print `ERROR` lines on purpose — they feed `get_var()` a corrupt save, make
 `user://` unwritable, hand the mod loader broken JSON, and name content nothing
 answers to, all to check those paths are refused rather than half-honoured. The

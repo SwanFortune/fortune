@@ -12,14 +12,14 @@ const COLUMN := 460.0
 func _ready() -> void:
 	var over: Dictionary = Run.state["over"]
 
-	var root := UIKit.root_control(Table.VIEW_DOOR)
+	var root := UIKit.root_control(Table.VIEW_DOOR, 0.17)
 	add_child(root)
 	# A column down the left, like the menu — this screen is the same closed
 	# door, and stretching four stat lines from one side of the window to the
 	# other put "Faith" and "44" a thousand pixels apart with the picture of the
 	# thing that just happened hidden behind them.
 	root.add_child(UIKit.side_scrim(COLUMN * UIKit.text_scale * 1.6))
-	var m := UIKit.margin(48)
+	var m := UIKit.margin(28)
 	root.add_child(m)
 	var row_wrap := UIKit.hbox(28)
 	m.add_child(row_wrap)
@@ -27,10 +27,10 @@ func _ready() -> void:
 	v.custom_minimum_size.x = COLUMN * UIKit.text_scale
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	row_wrap.add_child(v)
+	row_wrap.add_child(UIKit.on_plate(v))
 
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("head")), 15, UIKit.GOLD))
-	v.add_child(UIKit.block(UIKit.tr_line(over.get("title")), 22, UIKit.INK))
+	v.add_child(UIKit.block(UIKit.tr_line(over.get("title")), 25, UIKit.INK))
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("body")), 13, UIKit.DIM))
 
 	# WHAT BECAME OF THE VILLAGE, AND OF YOU. The run is nine people and which
@@ -59,7 +59,9 @@ func _ready() -> void:
 		row.add_child(right)
 		v.add_child(row)
 
-	v.add_child(UIKit.button(I18n.t("BEGIN AGAIN"), _restart))
+	var again := UIKit.button(I18n.t("BEGIN AGAIN"), _restart)
+	UIKit.style_primary(again)
+	v.add_child(again)
 	# And a way out that is not another run. This screen offered exactly one
 	# move, straight back into a fresh evening, which made the ending the last
 	# thing a player could do deliberately: no Library, no Minitel, no QUIT.
@@ -83,7 +85,7 @@ func _ready() -> void:
 ## In its own column beside the summary rather than under it: this is the list
 ## the ending is about, and putting it below four stat rows would make it the
 ## footnote to a scoreboard, which is the wrong way round.
-const LEDGER_WIDTH := 470.0
+const LEDGER_WIDTH := 400.0
 
 func _the_ledger(ledger: Array) -> Control:
 	var col := UIKit.vbox(10)
@@ -92,6 +94,7 @@ func _the_ledger(ledger: Array) -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	if ledger.is_empty():
 		return col
+	var sheet := UIKit.on_plate(col)
 	col.add_child(UIKit.block(I18n.t("WHO SAT DOWN"), 11, UIKit.GOLD))
 	var scroll := UIKit.scroll()
 	scroll.custom_minimum_size.y = 430
@@ -102,7 +105,7 @@ func _the_ledger(ledger: Array) -> Control:
 	for entry in ledger:
 		var mended: bool = str(entry.get("outcome", "")) == "mended"
 		var who := UIKit.hbox(8)
-		who.add_child(UIKit.label(str(entry.get("name", "")), 14, UIKit.INK if mended else UIKit.DIM))
+		who.add_child(UIKit.label(I18n.content("sitter/" + Art.slug(str(entry.get("name", ""))), "name", str(entry.get("name", ""))), 14, UIKit.INK if mended else UIKit.DIM))
 		# TRANSLATED HERE, not read back as stored. The ledger keeps a copy of
 		# the words so an entry survives a pack being switched off mid-run (see
 		# Run._close_the_hour) — but a copy taken in English stays English, and
@@ -122,7 +125,7 @@ func _the_ledger(ledger: Array) -> Control:
 			I18n.content("sitter/" + Art.slug(str(entry.get("name", ""))),
 				"win" if mended else "fail", str(entry.get("said", ""))),
 			11, UIKit.GREEN if mended else UIKit.RED))
-	return col
+	return sheet
 
 
 func _restart() -> void:

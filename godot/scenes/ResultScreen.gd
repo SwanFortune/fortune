@@ -36,7 +36,17 @@ func _ready() -> void:
 	root.add_child(m)
 	var v := UIKit.vbox(14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	m.add_child(v)
+	v.custom_minimum_size.x = STAT_WIDTH * UIKit.text_scale
+	# Who it was, as they leave: mended, or as closed as they came.
+	var pair := UIKit.hbox(20)
+	var gone: Dictionary = res.get("sitter", {})
+	if not gone.is_empty():
+		var face := UIKit.sitter_portrait(gone, 1.0 if win else 0.0, Art.sitter_mood(gone, 1.0 if win else 0.0))
+		face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 1.9
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pair.add_child(face)
+	pair.add_child(v)
+	m.add_child(UIKit.on_plate(pair))
 
 	# FILLED WITH THIS SITTER'S PRONOUN. These lines are about one person by
 	# name, and the prototype writes them that way — "SHE PUTS HER COAT ON",
@@ -53,7 +63,7 @@ func _ready() -> void:
 	# A beat later, not now: the head has no place on screen until it has been
 	# laid out, and the burst is centred on it.
 	Feel.play_later(0.05, "sitter_win" if win else "sitter_lose", head)
-	v.add_child(UIKit.block(I18n.fill(UIKit.tr_line(res.get("title")), says), 22, UIKit.INK))
+	v.add_child(UIKit.block(I18n.fill(UIKit.tr_line(res.get("title")), says), 27, UIKit.INK))
 	var said_field: String = "win" if win else "fail"
 	v.add_child(UIKit.block(
 		I18n.sitter_field(sitter, said_field) if not sitter.is_empty() else res.get("said", ""),
@@ -81,7 +91,9 @@ func _ready() -> void:
 		row.add_child(right)
 		stats.add_child(row)
 
-	v.add_child(UIKit.button(UIKit.tr_line(res.get("cta")), _continue))
+	var next := UIKit.button(UIKit.tr_line(res.get("cta")), _continue)
+	UIKit.style_primary(next)
+	v.add_child(next)
 	# This screen carries no run header, so it needs its own way out — and it is
 	# a screen a player can be sitting on when they close the game, since the
 	# result is part of the saved state. Every screen a run can be on offers the
@@ -106,7 +118,7 @@ func _continue() -> void:
 ## may carry a separate translated `note` clause appended after an em-dash.
 func _right_text(line: Dictionary) -> String:
 	var raw = line.get("right", "")
-	var value: String = UIKit.tr_line(raw) if raw is Array else str(raw)
+	var value: String = UIKit.tr_line(raw) if raw is Array or raw is Dictionary else str(raw)
 	var note: String = I18n.fill(UIKit.tr_line(line.get("note")), _says)
 	if note == "":
 		return value

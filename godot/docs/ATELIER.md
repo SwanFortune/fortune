@@ -68,6 +68,20 @@ du fichier qui a changé en vert. Pas besoin de relancer.
 | Illustration de carte | **768 × 576**, paysage | `assets/art/card/<nom>.png` |
 | Portrait (consultant ou voyante) | **768 × 1024**, portrait | `assets/art/sitter/<nom>.png` ou `assets/art/reader/<nom>.png` |
 
+**Ton PNG gagne toujours.** Beaucoup d'images existent déjà en `.webp` : ce
+sont des rendus 3D provisoires. Enregistre `the-moon.png` à côté de
+`the-moon.webp` et c'est le tien qui s'affiche ; enlève-le et le rendu revient.
+Ne retouche pas les `.webp`, un script les réécrit.
+
+**Un consultant peut avoir trois visages** : `<nom>.png` quand il arrive,
+`<nom>-softer.png` quand il commence à s'apaiser, `<nom>-mended.png` vers la
+fin. Le jeu passe de l'un à l'autre en fondu. Un seul suffit : il sert alors
+pour toute la visite.
+
+**La pièce** aussi peut être peinte (`assets/art/room/`, 2592 × 1440) : chaque
+vue est faite de trois images additionnées, une par lumière. C'est expliqué dans
+`docs/ART_GUIDE.md`, « The room ».
+
 Le `<nom>` est celui que l'onglet **IMAGES** copie pour toi : minuscules,
 tirets, sans accents (`pere-renaud`, `pour-the-tea`). Toute l'image est
 affichée, rien n'est recadré ni dessiné par-dessus. Une carte se voit en
@@ -254,12 +268,14 @@ Tout est dans **`data/base/room.json`** :
 
   `once: true` veut dire un seul par visite. `haptic` est la vibration à
   l'arrivée.
-- **`props`**, les objets. Chacun est dessiné en code en attendant ton dessin :
-  un **PNG carré de 512 × 512, fond transparent**, dans
+- **`props`**, les objets. Chacun a une image provisoire en attendant ton dessin :
+  un **PNG à fond transparent**, à la taille indiquée sur sa ligne du manifeste
+  (`pixels`, sinon 512 × 512), dans
   `assets/art/prop/<nom>.png` (l'onglet IMAGES → OBJETS donne les noms).
   `size` est sa hauteur à l'écran. `anchor: top` le suspend par le haut (le
   manteau au crochet). `particles` laisse un effet sur lui (la vapeur du thé).
-- **`spots`**, les places sur la table, en fraction de l'écran.
+- Les **places** sur la table (`spots`) sont dans `assets/art/room/layout.json`,
+  avec l'image de la pièce. Un `spots` dans `room.json` en déplace ou en ajoute.
 
 Dans l'atelier, l'onglet **LA PIÈCE** montre chaque règle. Appuie dessus :
 la carte apparaît et se transforme sous tes yeux. **TOUT** pose tous les objets

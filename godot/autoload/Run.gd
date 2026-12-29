@@ -254,7 +254,13 @@ func shuffle(a: Array) -> Array:
 
 func scale_sitter(s: Dictionary, night: int, step: int) -> Dictionary:
 	var prog := night * 8 + step
-	var k := 1.0 + prog * 0.045
+	# HOW THE EVENING CLIMBS, in fx.json (`evening`): a straight line and a bend.
+	# The prototype's line alone is the fallback — and is what the differential
+	# test compares, with the registry emptied — but a deck grows by more than a
+	# line, and tests/run_sim.py found a player who plans a sentence finishing
+	# nineteen evenings in twenty with two readings in three to spare.
+	var climb: Dictionary = Content.fx.get("evening", {})
+	var k := 1.0 + prog * float(climb.get("per_knock", 0.045)) + prog * prog * float(climb.get("bend", 0.0))
 	var out := s.duplicate(true)
 	var harder := level_fx()
 	# The one difficulty key every encounter feels. A wall only exists for the two
@@ -428,7 +434,7 @@ func _write_in_the_book(o: Dictionary) -> void:
 	var kind := str(o.get("kind", ""))
 	if kind == "break":
 		var rest: Dictionary = o.get("rest", {})
-		log[step] = {"kind": "break", "name": str(rest.get("head", rest.get("kind", "")))}
+		log[step] = {"kind": "break", "name": str(rest.get("head", rest.get("kind", ""))), "title": str(rest.get("title", "")), "shop": str(rest.get("kind", "")) == "SHOP"}
 	else:
 		log[step] = {"kind": kind, "name": str(o.get("sitter", {}).get("name", "")), "outcome": ""}
 	state["log"] = log
@@ -725,6 +731,12 @@ func resolve_read(sim: Dictionary) -> void:
 	state_changed.emit()
 
 
+## Somebody's or something's name inside a display string: not the English, but
+## where to find it, so UIKit.tr_line() can say it in the player's language.
+func _named(kind: String, english: String, field: String) -> Dictionary:
+	return {"id": "%s/%s" % [kind, Art.slug(english)], "field": field, "en": english}
+
+
 func win(f: Dictionary) -> void:
 	var relic = roll_relic() if f.get("elite", false) else null
 	var usury := Rules.trait_amount("usury", 5) if has("usury") else 0
@@ -745,9 +757,9 @@ func win(f: Dictionary) -> void:
 		{"left": "Centimes", "right": "+%s" % coin_gain, "note": ["{s} pay{es} either way"]},
 	]
 	if relic != null:
-		lines.append({"left": "Off a hard one", "right": relic["n"], "note": ["it stays on your hands"]})
+		lines.append({"left": "Off a hard one", "right": _named("mark", relic["n"], "n"), "note": ["it stays on your hands"]})
 	state["res"] = {
-		"kind": "win", "head": "{S} {goes} home whole", "title": ["%s is whole enough", sitter["name"]],
+		"kind": "win", "head": "{S} {goes} home whole", "title": ["%s is whole enough", _named("sitter", sitter["name"], "name")],
 		"said": sitter["win"], "lines": lines, "cta": "TAKE SOMETHING FOR IT", "sitter": sitter,
 	}
 	state_changed.emit()
@@ -762,7 +774,7 @@ func lose(f: Dictionary, _how: String) -> void:
 	state["faith"] = int(state["faith"]) + faith_kept
 	state["res"] = {
 		"kind": "lose", "head": "{S} put{es} {p} coat on",
-		"title": ["%s leaves as {s} came, only later", sitter["name"]],
+		"title": ["%s leaves as {s} came, only later", _named("sitter", sitter["name"], "name")],
 		"said": sitter["fail"],
 		"lines": [
 			{"left": "Composure at the end", "right": "%s / %s" % [max(0, f["hp"]), f["max"]]},
@@ -972,7 +984,7 @@ func roll_offer(f: Dictionary, ex: Array):
 		var signless := rng.randf() < 0.15
 		var arc = arcanum_of(null if signless else el, ex)
 		if arc != null:
-			return {"card": arc, "kind": ("AN ARCANUM WITH NO SIGN" if signless else "AN ARCANUM OF THEIR SIGN") + " · " + arc["num"], "cost": 0}
+			return {"card": arc, "kind": ["AN ARCANUM WITH NO SIGN · %s" if signless else "AN ARCANUM OF THEIR SIGN · %s", arc["num"]], "cost": 0}
 	var c = minor_of_el(el, ex)
 	return {"card": c, "kind": "THEIR SIGN" if el == f["el"] else "", "cost": 0} if c != null else null
 
@@ -990,7 +1002,7 @@ func build_reward(f: Dictionary) -> Dictionary:
 		"head": "PAYS IN MORE THAN COIN", "title": "Take one card out of the evening", "kind": "reward",
 		"pack": {"el": f["el"], "sign": quirk.get("k", "aries"), "name": quirk.get("n", "")},
 		"body": "Three came out of the evening. What got better decides what turns up.",
-		"opts": opts, "skippable": true, "skipLabel": "TAKE NOTHING · +8 FAITH",
+		"opts": opts, "skippable": true, "skipLabel": ["TAKE NOTHING · +%d FAITH", 8],
 	}
 
 
@@ -1000,7 +1012,7 @@ func build_shop() -> Dictionary:
 	var m = roll_mark()
 	var opts: Array = []
 	if a != null:
-		opts.append({"card": a, "kind": "AN ARCANUM · " + a["num"], "cost": int(shop.get("arcanum_price", 14))})
+		opts.append({"card": a, "kind": ["AN ARCANUM · %s", a["num"]], "cost": int(shop.get("arcanum_price", 14))})
 	if m != null:
 		opts.append({"mark": m, "kind": m["kind"], "cost": int(shop.get("mark_price", 11))})
 	opts.append({"burn": true, "kind": "THE REMOVAL OF THINGS", "cost": int(shop.get("burn_price", 8)), "name": shop.get("burn_name", "Burn A Card"), "text": shop.get("burn_text", "")})

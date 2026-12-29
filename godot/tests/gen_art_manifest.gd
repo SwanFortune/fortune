@@ -78,11 +78,14 @@ func _initialize() -> void:
 			{"element": s["el"], "pronoun": s.get("p", "they"), "flavor": s.get("brings", "")}
 		)
 	# What the cards become in the room (data/base/room.json).
+	# One that was rendered in place has the size the camera gave it.
+	var sprites: Dictionary = (load("res://scenes/Table.gd") as GDScript).layout().get("sprites", {})
 	for id in content.props:
-		add.call(
-			content.props[id], "prop/" + _slug(str(id)), "prop", str(id),
-			{"draw": str(content.props[id].get("draw", "")), "anchor": str(content.props[id].get("anchor", "center"))}
-		)
+		var about := {"draw": str(content.props[id].get("draw", "")), "anchor": str(content.props[id].get("anchor", "center"))}
+		var shot: Texture2D = art.load_texture(art.path_of("prop/" + _slug(str(id)))) if sprites.has(id) else null
+		if shot != null:
+			about["pixels"] = "%dx%d" % [shot.get_width(), shot.get_height()]
+		add.call(content.props[id], "prop/" + _slug(str(id)), "prop", str(id), about)
 
 	# What the player wears on their hands (marks.json, relics.json): one
 	# drawing per mark, shown where its `on` says (scenes/Table.gd).
@@ -96,6 +99,8 @@ func _initialize() -> void:
 	# The back of every card: on the deck on the table, and on each card as it
 	# is dealt from it (scenes/Deck.gd).
 	add.call({}, "ui/card-back", "ui", "The back of every card", {})
+	add.call({}, "ui/seal", "ui", "The wax a card's price is pressed into", {"pixels": "128x128"})
+	add.call({}, "ui/paper", "ui", "The paper every card is printed on", {"pixels": "366x552"})
 
 	var boss: Dictionary = content.boss
 	if not boss.is_empty():
@@ -103,6 +108,14 @@ func _initialize() -> void:
 			boss, "sitter/" + _slug(boss["name"]), "sitter", "%s · %s" % [boss["name"], boss["role"]],
 			{"element": boss["el"], "pronoun": boss.get("p", "they"), "flavor": boss.get("brings", ""), "boss": true}
 		)
+
+	# A PICTURE THAT IS THERE IS NOT MISSING. The renders (art/blender/) are saved
+	# as .webp beside where a drawing would go, and are `wip` by definition:
+	# drawn, and waiting for the person who will draw the real one.
+	for id in assets:
+		var there: bool = FileAccess.file_exists(art.path_of(id)) or not art.frame_files(art.ART_ROOT + id).is_empty()
+		if str(assets[id].get("status", "missing")) == "missing" and there:
+			assets[id]["status"] = "wip"
 
 	var removed: Array = existing.keys().filter(func(k): return not assets.has(k))
 

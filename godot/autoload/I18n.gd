@@ -117,7 +117,33 @@ func content(id: String, field: String, fallback: String) -> String:
 ## rather than showing English for the parts nobody has reached yet.
 func _lookup(key: String, fallback: String) -> String:
 	var hit: String = str(_strings.get(key, ""))
-	return hit if hit.strip_edges() != "" else fallback
+	if hit.strip_edges() != "":
+		return _masked(hit) if marking else hit
+	if marking and fallback.strip_edges() != "" and not fallback.contains(MARK):
+		missed[key] = fallback
+		return _masked(fallback)
+	return fallback
+
+
+## For tests/test_leaks.gd, and off everywhere else. With `marking` on, every
+## letter that came through here is replaced by MARK — all but the "%s" and the
+## "{S}" a sentence is filled in by — so any word still readable on a screen was
+## written there in English by hand, even inside a translated sentence; and
+## `missed` keeps every key that was asked for and is not in the table.
+const MARK := "¤"
+
+func _masked(text: String) -> String:
+	var keep := RegEx.create_from_string("%[-+0-9.]*[a-z%]|\\{\\w+\\}")
+	var letters := RegEx.create_from_string("\\p{L}")
+	var out := ""
+	var at := 0
+	for m in keep.search_all(text):
+		out += letters.sub(text.substr(at, m.get_start() - at), MARK, true) + m.get_string()
+		at = m.get_end()
+	return out + letters.sub(text.substr(at), MARK, true)
+
+var marking := false
+var missed := {}
 
 
 # ── convenience wrappers for the shapes the UI actually passes around ────

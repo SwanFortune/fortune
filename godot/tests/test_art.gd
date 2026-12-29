@@ -44,8 +44,7 @@ func _test_slug_matches_generator() -> void:
 
 
 func _test_missing_art_is_null_not_error() -> void:
-	var undelivered: Dictionary = content.get_card("Ask Them Why")
-	check(not undelivered.is_empty(), "Ask Them Why should exist in content")
+	var undelivered := {"n": "A Card Nobody Has Drawn"}
 	check(art.card_texture(undelivered) == null, "an undelivered card should resolve to null, not a texture")
 	check(art.texture("card/does-not-exist-at-all") == null, "an id absent from the manifest should resolve to null")
 	done()
@@ -91,7 +90,7 @@ func _test_every_manifest_id_is_resolvable() -> void:
 	# a missing entry for a mod's record means "a mod added content", not "the
 	# base game lost a card". Those are opposite conclusions from the same
 	# symptom, and without the stamp this check could only ever reach the wrong
-	# one. A mod that wants art ships its own manifest.
+	# one. A mod's pictures are files in its own folder (tests/test_modloader.gd).
 	for c in content.cards_minor:
 		if _is_base(c):
 			check(art.manifest.has(art.card_id(c)), "manifest missing id for card %s (%s)" % [c["n"], art.card_id(c)])
@@ -373,6 +372,11 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		var is_frame := not wanted.has(id) and wanted.has(id.get_base_dir())
 		if is_frame:
 			id = id.get_base_dir()
+		# A SITTER'S OTHER FACES, softer and mended (Art.sitter_mood()): the same
+		# person, held to the same size.
+		for mood in ["-softer", "-mended"]:
+			if id.begins_with("sitter/") and id.ends_with(mood):
+				id = id.trim_suffix(mood)
 		if not wanted.has(id):
 			check(false, "%s is not a manifest id — the game will never look for it. Check the folder and the slug against data/base/art_manifest.json (ids use hyphens, and the apostrophe in a name is dropped, not kept)." % path)
 			continue
@@ -385,6 +389,10 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		if not size_for.has(kind):
 			continue
 		var want: Vector2i = size_for[kind]
+		# A piece of furniture has a size of its own, on its own row.
+		if wanted[id].has("pixels"):
+			var own := str(wanted[id]["pixels"]).split("x")
+			want = Vector2i(int(own[0]), int(own[1]))
 		# A sprite sheet is a grid of frames, each the size a still would be.
 		var grid = wanted[id].get("frames")
 		if not is_frame and grid is Array and grid.size() == 2:
@@ -418,3 +426,35 @@ func _art_files(dir_path: String) -> Array[String]:
 		name = d.get_next()
 	d.list_dir_end()
 	return out
+
+
+## THE FACE FOLLOWS HOW FAR THEY HAVE BEEN REACHED, and a render never takes over
+## from a drawing halfway through a visit.
+func _test_a_face_changes_with_their_mood() -> void:
+	var who := {"name": "Zz Nobody"}
+	var id: String = art.sitter_id(who)
+	var folder := "res://assets/art/sitter/"
+	var made: Array[String] = []
+	var save := func(file: String, width: int) -> void:
+		var img := Image.create(width, 4, false, Image.FORMAT_RGBA8)
+		if file.ends_with(".png"):
+			img.save_png(folder + file)
+		else:
+			img.save_webp(folder + file)
+		made.append(folder + file)
+	art.manifest[id] = {"status": "wip", "kind": "sitter"}
+	save.call("zz-nobody.webp", 3)
+	save.call("zz-nobody-softer.webp", 5)
+	save.call("zz-nobody-mended.webp", 7)
+	var widths := func() -> Array:
+		art._cache.clear()
+		return [0.0, 0.5, 1.0].map(func(r): return art.sitter_mood(who, r).get_width())
+	check(widths.call() == [3, 5, 7], "three faces for three moods, got %s" % [widths.call()])
+	save.call("zz-nobody.png", 11)
+	check(widths.call() == [11, 11, 11], "one drawing should be their face throughout, got %s" % [widths.call()])
+	save.call("zz-nobody-mended.png", 13)
+	check(widths.call() == [11, 11, 13], "and the second drawing should join it, got %s" % [widths.call()])
+	for f in made:
+		DirAccess.remove_absolute(f)
+	art.reload()
+	done()

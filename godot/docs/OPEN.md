@@ -39,11 +39,18 @@ Three are none of those:
 The names are also save and locale keys, which is why this is a question and
 not a fix.
 
-**The main menu tells players this is a "Godot vertical-slice port".** It is
-now translated (it went out in English to French players), but the words are
-a developer's, on the first screen anyone sees. Whether the subtitle should be
-the prototype's "a fortune-teller's ledger, in card form" alone is the
-author's call. `grep -n "vertical-slice" godot/scenes/MainMenu.gd`.
+**The game's look is a stand-in until the author and the illustrator say it is
+not.** The room, 56 cards, the readers' medallions, the sitters and the things on
+the table are 3D renders (`art/blender/`), every one replaceable by a PNG of the
+same name (`docs/ART_GUIDE.md`). Whether they are a mood board for the drawings,
+or some of them stay — the room, say, with drawn cards and faces on top of it — is
+a question about what the game should look like, not about code.
+
+**Is the harder evening the one the author wants?** The climb and Pisces' tide
+were retuned from measurements (`docs/PORTING_NOTES.md`, "Whole evenings"). To
+go back to the prototype's numbers: `evening` to 0.045 and 0, `denial_shield.tide`
+to 4 and `denial_wall.tide.cap` to 0, all in `fx.json`, plus the rule's sentence
+in `signs.json` and `locale/fr.json`.
 
 **Should the work view reach a shipped build at all?** Today a build handed to
 a player opens the workshop when 3615 ATEL is dialled on the Minitel
@@ -56,10 +63,8 @@ before the first public build.
 **How big should the player's hands be?** To bring the backs of the hands, and
 every tattoo, scar and bracelet worn there, onto the screen, the palm moved up
 into view, the fingers got a fifth shorter, and the fan of cards moved up 44px.
-The hands now draw about three quarters as big as before. Bigger is a few lines
-(`HELD_HEIGHT` in `scenes/Reading.gd`, the proportions at the top of the hands
-in `scenes/Table.gd`), and the cost is the middle of the reading scrolling at
-720p. `tests/test_scenes.gd` holds every mark inside the window whichever way it
+The hands now draw about three quarters as big as before, at the outer edges of
+the fan. Bigger is a few lines (`HELD_HEIGHT` in `scenes/Reading.gd`). `tests/test_scenes.gd` holds every mark inside the window whichever way it
 goes.
 
 **Nobody has heard the sound.** The exported build was mute for the whole of the
@@ -81,20 +86,11 @@ It cannot say whether a thud feels like a thud. SETTINGS → CONTROLS → TRY IT
 is the place to start, and CREDITS → STUDIO is where the rest is tuned.
 
 **Nobody has watched a visit with the room remembering.** Eight cards turn
-into things on the table (`data/base/room.json`), each drawn in code, at spots
-chosen by screenshot so they miss the text. Whether a table with the cloth, the
+into things on the table (`data/base/room.json`), at spots chosen by screenshot
+so they miss the text. Whether a table with the cloth, the
 cup, the coins and the ash on it still reads as a table — and which other cards
 deserve a thing — is a person's call, and the studio's ROOM pane is where to
 make it.
-
-**A mod cannot ship art.** `docs/MODDING.md` says a mod's art is read from
-bytes like its audio, and `tests/test_art.gd` says "a mod that wants art ships
-its own manifest" — but `Art.gd` reads exactly one manifest,
-`data/base/art_manifest.json`, and no pack's. A drawing in a mod has no entry
-to be found by. Check: `grep -n MANIFEST_PATH godot/autoload/Art.gd`. The fix is
-a `art` registry merged by ModLoader like `sounds`, with the base manifest as
-its base pack's entry; the studio's ART pane would then show a mod's drawings
-too.
 
 **Nobody has played it.** Every test in here is structural: the screens build,
 the keys reach something, the numbers agree with the specification, nothing
@@ -105,6 +101,11 @@ read the way they were written. That is a person playing an evening and
 noticing, and it is the one thing none of this can stand in for.
 
 ## An agent can pick these up
+
+**The top of the difficulty ladder is flat.** A planning player finishes about as
+many evenings on the sixth rung as on the fourth (38% and 39% of 56). Check:
+`python3 tests/run_sim.py 56 level=3`, then `level=5`. The rungs are
+`data/base/difficulty.json`; measure each alone before stacking them.
 
 **The end of a run is not differential-tested.**
 `tests/test_against_the_prototype.gd` plays whole fights through the

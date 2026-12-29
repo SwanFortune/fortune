@@ -22,6 +22,17 @@ var poses: Dictionary = {}
 
 
 func _ready() -> void:
+	# The hands themselves, each a quad the shader makes solid. BEHIND this
+	# control's own drawing, which is the rings and the ink on them.
+	for side in ["Left", "Right"]:
+		var skin := ColorRect.new()
+		skin.name = side
+		skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		skin.show_behind_parent = true
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://assets/shaders/hand.gdshader")
+		skin.material = mat
+		add_child(skin)
 	poses = _now()
 
 

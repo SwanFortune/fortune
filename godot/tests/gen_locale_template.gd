@@ -127,6 +127,9 @@ func _collect_sources() -> Dictionary:
 			var id: String = art.card_id(c)
 			_put(src, id + "/n", c.get("n", ""))
 			_put(src, id + "/fl", c.get("fl", ""))
+			# What it sounds like said out loud: the sentence across the middle of
+			# the reading is made of these. Every one of them was missing here.
+			_put(src, id + "/sp", c.get("sp", c.get("n", "")))
 			# The rarity word, which is printed beside the card in the Library and
 			# on every reward row and was in no list at all — a French player read
 			# "Bases · basic". Collected from the cards rather than typed out here,
@@ -375,7 +378,30 @@ func _ui_strings() -> Array[String]:
 	# version of the main menu's subtitle, which meant the subtitle that IS
 	# shown was on no list and went out in English. What is left is data and
 	# computed keys; a literal belongs in the source, where the scrape sees it.
-	return [
+	var data: Array[String] = []
+	# The difficulty ladder, and what each reader asks before they will be played:
+	# written in data, shown through I18n.t() with a variable.
+	for rung in content.difficulty:
+		data.append(str(rung.get("name", "")))
+		data.append(str(rung.get("text", "")))
+	for r in content.readers:
+		if r.get("unlock") is Dictionary:
+			data.append(str(r["unlock"].get("text", "")))
+	# And what an hour promises on the map (Map.PROMISE), by the same route.
+	for word in (load("res://scenes/Map.gd") as GDScript).get_script_constant_map()["PROMISE"].values():
+		data.append(str(word))
+	data = data.filter(func(t): return t != "")
+	return data + ([
+		# THE GIFT AND THE REWARD, whose words Run.gd writes as data.
+		"Borrowed from what comes before, or after…",
+		"Ten cards. Seven of them are only the basic decency. Two are from deep inside you, your sign. This is the tenth.",
+		"PAYS IN MORE THAN COIN", "Take one card out of the evening",
+		"Three came out of the evening. What got better decides what turns up.",
+		"TAKE NOTHING · +%d FAITH", "THEIR SIGN", "AN ARCANUM · %s",
+		"AN ARCANUM WITH NO SIGN · %s", "AN ARCANUM OF THEIR SIGN · %s", "THE REMOVAL OF THINGS",
+		"RING", "TATTOO", "SCAR", "BOON",
+		# The keys with a word on them (Settings.key_label()).
+		"Enter", "Escape", "Space", "Backspace", "Delete", "Shift", "PageUp", "PageDown", "Down", "Left", "Right",
 		# THE NUMBER WORDS Rules.auto_text() spells cards' amounts with. They
 		# reach I18n.t() as numw[n], a variable, so no scrape can see them —
 		# which is exactly what this hand list is for.
@@ -429,7 +455,8 @@ func _ui_strings() -> Array[String]:
 		"FOLLOWS — it only pays if the card said before it carried that sign.",
 		"FIRST — it only pays if it opens the sentence.",
 		"LAST — it only pays if it closes the sentence.",
-	]
+	] as Array[String])
+
 
 
 func _load_existing(path: String) -> Dictionary:

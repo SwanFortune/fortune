@@ -235,6 +235,21 @@ is what makes a mod's audio work at all — the importer only ever sees `res://`
 assets known at export time. The same is true of a mod's **art**. See
 `docs/SOUND_GUIDE.md` for the spec and what each moment is for.
 
+### Pictures
+
+A picture is a file in your pack, found by its name; nothing lists it:
+
+```
+user://mods/my_pack/art/card/warm-the-cup.png        768 × 576
+user://mods/my_pack/art/sitter/my-villager.png       768 × 1024
+user://mods/my_pack/art/reader/my-sign.png           768 × 1024
+user://mods/my_pack/art/mark/a-copper-ring.png       256 × 256
+```
+
+The name is the record's own, in lower case with hyphens (`docs/ART_GUIDE.md`,
+"File naming"). A name from the base game redraws that card or that person. A
+sitter can also have `-softer` and `-mended`.
+
 ### Particles, card motion and haptics
 
 `feel.json` says how each game moment feels: a burst of particles, a motion of

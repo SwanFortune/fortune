@@ -17,17 +17,13 @@ const UIKit := preload("res://scenes/UIKit.gd")
 ## The art slot for the back of every card, after `ui/`.
 const BACK_ART := "card-back"
 
-## How big a card on the pile is, against a card in the hand: it is further
-## away, across the table.
-const PILE_SCALE := 0.5
-
 ## Cards the pile shows at most, however many are left: past a dozen a pile is
 ## just "thick", and drawing forty backs to say so costs more than it says.
 const PILE_MAX := 12
 
 ## How the pile lies on the table, in degrees. A little crooked, as a pile
 ## somebody has been drawing from is.
-const PILE_TURN := -9.0
+const PILE_TURN := 11.0
 
 ## The stand-in's colours.
 const WINE := Color(0.22, 0.085, 0.11)
@@ -58,13 +54,28 @@ static func back(size: Vector2) -> Control:
 	return c
 
 
-## Where the top card of a pile of `n` lies on a screen of `screen` size, before
-## the pile's tilt: the rect a dealt card starts from.
+## Where the top card of a pile of `n` lies on a screen of `screen` size, as the
+## upright rect round it: what a dealt card starts from.
 static func top_rect(screen: Vector2, n: int) -> Rect2:
-	var spot: Array = Content.spots.get("deck", [0.74, 0.47])
-	var size := UIKit.card_face_size() * PILE_SCALE
-	var centre := Vector2(float(spot[0]) * screen.x, float(spot[1]) * screen.y) + _step() * float(_layers(n) - 1)
-	return Rect2(centre - size * 0.5, size)
+	var q := _corners(screen, _layers(n))
+	var r := Rect2(q[0], Vector2.ZERO)
+	for p in q:
+		r = r.expand(p)
+	return r
+
+
+## The four corners of the card `up` cards above the cloth, on this screen. The
+## pile lies in the room's own perspective: the camera measured where a card on
+## the table would be (layout.json, `deck_quad`) and how far a centimetre of
+## cards rises.
+static func _corners(screen: Vector2, up: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var rise := float(Table.layout().get("deck_up", 0.0)) * Table.frame(screen).size.y * 0.24 * up
+	var base: Array = Table.layout().get("spots", {}).get("deck", [0.7, 0.5])
+	var spot: Array = Content.spots.get("deck", base)
+	for p in Table.layout().get("deck_quad", [[0.66, 0.48], [0.71, 0.48], [0.74, 0.53], [0.69, 0.53]]):
+		out.append(Table.at([p[0] + spot[0] - base[0], p[1] + spot[1] - base[1]], screen) - Vector2(0, rise))
+	return out
 
 
 ## How many backs a pile of `n` draws: one for every two cards, at least one if
@@ -73,11 +84,6 @@ static func _layers(n: int) -> int:
 	if n <= 0:
 		return 0
 	return clampi((n + 1) / 2, 1, PILE_MAX)
-
-
-## How far each card on the pile sits from the one under it.
-static func _step() -> Vector2:
-	return Vector2(-0.6, -1.3) * UIKit.card_scale()
 
 
 func _ready() -> void:
@@ -91,16 +97,25 @@ func _draw() -> void:
 	var layers := _layers(count)
 	if layers == 0:
 		return
-	var top := top_rect(size, count)
-	var bottom := top.position - _step() * float(layers - 1)
 	# A shadow under the pile, so it sits on the cloth rather than over it.
-	draw_set_transform(top.get_center() - _step() * float(layers - 1) + Vector2(3, 5), deg_to_rad(PILE_TURN), Vector2.ONE)
-	draw_rect(Rect2(-top.size * 0.5, top.size), Color(0, 0, 0, 0.30))
+	var ground := _corners(size, 0)
+	for i in 5:
+		var soft := PackedVector2Array()
+		var mid := (ground[0] + ground[2]) * 0.5
+		for p in ground:
+			soft.append(mid + (p - mid) * (1.02 + 0.05 * i) + Vector2(2, 3))
+		draw_colored_polygon(soft, Color(0, 0, 0, 0.13))
+	# The side of the pile: a line of paper for each card, lit from the lamp.
 	for i in layers:
-		var at := bottom + _step() * float(i)
-		draw_set_transform(at + top.size * 0.5, deg_to_rad(PILE_TURN), Vector2.ONE)
-		draw_back(self, Rect2(-top.size * 0.5, top.size), i < layers - 1)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var q := _corners(size, i)
+		var side := PackedVector2Array([q[3], q[2], q[1]])
+		draw_polyline(side, Color(0.62, 0.52, 0.40).darkened(0.45 * (i % 2)), 1.6, true)
+	var top := _corners(size, layers)
+	var art: Texture2D = Art.ui_texture(BACK_ART)
+	if art != null:
+		draw_polygon(top, PackedColorArray([Color(0.86, 0.80, 0.74)]), PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), art)
+	else:
+		draw_colored_polygon(top, WINE)
 
 
 ## A card's back, into `rect`. The delivered drawing when there is one; the

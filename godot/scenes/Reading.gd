@@ -29,15 +29,15 @@ const Deck := preload("res://scenes/Deck.gd")
 ## screen: it was 92 below the card once, and the backs of the hands — where the
 ## tattoos, the scars and the bracelets are — were drawn under the bottom edge.
 ## Bigger again and the middle of the screen has to scroll at 720p.
-const CARD_BAND := 202
-const HELD_HEIGHT := 246
+const CARD_BAND := 210
+const HELD_HEIGHT := 252
 
 ## How far the hands reach back UP over the cards. Table.gd draws its fingertips
 ## at the very top of the band it is given, so this number alone decides how far
-## up the cards they reach: at 42 they cross the bottom quarter of a card face.
+## up the cards they reach: at 30 they cross the foot of a card and leave its name alone.
 ## Without an overlap the fan floats above a drawing of fingers rather than being
 ## held by them.
-const HAND_OVERLAP := 42
+const HAND_OVERLAP := 30
 
 ## The last card in hand floats instead of being held. LIFT is how far above
 ## where it would sit, BOB how far it drifts, OPEN_REACH how far the fingers
@@ -46,6 +46,15 @@ const HAND_OVERLAP := 42
 const LIFT := 14
 const BOB := 5.0
 const OPEN_REACH := 0.4
+
+
+## How wide the plate about the person is, at 100%.
+const PLATE_WIDTH := 512.0
+## And the strip the card under the pointer is read on: a line the eye can cross.
+const HAND_LINE := 880.0
+## READ IT and TAKE IT BACK, beside the hand. The same room is left on the other
+## side, so the hand stays in the middle of the table.
+const SAY_WIDTH := 190.0
 
 
 static func _band_px() -> float:
@@ -68,26 +77,32 @@ func _ready() -> void:
 	# comes off the top of it; see _deal_in().
 	_pile = Deck.pile(f.get("draw", []).size())
 	root.add_child(_pile)
-	var m := UIKit.margin(28)
+	var m := UIKit.margin(24)
+	m.add_theme_constant_override("margin_top", 14)
 	# No bottom margin: the hand sits on the screen's edge with the fingers
 	# holding it running off it. A gap under them makes the table a panel.
 	m.add_theme_constant_override("margin_bottom", 0)
 	root.add_child(m)
 
 	# THE THINGS YOU ACT ON ARE FIXED; THE THINGS YOU READ SCROLL. The header, the
-	# READ IT row, the hand's line and the hand keep their places; the middle
-	# takes what room is left. As one column instead, prose above the hand — a
-	# long sign rule, a wrapped hint — pushes it off the bottom of the window,
-	# and at the largest interface size it goes off entirely.
-	var page := UIKit.vbox(10)
+	# READ IT row, the hand's line and the hand keep their places; what there is
+	# to know about the person is a plate down the left, and takes what height
+	# is left. The rest of the screen is the table, and stays a table: that is
+	# where the deck, the cup, the door and everything a card turns into are.
+	var page := UIKit.vbox(6)
 	m.add_child(page)
 
 	page.add_child(RunHeader.build(self))
 
+	var plate := UIKit.plate(12, 0.80)
+	plate.name = "Plate"
+	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	plate.custom_minimum_size.x = PLATE_WIDTH * UIKit.text_scale
+	page.add_child(plate)
 	var column := UIKit.scroll()
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(column)
-	var v := UIKit.vbox(10)
+	plate.add_child(column)
+	var v := UIKit.vbox(8)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(v)
 
@@ -98,14 +113,14 @@ func _ready() -> void:
 	v.add_child(_the_sitter(f))
 	v.add_child(_the_state(f, sim))
 	_the_notices(f, v)
-	_said_so_far(f, sim, v)
 
-	page.add_child(_the_say())
+	_said_so_far(f, sim, page)
 	var hand_label := _the_hand_label()
-	page.add_child(hand_label)
+	page.add_child(hand_label.get_parent())
 	var held := _the_hand_box()
 	page.add_child(held)
 	var focus_on := _fill_the_hand(f, hand_label, held)
+	held.add_child(_the_say())
 
 	# The hand, falling back to the whole screen. The fallback is load-bearing:
 	# once the energy is spent every card is disabled and a full fan holds no
@@ -124,16 +139,18 @@ func _the_sitter(f: Dictionary) -> Control:
 	var q: Dictionary = f["quirk"]
 	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 
+	var prev_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 	var header := UIKit.hbox(14)
-	header.add_child(UIKit.sitter_portrait(s, hp_ratio, Art.sitter_texture(s)))
+	header.add_child(UIKit.sitter_portrait(s, hp_ratio, Art.sitter_mood(s, hp_ratio), Art.sitter_mood(s, prev_ratio)))
 	var header_text := UIKit.vbox(4)
 	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var who := UIKit.hbox(10)
-	who.add_child(UIKit.label("%s · %s" % [I18n.sitter_field(s, "name"), I18n.sitter_field(s, "role")], 18, UIKit.INK))
-	var el_badge := UIKit.el_badge(str(s["el"]), 24)
+	header_text.add_child(UIKit.block(I18n.sitter_field(s, "name"), 21, UIKit.INK))
+	var who := UIKit.hbox(8)
+	var el_badge := UIKit.el_badge(str(s["el"]), 20)
 	if el_badge != null:
 		who.add_child(el_badge)
-	who.add_child(UIKit.label(I18n.element_field(str(s["el"]), "label"), 14, UIKit.el_color(s["el"])))
+	who.add_child(UIKit.label(I18n.element_field(str(s["el"]), "label"), 12, UIKit.el_color(s["el"])))
+	who.add_child(UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
 	header_text.add_child(who)
 	header_text.add_child(_what_they_are(f))
 	header.add_child(header_text)
@@ -155,14 +172,14 @@ func _what_they_are(f: Dictionary) -> Control:
 	var q: Dictionary = f["quirk"]
 	var role := str(s.get("role", ""))
 	var pronoun := str(s.get("p", "they"))
-	var row := UIKit.hbox(14)
+	var row := UIKit.vbox(6)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var job: Dictionary = Content.get_job(role)
 	var job_rule := I18n.fill(I18n.job_text(role, job), pronoun)
 	if job_rule != "":
 		row.add_child(_side(
-			"%s · %s" % [I18n.t("THE JOB"), I18n.sitter_field(s, "role")],
+			I18n.t("THE JOB"),
 			job_rule, I18n.fill(I18n.job_flavour(role, job), pronoun), UIKit.GOLD))
 
 	# The wall beside the sign's name, because it is the sign's doing and the
@@ -195,8 +212,9 @@ func _side(caption: String, rule: String, flavour: String, tint: Color) -> Contr
 	var col := UIKit.vbox(3)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(col)
+	col.add_theme_constant_override("separation", 0)
 	col.add_child(UIKit.block(caption, 10, UIKit.DIM))
-	col.add_child(UIKit.block(rule, 11, tint))
+	col.add_child(UIKit.block(rule, 13, tint.lightened(0.25)))
 	return box
 
 
@@ -204,7 +222,7 @@ func _side(caption: String, rule: String, flavour: String, tint: Color) -> Contr
 ## course. Kept together because they are one reading of one number — the pace
 ## line is worked out from the same projection the composure bar draws.
 func _the_state(f: Dictionary, sim: Dictionary) -> Control:
-	var v := UIKit.vbox(10)
+	var v := UIKit.vbox(6)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 	var prev_hp_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
@@ -271,7 +289,7 @@ func _the_notices(f: Dictionary, v: Control) -> void:
 	var discarded: Array = f.get("_justDiscarded", [])
 	if not discarded.is_empty():
 		Audio.play("card_discard")
-		var disc_label := UIKit.block("%s %s" % [I18n.t("Discarded:"), ", ".join(discarded)], 11, UIKit.DIM)
+		var disc_label := UIKit.block("%s %s" % [I18n.t("Discarded:"), ", ".join(discarded.map(func(n): return I18n.card_name({"n": n})))], 11, UIKit.DIM)
 		v.add_child(disc_label)
 		if not UIKit.motion_off():
 			var fade := UIKit.bound_tween(disc_label)
@@ -288,10 +306,14 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	# where it says what the sitter is doing while they wait — which is why
 	# there is no "SAID SO FAR" caption over it any more. The line says what it
 	# is by being a sentence, and the caption cost a row the scores needed.
-	v.add_child(UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 14, UIKit.INK))
+	var said := UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 17, UIKit.INK)
+	said.add_theme_font_override("font", UIKit.font("italic"))
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(said)
 	if f["cross"].is_empty():
 		return
-	var cross_box := UIKit.hbox(6)
+	var cross_box := UIKit.hbox(8)
+	cross_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(cross_box)
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
@@ -310,17 +332,23 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 ## is the source's `cannotRead`. Without the greying the button looks live and
 ## silently does nothing.
 func _the_say() -> Control:
-	var say := UIKit.hbox(10)
+	# TO THE RIGHT OF THE HAND, where the eye and the pointer already are when the
+	# last card has been laid, and one press right of the last card on a pad.
+	var say := UIKit.vbox(8)
+	say.name = "Say"
+	say.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	say.offset_left = -SAY_WIDTH * UIKit.text_scale
+	say.offset_top = _band_px() * 0.34
 	var read_btn := UIKit.button(I18n.t("READ IT"), _read_it)
 	read_btn.disabled = not Run.can_read()
-	read_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	read_btn.custom_minimum_size.y = 52 * UIKit.text_scale
+	UIKit.style_text(read_btn, 21)
+	UIKit.style_primary(read_btn)
 	say.add_child(read_btn)
 	# Offered only while a card can be taken back. The reading itself, once read
 	# out, cannot be.
 	if Run.can_unlay():
-		var undo := UIKit.button(I18n.t("TAKE IT BACK"), _unlay)
-		undo.size_flags_horizontal = Control.SIZE_SHRINK_END
-		say.add_child(undo)
+		say.add_child(UIKit.button(I18n.t("TAKE IT BACK"), _unlay))
 	return say
 
 
@@ -331,10 +359,18 @@ func _the_say() -> Control:
 ## controller player can reach every card, play them, and never read what any
 ## of them does.
 func _the_hand_label() -> Control:
-	var hand_label := UIKit.block(I18n.t("YOUR HAND — the card you are on says what it does here"), 12, UIKit.DIM)
+	var hand_label := UIKit.block(I18n.t("YOUR HAND — the card you are on says what it does here"), 13, UIKit.INK)
+	hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hand_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Two lines' worth, held open, so the layout does not jump every time the
 	# pointer crosses a card.
-	hand_label.custom_minimum_size.y = 34 * UIKit.text_scale
+	hand_label.custom_minimum_size.y = 38 * UIKit.text_scale
+	# On a strip of its own: it is the most-read line in the game and it crosses
+	# gold thread. The caller adds the strip.
+	var strip := UIKit.plate(4, 0.66)
+	strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	strip.custom_minimum_size.x = HAND_LINE * UIKit.text_scale
+	strip.add_child(hand_label)
 	return hand_label
 
 
@@ -389,6 +425,8 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 		# _fit_headroom() opens the room; see it for why the fan is not simply
 		# moved down instead.
 		scroll.offset_bottom = _band_px()
+		scroll.offset_left = (SAY_WIDTH + 14) * UIKit.text_scale
+		scroll.offset_right = -scroll.offset_left
 		held.add_child(scroll)
 		var headroom := MarginContainer.new()
 		headroom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -457,12 +495,13 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 ## Wires a card face to the hand label, so hovering or focusing it prints what
 ## the card does, and raises the card while it is the one being read.
 ##
-## The text is the card's OWN TOOLTIP, flattened — never a second string built
-## here. Two descriptions of one card drift apart, and the one nobody is looking
-## at drifts first.
+## The text is the card's OWN, made beside its tooltip out of the same parts
+## (UIKit.card_face(), the "line" meta) — never a second string built here. Two
+## descriptions of one card drift apart, and the one nobody is looking at drifts
+## first.
 func _inspect(face: Control, into: Label) -> void:
 	var idle := into.text
-	var full := face.tooltip_text.replace("\n\n", "   ·   ").replace("\n", " ")
+	var full := str(face.get_meta("line", face.tooltip_text)).replace("\n", " ")
 	if full.strip_edges() == "":
 		return
 	# SCALE, never position: an HFlowContainer re-asserts its children's positions
@@ -498,7 +537,7 @@ func _inspect(face: Control, into: Label) -> void:
 ## may still show in one that does not. Past half a card there is nothing left
 ## to read but a sliver of the name, so below that the hand wraps after all.
 const FAN_GAP := 8
-const CARD_MIN_SHOWS := 0.5
+const CARD_MIN_SHOWS := 0.46
 
 
 ## Makes the hand fit on one row by OVERLAPPING the cards, via negative
@@ -737,6 +776,8 @@ func _the_room_to_touch(root: Control) -> void:
 	_room = root.find_child("Room", false, false)
 	if _room != null:
 		_room.set_meta("tea", _tea_left())
+		_room.set_meta("lit", 1.0 if Run.state.get("f", {}).get("room", []).any(
+			func(t): return str(t.get("prop", "")) == "lamplight") else 0.0)
 	for id in Content.touch:
 		var rec: Dictionary = Content.touch[id]
 		if DOES.has(str(rec.get("does", ""))):
@@ -1208,7 +1249,7 @@ func _reveal() -> void:
 	var at := 0.0
 	for row in rows:
 		var line := UIKit.hbox(10)
-		line.add_child(UIKit.label(str(row.get("name", "")), 15, UIKit.INK))
+		line.add_child(UIKit.label(I18n.card_name({"n": str(row.get("name", ""))}), 15, UIKit.INK))
 		# The link is the rule. Naming it here, next to what it paid, is the
 		# only place in the game the player is shown WHY a card scored what it
 		# scored while they are looking at the card that did it.

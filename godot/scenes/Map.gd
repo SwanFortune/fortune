@@ -8,9 +8,12 @@ const Table := preload("res://scenes/Table.gd")
 
 
 func _ready() -> void:
-	var root := UIKit.root_control(Table.VIEW_DOOR)
+	# The door slides to the right of the words: somebody is knocking on it, and
+	# it has to be seen being knocked on.
+	var root := UIKit.root_control(Table.VIEW_DOOR, 0.17)
 	add_child(root)
-	var m := UIKit.margin(32)
+	var m := UIKit.margin(24)
+	m.add_theme_constant_override("margin_top", 14)
 	root.add_child(m)
 	var v := UIKit.vbox(14)
 	m.add_child(v)
@@ -19,7 +22,7 @@ func _ready() -> void:
 	v.add_child(RunHeader.build(self))
 	v.add_child(UIKit.block("%s %d · %s" % [
 		I18n.t("NIGHT"), int(st["night"]) + 1, I18n.t("Who knocks tonight?")
-	], 20, UIKit.INK))
+	], 26, UIKit.INK))
 
 	# THE AGENDA down the left, the hour's callers on the right. The night is
 	# planned before it starts (Run.make_plan) so it can be READ before it
@@ -28,11 +31,18 @@ func _ready() -> void:
 	var page := UIKit.hbox(20)
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(page)
-	page.add_child(_agenda(st))
+	var book := UIKit.on_plate(_agenda(st), 14, 0.78)
+	book.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	page.add_child(book)
 
 	var scroll := UIKit.scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(scroll)
+	# And stops short of the door.
+	var doorway := Control.new()
+	doorway.custom_minimum_size.x = DOORWAY
+	doorway.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(doorway)
 	var list := UIKit.vbox(8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
@@ -106,7 +116,10 @@ func _knock(root: Control) -> void:
 ## Wider than it was (214), because an hour names everything it holds now and
 ## "a caller or someone difficult or an evening off" wrapped to three lines in
 ## the old column, which ran the rows into each other.
-const AGENDA_WIDTH := 300.0
+const AGENDA_WIDTH := 248.0
+
+## The room left on the right for the door to be a door in.
+const DOORWAY := 236.0
 
 ## What a future hour promises, by what the plan says is on offer. Only the
 ## SHAPE — a name would give the night away, and the shape is what a plan is.
@@ -184,6 +197,19 @@ func _deck_against(q: Dictionary) -> String:
 	return line
 
 
+## An hour that is over, by the name it goes by in the player's language. The
+## log keeps the English one, which is the key.
+func _who_it_was(done: Dictionary) -> String:
+	var name := str(done.get("name", ""))
+	if name == "":
+		return I18n.t("nobody")
+	if str(done.get("kind", "")) != "break":
+		return I18n.content("sitter/" + Art.slug(name), "name", name)
+	if bool(done.get("shop", false)):
+		return I18n.t("THE APOTHECARY")
+	return I18n.content("event/" + Art.slug(str(done.get("title", ""))), "head", name)
+
+
 func _agenda(st: Dictionary) -> Control:
 	var plan: Array = st.get("plan", [])
 	var log: Array = st.get("log", [])
@@ -203,15 +229,15 @@ func _agenda(st: Dictionary) -> Control:
 		var past: bool = step < now
 		var here: bool = step == now
 		var hour := UIKit.label(str(slot.get("at", "")), 12,
-			UIKit.GOLD if here else (UIKit.DIM if past else Color(UIKit.INK, 0.30)))
+			UIKit.GOLD if here else (UIKit.DIM if past else Color(UIKit.INK, 0.62)))
 		hour.custom_minimum_size.x = 44 * UIKit.text_scale
 		row.add_child(hour)
 
 		var text := ""
-		var tint := Color(UIKit.INK, 0.30)
+		var tint := Color(UIKit.INK, 0.62)
 		if past:
 			var done: Dictionary = log[step] if step < log.size() and typeof(log[step]) == TYPE_DICTIONARY else {}
-			text = str(done.get("name", I18n.t("nobody")))
+			text = _who_it_was(done)
 			# An hour that has happened is not a plan any more, it is a
 			# result — and the whole run is about which of them went home
 			# whole, so that is what the page records.
@@ -260,7 +286,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# division the reading screen makes, out of the same two fields.
 			lines.append([I18n.sign_rule(q, s), 11, UIKit.VIOLET])
 			flavours.append(I18n.sign_flavour(q, s))
-			lines.append(["composure %s · denial %s · %s readings" % [s["max"], s["denial"], s["turns"]], 11, UIKit.DIM])
+			lines.append([I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]], 11, UIKit.DIM])
 			# HOW YOUR DECK LINES UP, which is the actual question being asked
 			# and which the screen made you answer from memory. A card whose
 			# element matches the sign's is worth +2 on every single play of it
@@ -286,7 +312,10 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# their element's colour. Those two facts — which denial you are up
 			# against and which cards are worth more — are the whole of the
 			# decision this screen asks for, and they were a line of small text.
-			leading = _sigil(str(q.get("k", "")), str(s.get("el", "")))
+			#
+			# And their face over it: it is a person at the door, and choosing
+			# who comes in is choosing between people.
+			leading = _caller(s, _sigil(str(q.get("k", "")), str(s.get("el", ""))))
 		"break":
 			# THE EVENT'S OWN WORDS, in the player's language, and the right ones.
 			#
@@ -311,6 +340,18 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		if fl != "":
 			said.append(fl)
 	return UIKit.panel_button(lines, _choose.bind(i), true, "\n\n".join(said), leading)
+
+
+## Who is at the door: their portrait as they arrive, closed, with the sigil
+## beside it.
+func _caller(s: Dictionary, sigil: Control) -> Control:
+	var row := UIKit.hbox(8)
+	var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
+	face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 0.92
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(face)
+	row.add_child(sigil)
+	return row
 
 
 ## A sitter's sigil: their sign, in their element's colour — the same drawing

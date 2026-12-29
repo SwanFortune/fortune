@@ -113,6 +113,10 @@ parlour_marks={
 
 [rendering]
 
+; Linear with mipmaps: every drawing in the game is shown far smaller than it is
+; made (see Art.load_texture()).
+textures/canvas_textures/default_texture_filter=2
+
 ; NEEDED BY THE macOS PRESET, which targets universal (Intel + Apple Silicon)
 ; and which Godot refuses to export without it: "Cannot export for universal or
 ; arm64 if ETC2 ASTC texture format is disabled." The preset had been in
@@ -128,3 +132,9 @@ textures/vram_compression/import_etc2_astc=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
