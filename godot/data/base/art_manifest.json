@@ -985,7 +985,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "311x388",
+      "pixels": "253x356",
       "status": "wip"
     },
     "prop/their-cup": {
@@ -1006,7 +1006,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "URANUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/aries": {
       "display": "The Ram — ARIES",
@@ -1036,7 +1036,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "SATURN",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/gemini": {
       "display": "The Twins — GEMINI",
@@ -1076,7 +1076,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "NEPTUNE",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/sagittarius": {
       "display": "The Archer — SAGITTARIUS",
@@ -1086,7 +1086,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "JUPITER",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/scorpio": {
       "display": "The Scorpion — SCORPIO",
@@ -1106,7 +1106,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "CHIRON",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/taurus": {
       "display": "The Bull — TAURUS",
@@ -1136,7 +1136,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/colette-fabre": {
       "display": "Colette Fabre · THE SCHOOLTEACHER",
@@ -1187,7 +1187,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/odile-vasseur": {
       "display": "Odile Vasseur · THE CLOCKMAKER",

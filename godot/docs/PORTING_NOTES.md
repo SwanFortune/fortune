@@ -1980,10 +1980,12 @@ Three things were wrong, none visible one fight at a time:
   the player who needed it while the climb caught the one who did not.
 
 Over 39 seeded evenings: the planner finishes 77%, the beginner 41%, and no one
-sign is behind more than a fifth of the defeats. In the 56-evening sweep the
-planner went from 68% on the first rung of the ladder to 38% on the fourth and
-39% on the sixth: the top of the ladder is flat, which is open
-(`docs/OPEN.md`). `tests/test_evenings.gd` holds the first two.
+sign is behind more than a fifth of the defeats. The ladder falls as it should
+for the planner, over 64 evenings a rung: 69% on the first, 58% on the third,
+53% on the fifth, 41% on the sixth. Read those as give or take six points: two
+sweeps of 56 had the fourth and the sixth level with each other. The 77% and the
+69% are the same rung on different evenings. `tests/test_evenings.gd` holds the
+first rung.
 
 All of it is in `fx.json`, so the differential test still compares the rules with
 the prototype's own arithmetic: it empties the registry and gets the source's

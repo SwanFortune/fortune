@@ -196,10 +196,10 @@ def view_door():
     leaf = door(.62, w=.86); hk = hooks(1.62, z=.92)
     coat(at=(hk[1][0], hk[1][1] + .02, hk[1][2] - .01), scale=.98)
     frame_pic(-.22, .82, .24, .30, seed=0); frame_pic(-.22, .42, .17, .17, seed=1); frame_pic(-.62, .70, .28, .22, seed=2)
-    box((.95, .34, .04), (-2.12, WALL_Y - .2, .04), wood(), bevel=.012)
-    for z in (-.30, -.52): box((.9, .32, .2), (-2.12, WALL_Y - .2, z), darkwood(), bevel=.01); 
-    for x in (-2.32, -1.92): ball(.014, (x, WALL_Y - .37, -.30), brass()); ball(.014, (x, WALL_Y - .37, -.52), brass())
-    oil_lamp(at=(-1.99, WALL_Y - .2, .06), scale=1.25); teapot(at=(-2.32, WALL_Y - .2, .06))
+    box((.95, .34, .04), (-1.75, WALL_Y - .2, .04), wood(), bevel=.012)
+    for z in (-.30, -.52): box((.9, .32, .2), (-1.75, WALL_Y - .2, z), darkwood(), bevel=.01); 
+    for x in (-1.95, -1.55): ball(.014, (x, WALL_Y - .37, -.30), brass()); ball(.014, (x, WALL_Y - .37, -.52), brass())
+    oil_lamp(at=(-1.62, WALL_Y - .2, .06), scale=1.25); teapot(at=(-1.95, WALL_Y - .2, .06))
     # the bench, an umbrella, wet boots
     box((.5, .26, .035), (-.45, WALL_Y - .22, FLOOR + .44), wood(), bevel=.01)
     for x in (-.64, -.26): box((.035, .22, .43), (x, WALL_Y - .22, FLOOR + .21), wood())
@@ -207,7 +207,7 @@ def view_door():
     rug = image_mat("rug", rug_tex(), rough=.95, bump=.3, sheen=.3)
     sheet(1.5, 1.0, rug, (.58, .85, FLOOR + .012), nx=40, ny=30, f=lambda x, y: (0, 0, .003 * math.sin(x * 14) * math.sin(y * 9)))
     LAYOUT.update({"door_leaf": rect_of(leaf)})
-    return {"lamp": lambda: (light("POINT", (-1.99, WALL_Y - .2, .32), 22, srgb("#ffb878"), .04), light("AREA", (-.3, -2.0, 1.7), 170, srgb("#ffbd86"), 1.0, (.4, 1.6, 0))),
+    return {"lamp": lambda: (light("POINT", (-1.62, WALL_Y - .2, .32), 22, srgb("#ffb878"), .04), light("AREA", (-.3, -2.0, 1.7), 170, srgb("#ffbd86"), 1.0, (.4, 1.6, 0))),
         "cold": lambda: (light("AREA", (.62, WALL_Y - .12, FLOOR + .012), 5, srgb("#8fc0f0"), .72, (.62, .4, FLOOR)),)}
 
 

@@ -49,6 +49,18 @@ def their_cup(): saucer(); cup(.9, at=(0, 0, .009), handle=-1)
 
 HUNG = {"their_coat"}
 
+def clean(im, soft=.09):
+    """No edge to the shadow. The catcher darkens the cloth a little everywhere,
+    so a crop of it was a faint square round the cup: take off what is left at
+    the border, and let the last of the shadow fade before it gets there."""
+    from PIL import Image
+    a = np.array(im.convert("RGBA"), float); al = a[..., 3] / 255; h, w = al.shape
+    rim = np.concatenate([al[0], al[-1], al[:, 0], al[:, -1]]); e = np.percentile(rim, 80)
+    y, x = np.mgrid[0:h, 0:w]; d = np.minimum(np.minimum(x, w - 1 - x) / w, np.minimum(y, h - 1 - y) / h) / soft; f = np.clip(d, 0, 1); f = f * f * (3 - 2 * f)
+    out = np.clip((al - e) / (1 - e), 0, 1) if e < .6 else al
+    a[..., 3] = 255 * np.where(al > .97, out, out * f); return Image.fromarray(a.astype("uint8"))
+
+
 def main():
     from PIL import Image
     reset(64, 64, 80); passes = view_table(); bpy.context.view_layer.update()
@@ -67,7 +79,7 @@ def main():
         "coins": (lambda: money(at=(*pos["beside"], .005)), (*pos["beside"], .01), .09, .08), "stones": (lambda: stones(at=(*pos["left"], .005)), (*pos["left"], .01), .13, .07),
         "ash": (lambda: ash(at=(*pos["front"], .005)), (*pos["front"], .01), .10, .08), "house": (lambda: house(at=(*pos["middle"], .005)), (*pos["middle"], .01), .12, .10)}
     hx, hy, hz = 1.66 - .20, room.WALL_Y - .12, .24
-    jobs["their_coat"] = (lambda: (coat("#6b3a2e", .92, at=(hx, hy + .02, hz - .01), scale=.95), light("AREA", (hx - .5, hy - 1.2, .6), 22, srgb("#ffc08a"), .5, (hx, hy, -.2))), (hx, hy, hz), .42, 1.05)
+    jobs["their_coat"] = (lambda: (coat("#5a3226", .80, at=(hx, hy + .02, hz - .01), scale=.82), light("AREA", (hx - .5, hy - 1.2, .6), 5, srgb("#ffc08a"), .5, (hx, hy, -.2))), (hx, hy, hz), .34, .95)
     want = sys.argv[1:] or list(jobs)
     W, H = s.render.resolution_x, s.render.resolution_y
     for name in want:
@@ -79,7 +91,8 @@ def main():
         s.render.border_min_x, s.render.border_max_y = full(l, t); s.render.border_max_x, s.render.border_min_y = full(r, b)
         png = render(os.path.join(TMP, name + ".png")); im = Image.open(png).convert("RGBA"); a = np.asarray(im, float) / 255
         c = a[..., :3] ** 2.2; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); a[..., :3] = np.clip(c, 0, 1) ** (1 / 2.2)
-        im = Image.fromarray((a * 255).astype("uint8")); d = "room" if name.startswith("cup_") else "prop"; os.makedirs(os.path.join(OUT, d), exist_ok=True)
+        if name in HUNG: a[..., 3] *= np.where(a[..., :3].max(-1) < .04, .1, 1)  # its shadow on a wall that is already dark
+        im = clean(Image.fromarray((a * 255).astype("uint8"))); d = "room" if name.startswith("cup_") else "prop"; os.makedirs(os.path.join(OUT, d), exist_ok=True)
         im.save(os.path.join(OUT, d, name.replace("their_", "their-") + ".webp"), quality=92, method=6)
         lay["sprites"][name] = [round(l - bx, 4), round(t - by, 4), round(r - l, 4), round(b - t, 4)]; print("wrote", name, im.size, flush=True)
         for o in list(bpy.data.objects):

@@ -102,11 +102,6 @@ noticing, and it is the one thing none of this can stand in for.
 
 ## An agent can pick these up
 
-**The top of the difficulty ladder is flat.** A planning player finishes about as
-many evenings on the sixth rung as on the fourth (38% and 39% of 56). Check:
-`python3 tests/run_sim.py 56 level=3`, then `level=5`. The rungs are
-`data/base/difficulty.json`; measure each alone before stacking them.
-
 **The end of a run is not differential-tested.**
 `tests/test_against_the_prototype.gd` plays whole fights through the
 prototype's `startFight()`/`beginTurn()`/`_lay()`/`resolveRead()`/`win()`/

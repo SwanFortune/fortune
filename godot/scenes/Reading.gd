@@ -96,15 +96,24 @@ func _ready() -> void:
 
 	var plate := UIKit.plate(12, 0.80)
 	plate.name = "Plate"
-	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.custom_minimum_size.x = PLATE_WIDTH * UIKit.text_scale
-	page.add_child(plate)
+	# As tall as what it says, up to the room there is: on a squarer window it was
+	# a dark panel half of which was empty, over the window and the candle.
+	var slot := Control.new()
+	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(slot)
+	slot.add_child(plate)
 	var column := UIKit.scroll()
 	plate.add_child(column)
 	var v := UIKit.vbox(8)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(v)
+	var fit := func():
+		plate.size = Vector2(plate.custom_minimum_size.x,
+			minf(slot.size.y, v.get_combined_minimum_size().y + plate.get_combined_minimum_size().y))
+	slot.resized.connect(fit)
+	v.minimum_size_changed.connect(fit)
 
 	# What the cards already on the table would do, worked out once and read by
 	# both the bars and the pace line under them.
@@ -312,13 +321,31 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	v.add_child(said)
 	if f["cross"].is_empty():
 		return
-	var cross_box := UIKit.hbox(8)
-	cross_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cross_box := HFlowContainer.new()
+	cross_box.alignment = FlowContainer.ALIGNMENT_CENTER
+	cross_box.add_theme_constant_override("h_separation", 6)
+	cross_box.add_theme_constant_override("v_separation", 4)
 	v.add_child(cross_box)
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
 		var row: Dictionary = sim["rows"][i] if i < sim.get("rows", []).size() else {}
-		var chip := UIKit.label("%s (+%s)" % [UIKit.card_summary(c), row.get("total", "?")], 12, UIKit.GREEN)
+		# On a dark pill, the name in ink and only the number in green: green words
+		# on green baize could not be read, and this is the sum the player is doing.
+		var chip := PanelContainer.new()
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = Color(UIKit.BG, 0.82)
+		pill.set_corner_radius_all(9)
+		pill.content_margin_left = 9
+		pill.content_margin_right = 9
+		pill.content_margin_top = 1
+		pill.content_margin_bottom = 2
+		chip.add_theme_stylebox_override("panel", pill)
+		var words := UIKit.hbox(6)
+		chip.add_child(words)
+		words.add_child(UIKit.label(UIKit.card_summary(c), 12, UIKit.INK))
+		var worth := UIKit.label("+%s" % row.get("total", "?"), 13, UIKit.GREEN.lightened(0.25))
+		worth.add_theme_font_override("font", UIKit.font("bold"))
+		words.add_child(worth)
 		cross_box.add_child(chip)
 		if i == f["cross"].size() - 1:
 			# Only the just-laid card is new — the rest were already on screen
