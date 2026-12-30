@@ -1251,6 +1251,14 @@
       "notes": "",
       "pixels": "128x128",
       "status": "wip"
+    },
+    "ui/wood": {
+      "display": "The grain of the panels and the buttons (grey, it repeats; the game colours it)",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "1024x512",
+      "status": "wip"
     }
   },
   "spec": {

@@ -18,6 +18,7 @@ ven/bin/python art/blender/cards.py the-moon --draft
 | `tube.py [name …]` | the pictures the Minitel can show |
 | `cards.py [slug …]` | the cards |
 | `readers.py` | the medallions |
+| `wood.py` | the grain of the panels and buttons |
 | `folk.py [slug …]` | the ten people, facing you: body, heads and eyelids in pieces, and the framed portrait (three moods each) |
 | `sitters.py` | the portraits before `folk.py`; kept because `tube.py` draws the Minitel's pictures with its heads |
 | `back.py`, `paper.py`, `seal.py` | what a card is made of |

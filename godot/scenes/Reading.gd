@@ -391,16 +391,12 @@ func _the_strip(held: Control) -> Label:
 func _say_over(l: Label, face: Control, text: String) -> void:
 	var strip: Control = l.get_parent()
 	var held: Control = strip.get_parent()
-	l.text = text
 	l.set_meta("of", face.get_instance_id())
-	var font_ := l.get_theme_font("font")
-	var px := l.get_theme_font_size("font_size")
-	var widest := STRIP_WIDTH * UIKit.text_scale
-	var wide := font_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 2.0
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF if wide <= widest else TextServer.AUTOWRAP_WORD_SMART
-	# Two even lines rather than a full one and a word.
-	var w := wide if wide <= widest else minf(widest, wide * 0.5 + 60.0 * UIKit.text_scale)
-	l.custom_minimum_size = Vector2(w, font_.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y)
+	# THE LINES ARE BROKEN HERE, not by the label. A label that wraps says how tall it is
+	# at the width it HAS, and before it is laid out that is none: one word to a line,
+	# and a black panel from the hand to the ceiling over every card whose words ran to
+	# a second line.
+	l.text = _in_lines(text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), STRIP_WIDTH * UIKit.text_scale)
 	strip.size = strip.get_combined_minimum_size()
 	var mid := face.global_position.x + UIKit.card_face_size().x * 0.5 - held.global_position.x
 	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, 0.0, maxf(0.0, held.size.x - strip.size.x)),
@@ -408,6 +404,23 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 	strip.modulate.a = 1.0
 	if is_instance_valid(_sitter) and held.size.x > 0.0:
 		_sitter.look = (mid / held.size.x - 0.5) * 2.4
+
+
+## `text` on one line if it is no wider than `widest`, or on as few even ones as it takes.
+static func _in_lines(text: String, font_: Font, px: int, widest: float) -> String:
+	var wide := font_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if wide <= widest:
+		return text
+	# Even lines rather than a full one and a word.
+	var aim := minf(widest, wide / ceilf(wide / widest) + 30.0)
+	var lines: Array[String] = [""]
+	for word in text.split(" ", false):
+		var longer := (lines[-1] + " " + word).strip_edges()
+		if lines[-1] != "" and font_.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > aim:
+			lines.append(word)
+		else:
+			lines[-1] = longer
+	return "\n".join(lines)
 
 
 ## The box the hand lives in: a plain Control stacking the drawn hands behind the

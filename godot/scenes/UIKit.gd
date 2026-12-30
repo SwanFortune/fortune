@@ -395,6 +395,21 @@ static func surface(fill: Color, border: Color = Color(0, 0, 0, 0), width: int =
 	return box
 
 
+static var _wood: ShaderMaterial = null
+
+## Makes a panel or a button out of something (assets/shaders/wood.gdshader). One
+## material for all of them. Not in high contrast, which asks for flat.
+static func wood(c: Control) -> void:
+	if bool(Settings.get_value("high_contrast")):
+		c.material = null
+		return
+	if _wood == null:
+		_wood = ShaderMaterial.new()
+		_wood.shader = load("res://assets/shaders/wood.gdshader")
+		_wood.set_shader_parameter("grain", Art.texture("ui/wood"))
+	c.material = _wood
+
+
 ## Dresses a Button. Godot's default theme is a grey slab with square-ish
 ## corners and no relationship to anything else on screen; every Button in the
 ## game goes through here instead, including the two built outside button()
@@ -407,6 +422,7 @@ static func surface(fill: Color, border: Color = Color(0, 0, 0, 0), width: int =
 ## air either side of it. Equal padding all round adds height to every button in
 ## the game, which is enough to push the last entry off the main menu.
 static func style_button(b: Button, weight: float = 1.0) -> void:
+	wood(b)
 	var pad_x := int(16 * weight)
 	var pad_y := int(5 * weight)
 	var states := {
@@ -491,6 +507,7 @@ static func plate(pad: int = 14, alpha: float = 0.74) -> PanelContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := surface(Color(BG.r * 0.8, BG.g * 0.75, BG.b * 0.7, alpha), Color(GOLD, 0.16), 1, pad, 1.0)
 	p.add_theme_stylebox_override("panel", box)
+	wood(p)
 	return p
 
 
@@ -842,6 +859,7 @@ static func panel_button(lines: Array, on_pressed: Callable, enabled: bool = tru
 		Color(warm(PANEL, 0.05), 0.90) if enabled else Color(PANEL, 0.93),
 		edge, 1, 12, 1.0 if enabled else 0.0)
 	wrap.add_theme_stylebox_override("panel", style)
+	wood(wrap)
 
 	make_interactive(wrap, style, on_pressed, enabled)
 

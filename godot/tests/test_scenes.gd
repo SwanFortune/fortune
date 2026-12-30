@@ -3043,3 +3043,42 @@ func _test_the_sitter_breathes() -> void:
 
 func settings_value(key: String) -> Variant:
 	return root.get_node("Settings").get_value(key)
+
+
+## WHAT THE STRIP SAYS IS ALL THERE, OVER THE CARD, for every card there is. Its longest
+## sentences wrapped, and each of those was a black panel as tall as the window.
+func _test_the_strip_is_as_tall_as_its_words() -> void:
+	var content: Node = root.get_node("Content")
+	var kit := load("res://scenes/UIKit.gd")
+	run.state = run.fresh("strip")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	var cards: Array = content.registries.keys().filter(func(k): return str(k).begins_with("cards")).reduce(
+		func(all, k): return all + Array(content.registries[k]), [])
+	check(cards.size() > 40, "should have the cards to look at, has %d" % cards.size())
+	var wrapped := 0
+	for i in range(0, cards.size(), 5):
+		var hand: Array = []
+		for c: Dictionary in cards.slice(i, i + 5):
+			var one := c.duplicate(true)
+			one["uid"] = "strip%d" % hand.size()
+			hand.append(one)
+		run.state["f"]["hand"] = hand
+		var screen: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(screen)
+		for k in 3:
+			await process_frame
+		var strip: Control = screen.find_child("Strip", true, false)
+		var label: Label = strip.get_child(0)
+		for face: Control in screen._faces.values():
+			face.focus_entered.emit()
+			await process_frame
+			var lines := label.text.split("\n")
+			wrapped += int(lines.size() > 1)
+			check(" ".join(lines) == str(face.get_meta("line")).replace("\n", " "), "the strip lost words of: %s" % face.get_meta("line"))
+			check(strip.size.y <= lines.size() * 34.0 * kit.text_scale + 24.0, "the strip is %d tall for %d line(s): %s" % [strip.size.y, lines.size(), label.text])
+			check(strip.size.x <= 440.0 * kit.text_scale, "the strip is %d wide: %s" % [strip.size.x, label.text])
+		screen.free()
+	check(wrapped > 0, "no card's words needed a second line, so this looked at nothing")
+	done()

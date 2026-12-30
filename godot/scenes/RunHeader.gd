@@ -230,6 +230,7 @@ static func _overlay(host: Node, title: String, build_body: Callable) -> void:
 	style.set_border_width_all(1)
 	style.border_color = Color(UIKit.GOLD, 0.4)
 	panel.add_theme_stylebox_override("panel", style)
+	UIKit.wood(panel)
 	m.add_child(panel)
 
 	var v := UIKit.vbox(10)

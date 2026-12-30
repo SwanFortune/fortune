@@ -53,7 +53,8 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Cartes neutres violettes, émaux des signes trop primaires.
 - [x] Le portrait ne vit pas : respiration lente, lumière de la lampe.
 - [x] Cartes qui se confondent : balances, trois chaises, mouchoir, tapis.
-- [ ] Matière pour l'interface : bois, parchemin, laiton au lieu d'aplats gris.
+- [x] Matière pour l'interface : noyer ciré et laiton (`wood.gdshader`, `UIKit.wood()`).
+- [x] Bulle géante au-dessus de la main dès que la phrase passait à la ligne.
 - [ ] La pousse du Minitel gagne un peu la table et la pièce ; bougie allumée.
 - [x] Les mains : peau moins rose, articulations, terre sous les ongles.
 
