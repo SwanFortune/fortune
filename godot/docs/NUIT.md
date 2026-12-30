@@ -30,6 +30,14 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       l'apothicaire monte ses prix. Mesuré : tout refuser finit 31 % des parties,
       recevoir tout le monde 76 %, y mêler l'apothicaire 87 %. Avant : 96, 80 et 96.
 
+- [x] Refaits selon « montrer peu, révéler quand on choisit » : le choix du signe, la
+      carte de la soirée, le décompte (sur la table, plus de fenêtre), l'apothicaire.
+- [x] Au doigt, un appui regarde et un bouton prend, partout.
+- [ ] Repérés par la relecture UX, pas encore faits : les piles consultables et les marques
+      expliquées en pleine partie ; les règles en cinq phrases et le reste replié ;
+      l'en-tête (cinq boutons) ; RECOMMENCER sous le pli sur téléphone ; les événements
+      qui racontent la suite avant le choix (décision d'auteur).
+
 ### 1. Erreurs nettes (UX, texte)
 
 - [x] Le décompte « VOUS LISEZ À VOIX HAUTE » est en partie en anglais : notes et

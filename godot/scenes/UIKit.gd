@@ -242,7 +242,9 @@ static func font(name: String) -> Font:
 		f = load(path)
 	if f == null:
 		return ThemeDB.fallback_font
-	f.fallbacks = [ThemeDB.fallback_font]
+	# The title face has no figures of its own. The engine's stood in for them, and the
+	# night, the scores and the records were in two families at once.
+	f.fallbacks = [ThemeDB.fallback_font] if name != "title" else [font("bold"), ThemeDB.fallback_font]
 	var cut := FontVariation.new()
 	cut.base_font = f
 	# LINING FIGURES. Both book faces default to old-style ones, in which a zero

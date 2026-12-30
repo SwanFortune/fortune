@@ -1492,6 +1492,44 @@ func _test_the_reading_is_read_out_once() -> void:
 	done()
 
 
+## THE COUNT ON THE TABLE ENDS ON WHAT REACHES THEM, wall included, with the hand out of
+## the way and every card laid lit. It is a sum done in front of the player.
+func _test_the_count_comes_out_right() -> void:
+	var settings: Node = root.get_node("Settings")
+	var was: float = float(settings.get_value("animation_scale"))
+	settings.set_value("animation_scale", 1.0)
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	for sign_ in content.signs:
+		run.state = run.fresh("count")
+		run.pick_reader(0)
+		run.start_fight({"sitter": content.sitters[0], "quirk": sign_, "kind": "normal"})
+		run.state["f"]["energy"] = 9
+		for k in 3:
+			run.lay_card(run.state["f"]["hand"][0]["uid"])
+		var sim: Dictionary = root.get_node("Rules").simulate(run.run_ctx(), run.state["f"])
+		var paid: int = sim["rows"].reduce(func(n, r): return n + int(r["total"]), 0)
+		check(paid - int(sim["absorbed"]) == int(sim["applied"]), "%s: the cards add up to %d, less %d, and %d reaches them" % [sign_["k"], paid, sim["absorbed"], sim["applied"]])
+		if sign_["fx"] != "shield":
+			continue
+		check(int(sim["absorbed"]) > 0, "this wants a wall that takes something")
+		var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(reading)
+		await process_frame
+		reading._read_it()
+		var over: Node = reading.find_child("Reveal", true, false)
+		var sum: Label = over.get_child(0)
+		await create_timer(0.05 + 3 * reading.REVEAL_LINE + reading.REVEAL_WALL - reading.REVEAL_LINE + 0.2).timeout
+		check(sum.text == "+%d" % sim["applied"], "the count stops at %s, and %d reaches them" % [sum.text, sim["applied"]])
+		check(reading.find_child("Held", true, false).modulate.a < 0.05, "the hand should be out of the way")
+		check(reading._chips.size() == 3 and reading._chips.all(func(c): return c.modulate.a == 1.0), "every card laid should be lit by then")
+		reading.queue_free()
+		await process_frame
+	root.size = restore_size
+	settings.set_value("animation_scale", was)
+	done()
+
+
 ## AN OPTION'S OWN WORDS ARE ON THE ROW. Several of the events hand over a card
 ## or a mark and say something about it in their own voice; the row that shows a
 ## card printed the CARD's rules and flavour and threw the option's line away,
@@ -2144,7 +2182,7 @@ func _test_a_readings_tally_reads_as_pairs() -> void:
 	var found := false
 	for node in _all_of(instance, []):
 		var l := node as Label
-		if l == null or not l.text.contains(str(root.get_node("I18n").t("Composure"))):
+		if l == null or not l.text.contains(str(root.get_node("I18n").t("Faith earned"))):
 			continue
 		found = true
 		var row := l.get_parent() as Control
@@ -2152,7 +2190,7 @@ func _test_a_readings_tally_reads_as_pairs() -> void:
 			check(false, "the tally row is %s wide in a %s window — the number is not next to its words"
 				% [row.size.x if row != null else -1, root.size.x])
 	if not found:
-		check(false, "the result screen should show the composure the reading reached")
+		check(false, "the result screen should show what the visit earned")
 	instance.queue_free()
 	root.size = restore_size
 	await process_frame

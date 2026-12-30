@@ -207,8 +207,9 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 	var room := maxf(0.0, float(f["max"]) - maxf(0.0, float(f["hp"])))
 	var will_land: float = minf(float(sim.get("applied", 0)), room)
 	var will_stop: float = minf(float(sim.get("absorbed", 0)), maxf(0.0, room - will_land))
-	v.add_child(UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.GREEN, PLATE_WIDTH * UIKit.text_scale - 26.0, 10, 0.5,
-		will_land / whole, will_stop / whole))
+	_gauge = UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.GREEN, PLATE_WIDTH * UIKit.text_scale - 26.0, 10, 0.5,
+		will_land / whole, will_stop / whole)
+	v.add_child(_gauge)
 
 	var line := UIKit.hbox(8)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -354,6 +355,7 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 		worth.add_theme_font_override("font", UIKit.font("bold"))
 		words.add_child(worth)
 		cross_box.add_child(chip)
+		_chips.append(chip)
 		if i == f["cross"].size() - 1:
 			# Only the just-laid card is new — the rest were already on screen
 			# before this rebuild.
@@ -421,7 +423,8 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 	var from := maxf(0.0, _plate_right() - held.global_position.x) if Shape.low() else 0.0
 	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, from, maxf(from, held.size.x - strip.size.x)),
 		-strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0).round()
-	strip.modulate.a = 1.0
+	# Not over a card that is still face down: _settle() shows it.
+	strip.modulate.a = 0.0 if face.has_meta("_dealing") else 1.0
 	if is_instance_valid(_sitter) and held.size.x > 0.0:
 		_sitter.look = (mid / held.size.x - 0.5) * 2.4
 
@@ -447,6 +450,7 @@ static func _in_lines(text: String, font_: Font, px: int, widest: float) -> Stri
 ## cards they hold. Filled by _fill_the_hand().
 func _the_hand_box() -> Control:
 	var held := Control.new()
+	held.name = "Held"
 	# Reserves the WHOLE held area, hands included, down to where the back of
 	# each hand meets the bottom edge. It reserved only the card band once, and
 	# the hands ran on off the screen below it — which put the back of the hand,
@@ -1122,6 +1126,9 @@ func _deal_after(faces: Array, frames: int) -> void:
 func _settle(face: Control) -> void:
 	if is_instance_valid(face) and (face.has_focus() or face.get_global_rect().has_point(face.get_global_mouse_position())):
 		_raise(face, CARD_LIFT)
+	var strip: Control = find_child("Strip", true, false)
+	if is_instance_valid(face) and strip != null and strip.get_child(0).get_meta("of", 0) == face.get_instance_id():
+		strip.modulate.a = 1.0
 
 
 ## One click per card dealt, staggered to match the deal animation. Uses the
@@ -1179,15 +1186,17 @@ func _lay(card_uid: String) -> void:
 ##
 ## It is read out now, in the order the rule works: card by card with each link
 ## named, then the wall taking its share, then what actually reaches them.
-const REVEAL_LINE := 0.24        ## per card
+const REVEAL_LINE := 0.30        ## per card
 const REVEAL_WALL := 0.38        ## the wall taking its share
 const REVEAL_LAND := 0.55        ## what reaches them
 const REVEAL_HOLD := 0.45        ## before the screen changes
-const REVEAL_WIDTH := 560.0
 
 ## Set for the length of the reveal, so a second READ IT (or the shortcut, or a
 ## click) skips to the end rather than resolving the reading twice.
 var _revealing := false
+## The cards laid, as drawn under the sentence, and the bar they fill: see _reveal().
+var _chips: Array[Control] = []
+var _gauge: Control = null
 
 ## The hand's faces by card uid, so laying a card can put its burst where the
 ## card WAS — the screen is rebuilt the moment it is laid.
@@ -1262,13 +1271,16 @@ func _finish_read() -> void:
 	Nav.goto_for_state()
 
 
-## The scrim, the panel and the column the ledger is written into. Separated
-## from the writing of it because it is a different job: this is a modal over a
-## busy screen — a portrait, two bars, a fan of cards, a room — and a ledger
-## written straight onto that was unreadable however dark the scrim got.
+## THE READING, READ OUT, WHERE IT LIES. Each card laid lights up in its turn and what it
+## paid goes onto one number, with the rule that paid it written under; the wall takes its
+## share off it, and what is left goes to them.
 ##
-## Returns the column to add lines to; the overlay is already in the tree.
-func _reveal_stage() -> Control:
+## It was a ledger in a window over the whole screen, every reading: it said the names of
+## the cards a third time, and stood in front of the person at the moment they heard it.
+func _reveal() -> void:
+	var f: Dictionary = Run.state["f"]
+	var sim: Dictionary = Rules.simulate(Run.run_ctx(), f)
+	var rows: Array = sim.get("rows", [])
 	var over := Control.new()
 	over.name = "Reveal"
 	over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1279,117 +1291,118 @@ func _reveal_stage() -> Control:
 			_finish_read()
 	)
 	add_child(over)
-	var scrim := ColorRect.new()
-	scrim.color = Color(0, 0, 0, 0.62)
-	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(scrim)
+	# The hand is done with, and a card in it that has the focus is raised over everything.
+	var hand: Control = find_child("Held", true, false)
+	if hand != null:
+		UIKit.bound_tween(hand).tween_property(hand, "modulate:a", 0.0, UIKit.dur(0.18))
 
-	var m := UIKit.margin(48)
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(m)
-	var centre := UIKit.vbox(0)
-	centre.alignment = BoxContainer.ALIGNMENT_CENTER
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(centre)
+	var low := Shape.low()
+	var under := 0.0
+	for chip in _chips:
+		if is_instance_valid(chip):
+			under = maxf(under, chip.get_global_rect().end.y)
+			chip.modulate.a = 0.35
+	var from := _plate_right() if low else 0.0
+	var spot := Vector2((from + size.x) * 0.5, under + (6.0 if low else 18.0))
+	var sum := _big(over, 46 if low else 74, UIKit.GOLD.lightened(0.15), "bold")
+	var why := _big(over, 15 if low else 19, UIKit.INK, "bold")
+	var tall := (56.0 if low else 90.0) * UIKit.text_scale
+	sum.position = spot - Vector2(sum.size.x * 0.5, 0.0)
+	why.position = spot + Vector2(-why.size.x * 0.5, tall)
 
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.custom_minimum_size.x = REVEAL_WIDTH * UIKit.text_scale
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(UIKit.PANEL, 0.97)
-	box.border_color = Color(UIKit.GOLD, 0.30)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(6)
-	box.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", box)
-	centre.add_child(panel)
-	var v := UIKit.vbox(8)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(v)
-	return v
-
-
-## The reading, read out. A ledger that writes itself: one line per card with
-## the link named, then the wall, then what lands.
-##
-## Built over the whole screen rather than woven into it, for the same reason
-## the deck overlay is: this screen rebuilds itself from scratch on every
-## action, so anything that has to survive a couple of seconds is safer as one
-## node that owns its own lifetime.
-func _reveal() -> void:
-	var f: Dictionary = Run.state["f"]
-	var sim: Dictionary = Rules.simulate(Run.run_ctx(), f)
-	var rows: Array = sim.get("rows", [])
-	var v := _reveal_stage()
-
-	v.add_child(UIKit.block(I18n.t("YOU READ IT OUT"), 13, UIKit.DIM))
-	var at := 0.0
-	for row in rows:
-		var line := UIKit.hbox(10)
-		line.add_child(UIKit.label(I18n.card_name({"n": str(row.get("name", ""))}), 15, UIKit.INK))
-		# The link is the rule. Naming it here, next to what it paid, is the
-		# only place in the game the player is shown WHY a card scored what it
-		# scored while they are looking at the card that did it.
-		var link := str(row.get("link", ""))
-		if link not in ["", "flat"]:
-			line.add_child(UIKit.label(I18n.t(link).to_upper(), 11, UIKit.el_color(str(row.get("el", "")))))
-		var note := str(row.get("note", ""))
-		if note != "":
-			# One phrase at a time: "opens · past denial" is two, and no locale has the pair.
-			line.add_child(UIKit.label("· " + " · ".join(Array(note.split(" · ")).map(func(n): return I18n.t(n))), 11, UIKit.DIM))
-		var pts := UIKit.label("+%s" % row.get("total", 0), 15, UIKit.GREEN)
-		pts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		line.add_child(pts)
-		v.add_child(line)
-		UIKit.animate_in(line, at, 0.22)
+	var at := 0.05
+	var so_far := 0
+	for k in rows.size():
+		var row: Dictionary = rows[k]
+		so_far += int(row.get("total", 0))
+		var chip: Control = _chips[k] if k < _chips.size() else null
+		_strike(at, sum, "+%d" % so_far, why, _why_of(row), UIKit.el_color(str(row.get("el", ""))).lightened(0.2), chip)
 		_beat(at, "card_lay")
-		_feel_row(at, line, row, f)
+		_feel_row(at, chip if chip != null else sum, row, f)
 		at += REVEAL_LINE
 
 	# The wall, which is the part players get wrong. It is only shown when it
 	# actually took something — a line saying "the wall held off 0" teaches the
 	# opposite of the rule.
 	var absorbed := int(sim.get("absorbed", 0))
+	var applied := int(sim.get("applied", 0))
 	if absorbed > 0:
 		at += REVEAL_WALL - REVEAL_LINE
-		var wall := UIKit.hbox(10)
-		wall.add_child(UIKit.label(I18n.t("Their denial holds it off"), 14, UIKit.RED))
-		var lost := UIKit.label("−%d" % absorbed, 15, UIKit.RED)
-		lost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		wall.add_child(lost)
-		v.add_child(wall)
-		UIKit.animate_in(wall, at, 0.22)
+		_strike(at, sum, "+%d" % applied, why, "%s  −%d" % [I18n.t("Their denial holds it off"), absorbed], UIKit.RED.lightened(0.2), null)
 		_beat(at, "card_discard")
-		Feel.play_later(at, "wall_absorb", wall)
+		Feel.play_later(at, "wall_absorb", sum)
 
-	# And what actually reaches them, which is the number that mattered all
-	# along and was never shown arriving.
+	# And what actually reaches them, which is the number that mattered all along: it
+	# goes to the bar it fills.
 	at += REVEAL_LAND
-	var applied := int(sim.get("applied", 0))
-	var landed := UIKit.hbox(10)
-	landed.add_child(UIKit.label(
-		I18n.t("Composure") if applied > 0 else I18n.t("Nothing reaches them"), 18, UIKit.INK))
 	if applied > 0:
-		var got := UIKit.label("+%d" % applied, 22, UIKit.GREEN)
-		got.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		got.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		landed.add_child(got)
-	v.add_child(landed)
-	UIKit.animate_in(landed, at, 0.28)
+		var to := _gauge.get_global_rect().get_center() - Vector2(sum.size.x, tall) * 0.5
+		_later(at, sum, func():
+			why.text = ""
+			var t := UIKit.bound_tween(sum).set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			t.tween_property(sum, "position", to, UIKit.dur(REVEAL_HOLD))
+			t.tween_property(sum, "scale", Vector2.ONE * 0.35, UIKit.dur(REVEAL_HOLD))
+			t.tween_property(sum, "modulate:a", 0.0, UIKit.dur(0.12)).set_delay(UIKit.dur(REVEAL_HOLD - 0.12)))
+		Feel.play_later(at, "reading_resolve", _gauge)
+	else:
+		_strike(at, sum, "+0", why, I18n.t("Nothing reaches them"), UIKit.DIM, null)
 	_beat(at, "reading_resolve")
-	if applied > 0:
-		Feel.play_later(at, "reading_resolve", landed)
-	v.add_child(UIKit.block(I18n.t("(any key)"), 10, UIKit.DIM))
-
 	UIKit.after(at + REVEAL_HOLD, func():
 		if _revealing:
 			_finish_read()
 	)
+
+
+## The rule that paid a card, in a word or two: the link it made and what else it did.
+func _why_of(row: Dictionary) -> String:
+	var parts: Array[String] = []
+	if str(row.get("link", "")) not in ["", "flat"]:
+		parts.append(I18n.t(str(row["link"])).to_upper())
+	# One phrase at a time: "opens · past denial" is two, and no locale has the pair.
+	for n in str(row.get("note", "")).split(" · ", false):
+		parts.append(I18n.t(n))
+	return " · ".join(parts)
+
+
+## Words in the open, over the room: outlined, centred on their own width.
+func _big(over: Control, px: int, tint: Color, face: String) -> Label:
+	var l := UIKit.label("", px, tint)
+	l.add_theme_font_override("font", UIKit.font(face))
+	l.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.9))
+	l.add_theme_constant_override("outline_size", maxi(6, px / 6))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = Vector2(620.0, px * 1.3) * UIKit.text_scale
+	l.pivot_offset = l.size * 0.5
+	over.add_child(l)
+	return l
+
+
+## At `at`: the number becomes `text` and jumps, `reason` is under it, and the card it
+## came from lights up.
+func _strike(at: float, sum: Label, text: String, why: Label, reason: String, tint: Color, chip: Control) -> void:
+	_later(at, sum, func():
+		sum.text = text
+		why.text = reason
+		why.add_theme_color_override("font_color", tint)
+		_jump(sum, 1.28)
+		if is_instance_valid(chip):
+			chip.modulate.a = 1.0
+			chip.pivot_offset = chip.size * 0.5
+			_jump(chip, 1.18))
+
+
+func _jump(c: Control, to: float) -> void:
+	c.scale = Vector2.ONE * to
+	UIKit.bound_tween(c).tween_property(c, "scale", Vector2.ONE, UIKit.dur(0.24)) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## `what`, `delay` seconds from now, on a clock that dies with `on`.
+func _later(delay: float, on: Control, what: Callable) -> void:
+	var t := UIKit.bound_tween(on)
+	t.tween_interval(UIKit.dur(delay))
+	t.tween_callback(what)
 
 
 ## One sound, `delay` seconds from now. Same shape as _deal_sound().

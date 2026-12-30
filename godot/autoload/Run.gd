@@ -806,7 +806,6 @@ func win(f: Dictionary) -> void:
 		state["marks"] = state["marks"] + [relic]
 	var sitter: Dictionary = f["sitter"]
 	var lines: Array = [
-		{"left": "Composure", "right": "%s / %s" % [f["max"], f["max"]]},
 		{"left": "Readings used", "right": "%s / %s" % [f["turn"], f["turns"]]},
 		{"left": "Faith earned", "right": "+%s" % faith,
 			"note": ["(%s of it overflow)", f["faith"]] if int(f["faith"]) > 0 else null},
