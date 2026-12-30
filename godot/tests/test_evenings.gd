@@ -18,6 +18,7 @@ const EVENINGS := 39      # three for each of the thirteen readers
 
 var _planner: Array = []
 var _beginner: Array = []
+var _shut: Array = []
 
 
 func setup() -> void:
@@ -25,6 +26,9 @@ func setup() -> void:
 	var player := Player.new(root)
 	for i in EVENINGS:
 		_planner.append(player.play("evening-%d" % i, 0, "", i))
+	player.policy = "shut"
+	for i in EVENINGS:
+		_shut.append(player.play("evening-%d" % i, 0, "", i))
 	player.policy = "greedy"
 	for i in EVENINGS:
 		_beginner.append(player.play("evening-%d" % i, 0, "", i))
@@ -42,6 +46,15 @@ func _test_a_good_player_can_lose_and_a_beginner_can_win() -> void:
 	check(good <= 0.88, "a player who plans every sentence finishes %.0f%% of evenings — once learned, it asks nothing" % (good * 100.0))
 	check(new >= 0.08, "a beginner finishes %.0f%% of evenings — nobody would come back" % (new * 100.0))
 	check(good - new >= 0.15, "planning wins %.0f%% and not planning %.0f%% — the order cards are said in hardly matters" % [good * 100.0, new * 100.0])
+	done()
+
+
+## OPENING THE DOOR IS THE GAME. Somebody who takes every hour off they are offered must
+## not do better than somebody who receives people: they used to, by a long way.
+func _test_never_opening_is_not_the_best_way() -> void:
+	var shut := _finished(_shut)
+	print("--- one who takes every break finishes %.0f%% ---" % (shut * 100.0))
+	check(shut <= _finished(_planner), "taking every break finishes %.0f%% of evenings, receiving people %.0f%%" % [shut * 100.0, _finished(_planner) * 100.0])
 	done()
 
 

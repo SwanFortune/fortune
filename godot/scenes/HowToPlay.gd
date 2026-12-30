@@ -84,6 +84,7 @@ static func sections() -> Array:
 			I18n.t("Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole. One who leaves as they came is the end of the run."),
 			I18n.t("Eight knocks a night, three nights. The last one on the third night is the mayor, and he is not like the others."),
 			I18n.t("Between knocks you take a road: another sitter, the apothecary, or whatever the evening puts in front of you."),
+			I18n.t("Taking the hour off is allowed, and it is not free: whoever you leave outside talks, and everyone after them has a little more to be moved, until the end of the run. The apothecary puts his prices up a little each time you buy."),
 			I18n.t("The evening runs on a clock, and the whole of it is on the left of the map: half-hourly from eight until half past eleven, with who has already been, who is at the door now, and the shape of what is still to come. Plan against it — the mayor is always the last half-hour of the third night."),
 		]],
 		[I18n.t("ONE READING"), [

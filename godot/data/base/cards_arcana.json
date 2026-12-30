@@ -104,6 +104,7 @@
       "cost": 0,
       "energy": 2,
       "draw": 2,
+      "exhaust": true,
       "neutral": true,
       "fl": "Nothing said at all."
     },

@@ -25,6 +25,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       mains plus grandes ; personnages refaits, de face et animés.
 - [x] Export web, jouable au doigt sur un téléphone à l'horizontale (pas de vertical).
 
+- [x] Difficulté : Maire à 140, Ermite une fois par visite, niveaux 2 et 4 refaits.
+- [x] Pauses non limitées, mais chacune rend les suivants 5 % plus lourds, et
+      l'apothicaire monte ses prix. Mesuré : tout refuser finit 31 % des parties,
+      recevoir tout le monde 76 %, y mêler l'apothicaire 87 %. Avant : 96, 80 et 96.
+
 ### 1. Erreurs nettes (UX, texte)
 
 - [x] Le décompte « VOUS LISEZ À VOIX HAUTE » est en partie en anglais : notes et
@@ -87,11 +92,4 @@ débutant 46 %.
 
 - « Brûler une carte » choisit seul, et détruit presque toujours une des meilleures.
   Conseil : laisser choisir la carte.
-- Le Maire, dernier visiteur, n'a jamais battu personne (0 sur 1 377). Conseil : 140 de
-  contenance au lieu de 50 ; il gagnerait alors environ 6 fois sur 100.
-- L'Ermite rend tout le jeu 30 % plus fort à lui seul. Conseil : une seule fois par visite.
-- Prendre toutes les pauses finit 96 % des soirées en évitant 15 visiteurs sur 24.
-  Conseil : deux pauses par nuit au plus.
 - Les cartes rares sont les plus faibles : 9 sur 10 affaiblissent le paquet.
-- Difficulté : le niveau 2 ne change rien, le niveau 4 est plus facile que le 3.
-- Les centimes s'entassent (200 en fin de partie) : plusieurs achats par visite ?

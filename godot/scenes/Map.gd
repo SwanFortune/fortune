@@ -335,6 +335,10 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 				lines.append([I18n.content(rid, "head", str(rest.get("head", "EVENT"))), 13, UIKit.GOLD])
 				lines.append([I18n.content(rid, "title", str(rest.get("title", ""))), 17, UIKit.INK])
 				lines.append([I18n.content(rid, "body", str(rest.get("body", ""))), 12, UIKit.DIM])
+			# WHAT IT COSTS, where it is chosen (Run.talk()).
+			var cost := int(round(Run.talk_per_break() * 100.0))
+			if cost > 0 and not bool(rest.get("secret", false)):
+				lines.append([I18n.t("Whoever you leave outside will talk: +%s%% composure to move for everyone after.") % cost, 12, UIKit.RED])
 	var row := UIKit.panel_button(lines, _choose.bind(i), true, tip, leading)
 	var col := row.find_child("Lines", true, false)
 	if col != null:

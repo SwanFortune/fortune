@@ -85,6 +85,10 @@ func fresh(seed_text: String = "", level: int = 0) -> Dictionary:
 	var st := {
 		"screen": "sign", "night": 0, "step": 0, "coin": 5, "faith": 0, "mended": 0,
 		"reader": reader, "deck": [], "marks": [], "seen": [], "seq": 0,
+		# Hours spent with the door shut: see talk().
+		"breaks": 0,
+		# Things bought from the apothecary, whose prices climb by it (shop.json).
+		"bought": 0,
 		"serp_el": "", "options": [], "f": {}, "pick": {}, "res": {}, "over": {}, "sel": "",
 		# The night's shape, and what each hour of it turned into. See
 		# make_plan() and the agenda on the map screen.
@@ -108,7 +112,7 @@ func fresh(seed_text: String = "", level: int = 0) -> Dictionary:
 
 ## Difficulty keys a higher rung REPLACES rather than adds to — a chance and a
 ## multiplier, where "and also" would mean nothing.
-const SET_OUTRIGHT := ["elite_chance", "max_mul"]
+const SET_OUTRIGHT := ["elite_chance", "elite_both", "max_mul"]
 
 
 ## THE LADDER. Everything the chosen difficulty level does, folded into one
@@ -252,6 +256,30 @@ func shuffle(a: Array) -> Array:
 
 # ── map / knocks ────────────────────────────────────────────────────────
 
+## WHAT EACH HOUR WITH THE DOOR SHUT COSTS. A break used to be safe and free, so the
+## best way through the week was to receive nine people in twenty-four: a player who
+## took every one offered finished ninety-six evenings in a hundred. Nobody is stopped
+## from taking one; but the person who was not let in tells the others, and everyone
+## after them has a little more to be moved, for the rest of the run.
+func talk() -> float:
+	return 1.0 + int(state.get("breaks", 0)) * talk_per_break()
+
+
+func talk_per_break() -> float:
+	return float(Content.fx.get("evening", {}).get("per_break", 0.0))
+
+
+## The Mayor is not part of the climb: his composure is written for the last knock. The
+## week's difficulty and its talk reach him all the same, which they did not.
+func scale_boss(b: Dictionary) -> Dictionary:
+	var out := b.duplicate(true)
+	var harder := level_fx()
+	out["max"] = int(round(float(b["max"]) * float(harder.get("max_mul", 1.0)) * talk()))
+	out["denial"] = int(b["denial"]) + int(harder.get("denial_add", 0))
+	out["turns"] = maxi(1, int(b["turns"]) - int(harder.get("turns_sub", 0)))
+	return out
+
+
 func scale_sitter(s: Dictionary, night: int, step: int) -> Dictionary:
 	var prog := night * 8 + step
 	# HOW THE EVENING CLIMBS, in fx.json (`evening`): a straight line and a bend.
@@ -266,7 +294,7 @@ func scale_sitter(s: Dictionary, night: int, step: int) -> Dictionary:
 	# The one difficulty key every encounter feels. A wall only exists for the two
 	# signs that raise one, so `denial_add` below is a spike against those and
 	# nothing anywhere else — see data/base/difficulty.json.
-	out["max"] = int(round(s["max"] * k * float(harder.get("max_mul", 1.0))))
+	out["max"] = int(round(s["max"] * k * float(harder.get("max_mul", 1.0)) * talk()))
 	out["denial"] = int(s["denial"]) + int(prog / 5) + int(harder.get("denial_add", 0))
 	# Never below one reading: a level that made an encounter unplayable would
 	# not be a harder game, it would be a broken one.
@@ -305,7 +333,9 @@ func make_plan(night: int) -> Array:
 		elif is_last:
 			offers = ["sitter"]
 		else:
-			offers = ["sitter"]
+			# Two difficult ones is an hour with nobody easy to let in instead.
+			var both: float = float(level_fx().get("elite_both", 0.0))
+			offers = ["elite" if both > 0.0 and step >= 2 and rng.randf() < both else "sitter"]
 			var elite_at: float = float(level_fx().get("elite_chance", 0.55))
 			offers.append("elite" if step >= 2 and rng.randf() < elite_at else "sitter")
 			if step >= 1 and rng.randf() < 0.45:
@@ -335,7 +365,7 @@ func make_options(night: int, step: int, seen: Array, plan: Array = []) -> Array
 		# shape this hour would have had, minus the dice.
 		offers = ["boss"] if night == 2 and step == 7 else (["sitter"] if step == 7 else ["sitter", "sitter"])
 	if offers.has("boss"):
-		return [{"kind": "boss", "sitter": Content.boss.duplicate(true), "quirk": pick_rand(Content.signs)}]
+		return [{"kind": "boss", "sitter": scale_boss(Content.boss), "quirk": pick_rand(Content.signs)}]
 
 	var pool: Array = []
 	for s in Content.sitters:
@@ -424,6 +454,9 @@ func choose(i: int) -> void:
 		start_fight(o)
 		return
 	var rest: Dictionary = o["rest"]
+	# What a Minitel code opened was looked for, and is not a door shut on anybody.
+	if not bool(rest.get("secret", false)):
+		state["breaks"] = int(state.get("breaks", 0)) + 1
 	if rest.get("kind", "") == "SHOP":
 		state["screen"] = "pick"
 		state["pick"] = build_shop()
@@ -555,6 +588,8 @@ func begin_turn(f: Dictionary) -> void:
 		state["serp_el"] = ring[(ring.find(cur) + 1) % ring.size()]
 	f["_prevEnergy"] = 0  # a new reading's energy bar animates as a full recharge, not a jump
 	f["energy"] = f["energyMax"]
+	if int(f["turn"]) == 1:
+		f["energy"] = maxi(1, int(f["energy"]) - int(level_fx().get("first_energy_sub", 0)))
 	f["cross"] = []
 	f["_justDiscarded"] = []
 	if not f["hand"].is_empty():
@@ -757,7 +792,9 @@ func _named(kind: String, english: String, field: String) -> Dictionary:
 
 
 func win(f: Dictionary) -> void:
-	var relic = roll_relic() if f.get("elite", false) else null
+	# On the hardest weeks they are only difficult. What they left was worth more than
+	# they cost: the level that sent more of them was the easiest of all.
+	var relic = roll_relic() if f.get("elite", false) and int(level_fx().get("elite_bare", 0)) == 0 else null
 	var usury := Rules.trait_amount("usury", 5) if has("usury") else 0
 	var faith: int = int(f["faith"]) + 12 + (40 if f.get("boss", false) else 0) + (18 if f.get("elite", false) else 0) + (int(f["turns"]) - int(f["turn"])) * 4
 	var coin_gain: int = int(f["coin"]) + usury + 6
@@ -1024,12 +1061,14 @@ func build_shop() -> Dictionary:
 	var shop: Dictionary = Content.shop
 	var a = arcanum([])
 	var m = roll_mark()
+	# He has noticed you coming back.
+	var dearer := int(state.get("bought", 0)) * int(shop.get("price_step", 0))
 	var opts: Array = []
 	if a != null:
-		opts.append({"card": a, "kind": ["AN ARCANUM · %s", a["num"]], "cost": int(shop.get("arcanum_price", 14))})
+		opts.append({"card": a, "kind": ["AN ARCANUM · %s", a["num"]], "cost": int(shop.get("arcanum_price", 14)) + dearer})
 	if m != null:
-		opts.append({"mark": m, "kind": m["kind"], "cost": int(shop.get("mark_price", 11))})
-	opts.append({"burn": true, "kind": "THE REMOVAL OF THINGS", "cost": int(shop.get("burn_price", 8)), "name": shop.get("burn_name", "Burn A Card"), "text": shop.get("burn_text", "")})
+		opts.append({"mark": m, "kind": m["kind"], "cost": int(shop.get("mark_price", 11)) + dearer})
+	opts.append({"burn": true, "kind": "THE REMOVAL OF THINGS", "cost": int(shop.get("burn_price", 8)) + dearer, "name": shop.get("burn_name", "Burn A Card"), "text": shop.get("burn_text", "")})
 	# See build_event's comment for `i18n`. The shop's slots come from different
 	# fields again — its heading is the data's `line` — so the map has to be
 	# written down rather than assumed.
@@ -1060,6 +1099,7 @@ func take_pick(i: int) -> void:
 		if coin < cost:
 			return
 		coin -= cost
+		state["bought"] = int(state.get("bought", 0)) + 1
 	if o.has("card"):
 		var c: Dictionary = o["card"].duplicate(true)
 		c["uid"] = uid()

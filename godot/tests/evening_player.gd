@@ -128,6 +128,8 @@ func _choose() -> void:
 		if a < least:
 			least = a
 			best = i
+	if policy == "shut" and rest >= 0:
+		best = rest
 	if policy == "wise" and rest >= 0 and least > 5.0 + 0.35 * (run.state["deck"].size() - 10) + 0.9 * run.state["marks"].size():
 		best = rest
 	run.choose(best)
