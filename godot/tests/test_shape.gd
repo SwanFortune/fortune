@@ -276,6 +276,9 @@ func _test_whoever_knocks_fits() -> void:
 			run.state["options"] = all.slice(k, k + 4)
 			var map: Control = load("res://scenes/Map.tscn").instantiate()
 			root.add_child(map)
+			await process_frame
+			for who: Label in map.find_children("Who", "Label", true, false):
+				check(map._longest_word(who) <= who.size.x + 0.5, "%s: a word of \"%s\" is cut, %d in %d" % [px, who.text, map._longest_word(who), who.size.x])
 			for i in run.state["options"].size():
 				map._look_at(i)
 				for f in 3:
@@ -322,13 +325,13 @@ func _test_a_finger_looks_before_it_buys() -> void:
 		await process_frame
 	shape.by_touch = true
 	var go: Button = screen.find_child("Go", true, false)
-	check(go != null and go.disabled, "a phone should have a button that takes, with nothing chosen yet")
+	check(go != null and not go.disabled and screen._on == 0, "a phone should have a button that takes what is outlined, the first one")
 	var offers: Array = screen.find_children("*", "PanelContainer", true, false).filter(func(c): return c.focus_mode == Control.FOCUS_ALL and c.has_node("Lines"))
 	check(offers.size() == run.state["pick"]["opts"].size(), "should find the offers, found %d" % offers.size())
-	_touch(offers[0])
-	_touch(offers[0])
+	_touch(offers[1])
+	_touch(offers[1])
 	check(run.state["coin"] == 60, "a finger's press bought it")
-	check(go != null and not go.disabled, "and then the button should be there to buy it")
+	check(screen._on == 1, "and the button should be on the second now, is on %d" % screen._on)
 	shape.by_touch = false
 	screen.queue_free()
 	await process_frame

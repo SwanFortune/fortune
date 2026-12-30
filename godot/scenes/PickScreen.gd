@@ -71,7 +71,9 @@ func _ready() -> void:
 		# reading what a thing does bought it.
 		_go = UIKit.button(I18n.t("CHOOSE"), func(): _take(_on))
 		_go.name = "Go"
-		_go.disabled = true
+		# What is outlined is what it takes: the first one that can be, to begin with.
+		_on = opts.find_custom(func(o): return int(o.get("cost", 0)) <= int(Run.state["coin"]))
+		_go.disabled = _on < 0
 		_go.custom_minimum_size.x = 200 * UIKit.text_scale
 		UIKit.style_primary(_go)
 		foot.add_child(_go)
@@ -106,7 +108,6 @@ func _press(i: int) -> void:
 		_take(i)
 		return
 	_on = i
-	_go.disabled = false
 
 
 ## One of the pick's three lines, in the player's language.
@@ -210,7 +211,9 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	for k in sums.size():
 		lines.insert((1 if o.has("card") else 2) + k, sums[k])
 
-	return UIKit.offer(lines, _press.bind(i), afford, tooltip, top)
+	var made := UIKit.offer(lines, _press.bind(i), afford, tooltip, top)
+	made.focus_entered.connect(func(): _on = i)
+	return made
 
 
 func _take(i: int) -> void:

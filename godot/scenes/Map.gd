@@ -322,8 +322,13 @@ func _at_the_door(o: Dictionary, i: int) -> Control:
 		col.add_child(face)
 		title = I18n.sitter_field(s, "name")
 		under = I18n.t("composure %s") % s["max"]
+	var wide := maxf(size.x + 24.0, 124.0)
 	var name_ := UIKit.block(title, 13 if low else 16, UIKit.RED.lightened(0.2) if o["kind"] in ["elite", "boss"] else UIKit.INK)
+	name_.name = "Who"
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# No word cut in two: L'ARRIÈRE-SALLE is wider than a phone's tile.
+	while _longest_word(name_) > wide - 26.0 and name_.get_theme_font_size("font_size") > 8:
+		name_.add_theme_font_size_override("font_size", name_.get_theme_font_size("font_size") - 1)
 	col.add_child(name_)
 	# On a phone it is said once, below.
 	if under != "" and not low:
@@ -336,10 +341,17 @@ func _at_the_door(o: Dictionary, i: int) -> Control:
 		else:
 			_choose(i))
 	tile.size_flags_horizontal = Control.SIZE_FILL
-	tile.custom_minimum_size.x = maxf(size.x + 24.0, 124.0)
+	tile.custom_minimum_size.x = wide
 	tile.focus_entered.connect(_look_at.bind(i))
 	tile.mouse_entered.connect(_look_at.bind(i))
 	return tile
+
+
+static func _longest_word(l: Label) -> float:
+	var longest := 0.0
+	for word in l.text.split(" "):
+		longest = maxf(longest, l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x)
+	return longest
 
 
 func _look_at(i: int) -> void:
