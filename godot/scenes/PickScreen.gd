@@ -36,11 +36,19 @@ func _ready() -> void:
 	if pick.get("head", "") != "" and not low:
 		said.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
 	said.add_child(UIKit.block(_said(pick, "title"), 18 if low else 26, UIKit.INK))
-	if not low or str(pick.get("id", "")).begins_with("event/"):
+	if str(pick.get("body", "")) != "" and pick.get("kind", "") != "after" and (not low or str(pick.get("id", "")).begins_with("event/")):
 		said.add_child(UIKit.block(_said(pick, "body"), 12 if low else 14, UIKit.INK))
 	var plate := UIKit.on_plate(said, 8 if low else 14, 0.74)
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(plate)
+
+	match str(pick.get("kind", "")):
+		"burn":
+			_which_burns(pick, v)
+			return
+		"after":
+			_what_came_of_it(pick, v)
+			return
 
 	# SIDE BY SIDE, each standing under its own picture: a choice is a
 	# comparison, and three rows down the page made the eye do it from memory.
@@ -87,6 +95,127 @@ func _ready() -> void:
 	UIKit.focus_first(list)
 
 
+## THE WHOLE DECK ON THE TABLE, to choose what goes in the fire. Being on a card says what
+## it does; pressing it holds it out, and the button burns it: there is no taking it back.
+func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
+	var opts: Array = pick["opts"]
+	var rule := UIKit.block("", 15, UIKit.INK)
+	rule.name = "Rule"
+	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rule.custom_minimum_size.y = 24 * UIKit.text_scale
+	rule.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.9))
+	rule.add_theme_constant_override("outline_size", 6)
+	if pick.has("what"):
+		var plate: Control = v.get_child(1).get_child(0)
+		for said in [["name", UIKit.GOLD], ["text", UIKit.INK]]:
+			plate.add_child(UIKit.block(I18n.content("%s/opt%d" % [pick["of"], int(pick["took"])], said[0], str(pick["what"].get(said[0], ""))), 14, said[1]))
+	var scroll := UIKit.scroll()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(scroll)
+	var fan := HFlowContainer.new()
+	fan.name = "Deck"
+	fan.alignment = FlowContainer.ALIGNMENT_CENTER
+	fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fan.add_theme_constant_override("h_separation", 10)
+	fan.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(fan)
+	v.add_child(rule)
+	_go = UIKit.button(I18n.t("BURN IT"), func(): _burn(fan))
+	_go.name = "Go"
+	_go.disabled = true
+	_go.custom_minimum_size.x = 220 * UIKit.text_scale
+	UIKit.style_primary(_go)
+	for i in opts.size():
+		var face := UIKit.card_face(opts[i]["card"], _hold_out.bind(i, fan))
+		face.set_meta("tip_off", true)
+		var says := str(face.get_meta("line", "")).replace("\n", " ")
+		for on: String in ["mouse_entered", "focus_entered"]:
+			face.connect(on, func(): rule.text = says)
+		fan.add_child(face)
+	var foot := UIKit.hbox(14)
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(foot)
+	foot.add_child(_go)
+	foot.add_child(UIKit.button(UIKit.tr_line(pick["skipLabel"]), _skip))
+	UIKit.focus_first(fan)
+
+
+func _hold_out(i: int, fan: Control) -> void:
+	if _burning:
+		return
+	_on = i
+	_go.disabled = false
+	for k in fan.get_child_count():
+		(fan.get_child(k) as Control).modulate = Color.WHITE if k == i else Color(0.5, 0.47, 0.45)
+	_go.grab_focus()
+
+
+func _burn(fan: Control) -> void:
+	if _on < 0 or _burning:
+		return
+	_burning = true
+	_go.disabled = true
+	var face: Control = fan.get_child(_on)
+	var fire := {"how": "burn", "becomes": "ash", "haptic": "thud"}
+	Audio.play("card_discard")
+	Feel.become(face, fire, face.get_global_rect().get_center() - Vector2(0, 60))
+	face.modulate.a = 0.0
+	# On a clock of this screen's own, which dies with it.
+	var t := create_tween()
+	t.tween_interval(Feel.arrival_of(fire) + 0.01)
+	t.tween_callback(_take.bind(_on))
+
+
+## THE ANSWER HAS BEEN GIVEN, and this is what came of it.
+func _what_came_of_it(pick: Dictionary, v: VBoxContainer) -> void:
+	var o: Dictionary = Run.resolve_named(pick["what"])
+	var i := int(pick["took"])
+	var low := Shape.low()
+	var middle := CenterContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(middle)
+	var page := UIKit.vbox(8 if low else 12)
+	page.name = "After"
+	page.custom_minimum_size.x = UIKit.fit(560.0 * UIKit.text_scale, 58)
+	if o.has("card"):
+		page.add_child(UIKit.big_card(o["card"], 0.8 if low else CARD_ZOOM))
+	elif o.has("mark"):
+		var worn := _picture(Art.mark_texture(str(o["mark"].get("n", ""))))
+		page.add_child(worn if worn != null else _on_a_hand(o["mark"]))
+	page.add_child(UIKit.block(_opt_said(o, i, "name"), 20 if low else 24, UIKit.GOLD))
+	page.add_child(UIKit.block(_opt_said(o, i, "text"), 15 if low else 17, UIKit.INK))
+	if o.has("mark"):
+		var id := "mark/" + Art.slug(str(o["mark"].get("n", "")))
+		page.add_child(UIKit.block("%s — %s" % [I18n.content(id, "n", str(o["mark"]["n"])), I18n.content(id, "text", str(o["mark"].get("text", "")))], 15, UIKit.INK))
+	for sum in _sums(o):
+		page.add_child(UIKit.block(sum[0], 20, sum[2]))
+	for l in page.get_children():
+		if l is Label:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(UIKit.on_plate(page, 14 if low else 22, 0.8))
+	UIKit.animate_in(page, 0.0)
+	var foot := UIKit.hbox(14)
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(foot)
+	var on := UIKit.button(UIKit.tr_line(pick["skipLabel"]), _skip)
+	on.custom_minimum_size.x = 260 * UIKit.text_scale
+	UIKit.style_primary(on)
+	foot.add_child(on)
+	UIKit.focus_first(foot)
+
+
+## What an option gives, as lines.
+func _sums(o: Dictionary) -> Array:
+	var out: Array = []
+	var reward: Dictionary = o.get("reward", {})
+	if reward.has("faith"):
+		out.append([I18n.t("+%s faith") % reward["faith"], 16, UIKit.GREEN.lightened(0.2)])
+	if reward.has("coin"):
+		out.append([I18n.t("+%s centimes") % reward["coin"], 16, UIKit.GREEN.lightened(0.2)])
+	return out
+
+
+var _burning := false
 var _go: Button = null
 var _on := -1
 
@@ -188,21 +317,36 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	# for the rest of the run.
 	var top: Control = null
 
-	if o.has("card"):
+	# IN THE BACK ROOM YOU ANSWER FIRST. What an answer leads to is not written on it; one
+	# you have given before, in any run, says what it gave you.
+	var pick: Dictionary = Run.state["pick"]
+	var asked: bool = pick.get("kind", "") == "rest"
+	if asked:
+		var before := Profile.knows(Run.answer_id(pick, i))
+		lines.append([_opt_said(o, i, "kind"), 20, UIKit.INK])
+		if before and o.has("card"):
+			lines.append([I18n.card_name(o["card"]), 14, UIKit.GOLD])
+		elif before and o.has("mark"):
+			lines.append([I18n.content("mark/" + Art.slug(str(o["mark"]["n"])), "n", str(o["mark"]["n"])), 14, UIKit.GOLD])
+	elif o.has("card"):
 		var c: Dictionary = o["card"]
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		# Not its price: that is on the corners of the face standing above, at
 		# half again the size it has in the hand.
-		lines.append([UIKit.card_text(c), 14, UIKit.INK])
+		# One nobody has said has a "?" on its corner, and its own line to go by.
+		var known := Profile.knows_card(c)
+		if known:
+			lines.append([UIKit.card_text(c), 14, UIKit.INK])
 		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 0.8, afford)
-		if c.get("fl", "") != "" and not Shape.low():
-			lines.append([I18n.card_flavor(c), 11, UIKit.DIM])
+		if c.get("fl", "") != "" and (not known or not Shape.low()):
+			lines.append([I18n.card_flavor(c), 11 if known else 14, UIKit.DIM if known else UIKit.INK])
 		tooltip = UIKit.card_keyword_tooltip(c)
 	elif o.has("mark"):
 		var mk: Dictionary = o["mark"]
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "n", str(mk.get("n",""))), 16, UIKit.INK])
-		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))), 14, UIKit.INK])
+		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))) if Profile.knows(Run.mark_id(mk))
+			else I18n.t("You have never worn it."), 14, UIKit.INK])
 		top = _picture(Art.mark_texture(str(mk.get("n", ""))))
 		if top == null:
 			top = _on_a_hand(mk)
@@ -216,7 +360,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	# An option handing over a card or a mark may still have SOMETHING TO SAY
 	# about it, and the events lean on that line. The branches above print the
 	# card or the mark, not the option, so without this those words are lost.
-	if (o.has("card") or o.has("mark")) and str(o.get("text", "")) != "":
+	if not asked and (o.has("card") or o.has("mark")) and str(o.get("text", "")) != "":
 		lines.append([_opt_said(o, i, "text"), 11, UIKit.DIM])
 
 	# WHAT IT COSTS AND WHAT IT GIVES, right under what it is: it was the last line, in
@@ -224,13 +368,10 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	var sums: Array = []
 	if cost > 0:
 		sums.append([I18n.t("%s centimes") % cost, 16, UIKit.GOLD if afford else UIKit.RED.lightened(0.15)])
-	var reward: Dictionary = o.get("reward", {})
-	if reward.has("faith"):
-		sums.append([I18n.t("+%s faith") % reward["faith"], 16, UIKit.GREEN.lightened(0.2)])
-	if reward.has("coin"):
-		sums.append([I18n.t("+%s centimes") % reward["coin"], 16, UIKit.GREEN.lightened(0.2)])
+	if not asked or Profile.knows(Run.answer_id(pick, i)):
+		sums.append_array(_sums(o))
 	for k in sums.size():
-		lines.insert((1 if o.has("card") else 2) + k, sums[k])
+		lines.insert(mini(lines.size(), (1 if o.has("card") else 2) + k), sums[k])
 
 	var made := UIKit.offer(lines, _press.bind(i), afford, tooltip, top)
 	made.focus_entered.connect(func(): _on = i)

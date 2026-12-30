@@ -206,7 +206,11 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 	# eats first. The source's three-segment bar (v23 ~726); see UIKit.bar().
 	var room := maxf(0.0, float(f["max"]) - maxf(0.0, float(f["hp"])))
 	var will_land: float = minf(float(sim.get("applied", 0)), room)
-	var will_stop: float = minf(float(sim.get("absorbed", 0)), maxf(0.0, room - will_land))
+	# A card nobody has said yet keeps the sum to itself.
+	var sure: bool = f["cross"].all(func(c): return Profile.knows_card(c))
+	if not sure:
+		will_land = 0.0
+	var will_stop: float = minf(float(sim.get("absorbed", 0)), maxf(0.0, room - will_land)) if sure else 0.0
 	_gauge = UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.GREEN, PLATE_WIDTH * UIKit.text_scale - 26.0, 10, 0.5,
 		will_land / whole, will_stop / whole)
 	v.add_child(_gauge)
@@ -224,6 +228,8 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 	# worth the energy wants the figure.
 	if will_land >= 1.0:
 		line.add_child(UIKit.label("+%d" % int(will_land), 14, UIKit.GOLD))
+	elif not sure:
+		line.add_child(UIKit.label("+?", 14, UIKit.GOLD))
 	# A wall of nothing is not worth a place on the line.
 	if int(f["denial"]) > 0:
 		var wall := UIKit.label("%s %s" % [I18n.t("Denial wall"), f["denial"]], 13, UIKit.VIOLET.lightened(0.35))
@@ -357,9 +363,10 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 			words.add_child(icon)
 		if not low:
 			words.add_child(UIKit.label(I18n.card_name(c), 12, UIKit.INK))
-		var worth := UIKit.label("+%s" % row.get("total", "?"), 13, UIKit.GREEN.lightened(0.25))
+		var worth := UIKit.label("+%s" % (row.get("total", "?") if Profile.knows_card(c) else "?"), 13, UIKit.GREEN.lightened(0.25))
 		worth.add_theme_font_override("font", UIKit.font("bold"))
 		words.add_child(worth)
+		chip.set_meta("worth", worth)
 		cross_box.add_child(chip)
 		_chips.append(chip)
 		if i == f["cross"].size() - 1:
@@ -1193,6 +1200,7 @@ func _lay(card_uid: String) -> void:
 ## It is read out now, in the order the rule works: card by card with each link
 ## named, then the wall taking its share, then what actually reaches them.
 const REVEAL_LINE := 0.30        ## per card
+const REVEAL_FOUND := 1.3        ## more, for a card said for the first time
 const REVEAL_WALL := 0.38        ## the wall taking its share
 const REVEAL_LAND := 0.55        ## what reaches them
 const REVEAL_HOLD := 0.45        ## before the screen changes
@@ -1322,10 +1330,17 @@ func _reveal() -> void:
 		var row: Dictionary = rows[k]
 		so_far += int(row.get("total", 0))
 		var chip: Control = _chips[k] if k < _chips.size() else null
-		_strike(at, sum, "+%d" % so_far, why, _why_of(row), UIKit.el_color(str(row.get("el", ""))).lightened(0.2), chip)
+		# SAID FOR THE FIRST TIME, and so found out: its number, and the rule in full.
+		var card: Dictionary = f["cross"][k]
+		var found := not Profile.knows_card(card)
+		var rule := UIKit.card_rule(card) if found else ""
+		_strike(at, sum, "+%d" % so_far, why, rule if rule != "" else _why_of(row), UIKit.el_color(str(row.get("el", ""))).lightened(0.2), chip)
+		if found and chip != null:
+			var worth: Label = chip.get_meta("worth")
+			_later(at, worth, func(): worth.text = "+%s" % row.get("total", 0))
 		_beat(at, "card_lay")
 		_feel_row(at, chip if chip != null else sum, row, f)
-		at += REVEAL_LINE
+		at += REVEAL_LINE + (REVEAL_FOUND if rule != "" else 0.0)
 
 	# The wall, which is the part players get wrong. It is only shown when it
 	# actually took something — a line saying "the wall held off 0" teaches the

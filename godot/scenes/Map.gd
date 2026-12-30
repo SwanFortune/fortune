@@ -206,7 +206,7 @@ func _deck_against(q: Dictionary) -> String:
 		line += I18n.t(" (+%d that shift)") % shifting
 	# The signs that turn their own element against you. Worth saying here,
 	# because it inverts the number immediately to its left.
-	match str(q.get("fx", "")):
+	match str(q.get("fx", "")) if Profile.knows(Run.sign_id(q)) else "":
 		"halfown":
 			line += I18n.t(" — and this sign halves them")
 		"deadel":
@@ -406,11 +406,12 @@ func _about(o: Dictionary) -> VBoxContainer:
 	# whose every other word was French.
 	var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
 	head.add_child(UIKit.label("%s%s" % [tag, I18n.sitter_field(s, "name")], 17 if low else 20, UIKit.RED.lightened(0.2) if hard else UIKit.INK))
+	var met := Profile.knows(Run.sign_id(q))
 	var job := UIKit.job_note(s, true)
 	var facts := I18n.t("composure %s · %s readings") % [s["max"], Run.readings_for(s)]
 	# Two signs in twelve put up a wall. "Denial 5" beside the other ten was a
 	# number that did nothing. One is up from the start, the other comes in.
-	match str(q.get("fx", "")):
+	match str(q.get("fx", "")) if met else "":
 		"shield": facts += " " + I18n.t("· wall %s") % s["denial"]
 		"tide": facts += " · " + I18n.t("wall up to %s") % s["denial"]
 	var facts_l := UIKit.label(facts if job != null else "%s · %s" % [I18n.sitter_field(s, "role"), facts], 12, UIKit.DIM)
@@ -422,7 +423,10 @@ func _about(o: Dictionary) -> VBoxContainer:
 	# An elite's twist changes composure, denial, readings or hand size,
 	# and was once applied with nothing said.
 	var notes := UIKit.hbox(18)
-	notes.add_child(UIKit.sign_note(q, s, true))
+	# A sign nobody has sat down with is only its name: what it does is found out at the
+	# table, where it is written in full.
+	notes.add_child(UIKit.sign_note(q, s, true) if met else UIKit.rule_note(I18n.sign_field(q, "n"),
+		I18n.t("%s. You have never read for one.") % I18n.sign_field(q, "n"), "", UIKit.el_color(str(q.get("el", ""))), str(q.get("el", "")), true))
 	(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4
 	if job != null:
 		notes.add_child(job)

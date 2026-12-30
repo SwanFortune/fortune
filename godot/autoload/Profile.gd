@@ -36,6 +36,9 @@ const STATS := {
 	# And the ones found on the way, dialled or not: what the directory lists.
 	"codes_heard": [],
 
+	# WHAT HAS BEEN DONE AT LEAST ONCE, in any run: ids from Run.met. See knows().
+	"known": [],
+
 	# ── the tallies the records screen reads ─────────────────────────────
 	# runs_finished above counts every run that ended; this counts the ones
 	# that ended by reaching the end of the third night rather than by somebody
@@ -91,6 +94,7 @@ func _ready() -> void:
 	var run := get_node_or_null("/root/Run")
 	if run != null:
 		run.state_changed.connect(_on_state_changed)
+		run.met.connect(learn)
 
 
 func get_stat(key: String):
@@ -135,6 +139,31 @@ func _streak(name: String, on: bool, after_break: int = 0) -> void:
 func reset() -> void:
 	_values.clear()
 	save_to_disk()
+
+
+# ── what is known ───────────────────────────────────────────────────────
+
+## YOU FIND OUT WHAT A THING DOES BY DOING IT, and then you know it in every run after.
+## A card nobody has said shows its picture, its name, its element and its price; a mark, a
+## sign at the door and an answer in the back room keep theirs the same way. The work view
+## knows everything, and so does anybody who asks for it in the settings.
+func knows(id: String) -> bool:
+	return Mode.is_work() or bool(Settings.get_value("tell_everything")) or (_values.get("known", []) as Array).has(id)
+
+
+## The seven everybody starts with are known: a first reading needs something to stand on.
+func knows_card(c: Dictionary) -> bool:
+	return str(c.get("r", "")) == "basic" or knows(Art.card_id(c))
+
+
+func learn(ids: Array) -> void:
+	var known: Array = get_stat("known")
+	var had := known.size()
+	for id in ids:
+		if not known.has(id):
+			known.append(id)
+	if known.size() > had:
+		set_stat("known", known)
 
 
 # ── recording ───────────────────────────────────────────────────────────

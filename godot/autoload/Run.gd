@@ -22,6 +22,9 @@
 extends Node
 
 signal state_changed
+## Something has been DONE for the first time or the hundredth: a card read out, a mark put
+## on, a sign sat down with, an answer given. Ids; Profile.gd keeps them.
+signal met(ids: Array)
 
 ## Baseline energy per reading and cards dealt per hand, before any
 ## reader/relic/job/sign modifier. These mirror the prototype's own cfg()
@@ -565,6 +568,7 @@ func start_fight(o: Dictionary) -> void:
 		"cross": [], "gone": [], "faith": 0, "coin": 0, "energy": 0, "swept": 0, "taken": null,
 	}
 	begin_turn(f)
+	met.emit([sign_id(q)])
 	state["screen"] = "read"
 	state["f"] = f
 	state["sel"] = ""
@@ -755,6 +759,7 @@ func read_it() -> void:
 
 func resolve_read(sim: Dictionary) -> void:
 	var f: Dictionary = state["f"]
+	met.emit(f["cross"].map(func(c): return Art.card_id(c)))
 	f["_prevHp"] = f["hp"]
 	f["hp"] = sim["hpAfter"]
 	f["faith"] = int(f["faith"]) + int(sim["over"]) + int(sim["bank"])
@@ -1090,54 +1095,85 @@ func take_pick(i: int) -> void:
 		state_changed.emit()
 		return
 
-	var deck: Array = state["deck"].duplicate(true)
-	var marks: Array = state["marks"].duplicate(true)
-	var coin: int = state["coin"]
 	var cost := int(o.get("cost", 0))
-	if cost > 0:
-		if coin < cost:
-			return
-		coin -= cost
-		state["bought"] = int(state.get("bought", 0)) + 1
-	if o.has("card"):
-		var c: Dictionary = o["card"].duplicate(true)
-		c["uid"] = uid()
-		deck.append(c)
-	if o.has("mark"):
-		marks.append(o["mark"])
-	if o.get("burn", false):
-		var worst_idx := -1
-		var worst_score := INF
-		for idx in deck.size():
-			var d: Dictionary = deck[idx]
-			var score: float = float(d.get("f", 0)) + float(d.get("cost", 0)) * 2.0
-			if score < worst_score:
-				worst_score = score
-				worst_idx = idx
-		if worst_idx >= 0:
-			deck.remove_at(worst_idx)
+	if cost > int(state["coin"]):
+		return
 	var reward: Dictionary = o.get("reward", {})
-	if reward.has("coin"):
-		coin += int(reward["coin"])
-	if reward.has("faith"):
-		state["faith"] = int(state["faith"]) + int(reward["faith"])
-	if reward.get("burn", false) and not deck.is_empty():
-		var worst_idx2 := -1
-		var worst_score2 := INF
-		for idx in deck.size():
-			var d: Dictionary = deck[idx]
-			var score: float = float(d.get("f", 0)) + float(d.get("cost", 0)) * 2.0
-			if score < worst_score2:
-				worst_score2 = score
-				worst_idx2 = idx
-		if worst_idx2 >= 0:
-			deck.remove_at(worst_idx2)
-
-	state["deck"] = deck
-	state["marks"] = marks
-	state["coin"] = coin
+	# WHICH ONE GOES IN THE FIRE is the player's to say, and nothing is paid until it has
+	# gone. It used to take the cheapest card with the smallest number, which was very often
+	# one of the best in the deck.
+	if pick.get("kind", "") == "rest":
+		met.emit([answer_id(pick, i)])
+	if o.get("burn", false) or reward.get("burn", false):
+		_reward(reward)
+		state["pick"] = build_burn(pick, i, cost)
+		state_changed.emit()
+		return
+	if cost > 0:
+		state["coin"] = int(state["coin"]) - cost
+		state["bought"] = int(state.get("bought", 0)) + 1
+	if pick.get("kind", "") == "burn":
+		state["deck"] = state["deck"].filter(func(c): return c["uid"] != o["card"]["uid"])
+	else:
+		if o.has("card"):
+			var c: Dictionary = o["card"].duplicate(true)
+			c["uid"] = uid()
+			state["deck"] = state["deck"] + [c]
+		if o.has("mark"):
+			state["marks"] = state["marks"] + [o["mark"]]
+			met.emit([mark_id(o["mark"])])
+		_reward(reward)
+	# AN EVENT IS CHOSEN FIRST AND TOLD AFTERWARDS: what came of it is a page of its own.
+	if pick.get("kind", "") == "rest" and str(pick.get("id", "")) != "":
+		state["pick"] = build_after(pick, i)
+		state_changed.emit()
+		return
 	state["pick"] = {}
 	advance()
+
+
+static func mark_id(m: Dictionary) -> String:
+	return "mark/" + Art.slug(str(m.get("n", "")))
+
+
+static func sign_id(q: Dictionary) -> String:
+	return "sign/" + str(q.get("k", ""))
+
+
+static func answer_id(pick: Dictionary, i: int) -> String:
+	return "%s/%d" % [pick.get("id", ""), i]
+
+
+func _reward(reward: Dictionary) -> void:
+	state["coin"] = int(state["coin"]) + int(reward.get("coin", 0))
+	state["faith"] = int(state["faith"]) + int(reward.get("faith", 0))
+
+
+## The deck, one of each, to choose what burns. `from` is where to go back to if it was
+## going to be paid for and has not been; an event has nothing to go back to.
+func build_burn(from: Dictionary, i: int, cost: int) -> Dictionary:
+	var opts: Array = []
+	var seen := {}
+	for c in state["deck"]:
+		if not seen.has(c["n"]):
+			seen[c["n"]] = true
+			opts.append({"card": c, "kind": "", "cost": cost})
+	var out := {
+		"head": "THE REMOVAL OF THINGS", "title": "Which one goes in the fire?", "kind": "burn", "opts": opts,
+		"body": "", "skippable": true, "skipLabel": "KEEP THEM ALL",
+	}
+	if from.get("kind", "") == "shop":
+		out["back"] = from
+	else:
+		out.merge({"of": from.get("id", ""), "took": i, "what": from["opts"][i]})
+	return out
+
+
+## What came of option `i` of an event: its words, and what it gave.
+func build_after(pick: Dictionary, i: int) -> Dictionary:
+	var out := pick.duplicate()
+	out.merge({"kind": "after", "took": i, "what": pick["opts"][i], "opts": [], "skippable": true, "skipLabel": "GO ON"}, true)
+	return out
 
 
 ## An option may NAME the card or mark it gives instead of carrying a whole copy
@@ -1180,6 +1216,10 @@ func resolve_named(o: Dictionary) -> Dictionary:
 
 func skip_pick() -> void:
 	var pick: Dictionary = state["pick"]
+	if pick.has("back"):
+		state["pick"] = pick["back"]
+		state_changed.emit()
+		return
 	if pick.get("kind", "") == "reward":
 		state["faith"] = int(state["faith"]) + 8
 	state["pick"] = {}

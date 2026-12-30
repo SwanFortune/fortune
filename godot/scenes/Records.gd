@@ -149,6 +149,7 @@ func _tallies() -> Control:
 		# one cleared belongs, and it reads as a result rather than as a blank.
 		[I18n.t("Hardest week finished"),
 			"%d · %s" % [level, I18n.t(level_name)] if finished > 0 else "—"],
+		[I18n.t("Cards you know"), str(Content.all_cards().filter(func(c): return Profile.knows_card(c)).size())],
 		[I18n.t("Minitel codes dialled"), str((Profile.get_stat("codes_entered") as Array).size())],
 	]:
 		grid.add_child(_tally(str(line[0]), str(line[1])))

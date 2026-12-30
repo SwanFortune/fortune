@@ -37,8 +37,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       cinq phrases, le reste replié ; RECOMMENCER reste à l'écran sur téléphone.
 - [x] La bougie de la table est allumée (dessinée, elle bouge ; immobile sans animations).
 - [x] L'en-tête : JEU, MARQUES et MENU ; règles, paramètres et sortie sont derrière MENU.
-- [ ] Les événements qui racontent la suite avant le choix
-      (décision d'auteur).
+- [x] On choisit d'abord, on découvre après : les événements se racontent une fois la
+      réponse donnée ; une carte, une marque ou un signe dit son effet quand on l'a déjà
+      vécu une fois, et le savoir reste d'une partie à l'autre (`Profile.knows()`). Les
+      sept cartes de base sont connues. « Tout me dire » dans les paramètres.
+- [x] On choisit la carte à brûler, et on ne paie que si elle brûle.
 
 ### 1. Erreurs nettes (UX, texte)
 
@@ -108,8 +111,6 @@ débutant 46 %.
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 
-- « Brûler une carte » choisit seul, et détruit presque toujours une des meilleures.
-  Conseil : laisser choisir la carte.
 - Huit voyantes ont un bonus fixe qu'aucun paquet ne fait grandir (toutes sauf Verseau,
   Poissons, Taureau, Gémeaux, Lion). Leur en donner un qui grandit ?
 - PERCE n'est pas un build : l'assumer comme outil contre les murs ?

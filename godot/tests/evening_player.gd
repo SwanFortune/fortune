@@ -26,6 +26,7 @@ func _init(root: Node) -> void:
 	var profile := root.get_node("Profile")
 	if run.state_changed.is_connected(profile._on_state_changed):
 		run.state_changed.disconnect(profile._on_state_changed)
+		run.met.disconnect(profile.learn)
 
 
 func play(seed_text: String, level: int, reader: String, i: int) -> Dictionary:
@@ -86,6 +87,9 @@ func _worth(c: Dictionary) -> float:
 
 func _pick() -> void:
 	var p: Dictionary = run.state["pick"]
+	if p.get("kind", "") == "burn":
+		run.take_pick(_least(p["opts"]))
+		return
 	var best := -1
 	var top := -INF
 	for i in p["opts"].size():
@@ -103,6 +107,14 @@ func _pick() -> void:
 		run.skip_pick()
 	else:
 		run.take_pick(best)
+
+
+## What to burn: what this deck would miss least.
+func _least(opts: Array) -> int:
+	var at := 0
+	for i in opts.size():
+		if _worth(opts[i]["card"]) < _worth(opts[at]["card"]): at = i
+	return at
 
 
 ## How hard a caller looks from the door: what each reading has to restore.

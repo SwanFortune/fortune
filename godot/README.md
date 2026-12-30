@@ -77,6 +77,7 @@ godot --headless --path godot -s tests/test_profile.gd         # cross-run stats
 godot --headless --path godot -s tests/test_dead_content.gd    # content fields nothing reads
 godot --headless --path godot -s tests/test_tips.gd            # every tooltip is inside the window, wrapped, and off its card
 godot --headless --path godot -s tests/test_sitter.gd          # the person in front of you: in the room, breathing, turning, mended
+godot --headless --path godot -s tests/test_knowing.gd         # a thing says what it does once it has been done; an event, after the answer
 godot --headless --path godot -s tests/test_shape.gd           # a phone on its side: everything fits, a finger reads then plays
 godot --headless --path godot -s tests/test_leaks.gd           # no English on a French screen: 471 of them, read
 godot --headless --path godot -s tests/test_evenings.gd        # whole evenings: a good player can lose, a beginner can win
@@ -88,7 +89,7 @@ godot --headless --path godot -s tests/test_the_suite.gd       # every test meth
 godot --headless --path godot -s tests/test_against_the_prototype.gd  # the engine against the prototype's own simulate()
 ```
 
-All thirty-two should print `ALL PASS`. Several of them
+All thirty-three should print `ALL PASS`. Several of them
 also print `ERROR` lines on purpose — they feed `get_var()` a corrupt save, make
 `user://` unwritable, hand the mod loader broken JSON, and name content nothing
 answers to, all to check those paths are refused rather than half-honoured. The

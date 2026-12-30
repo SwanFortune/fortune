@@ -104,6 +104,8 @@ const KEYS := {
 ## card's mechanical fields — e.g. a card with draw:2 and exhaust:true gets
 ## the DRAW and ONCE definitions, nothing else. Empty string if none apply.
 static func card_keyword_tooltip(c: Dictionary) -> String:
+	if not Profile.knows_card(c):
+		return ""
 	var lines: Array = []
 	if c.has("draw"):
 		lines.append(I18n.t(KEYS["draw"]))
@@ -1953,10 +1955,19 @@ static func tr_line(value) -> String:
 ## card's tooltip and the reward row. It also guarantees a card ALWAYS has
 ## something to say, which card_face() relies on — see its tooltip.
 static func card_price(c: Dictionary) -> String:
+	if not Profile.knows_card(c):
+		return I18n.t("%s energy") % c.get("cost", 0)
 	return I18n.t("%s energy · restores %s") % [c.get("cost", 0), c.get("f", 0)]
 
 
 static func card_text(c: Dictionary) -> String:
+	if not Profile.knows_card(c):
+		return I18n.t("You have never said this one.")
+	return card_rule(c)
+
+
+## What a card does, whether or not anybody here has found out.
+static func card_rule(c: Dictionary) -> String:
 	if c.get("custom", false):
 		return in_words(str(c.get("text", "")))
 	return in_words(Rules.auto_text(c))
@@ -2069,7 +2080,8 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	var tip_lines: Array = [card_price(c)]
 	if card_text(c) != "":
 		tip_lines.append(card_text(c))
-	var arch_tip := archetype_text(str(c.get("a", "")))
+	var known := Profile.knows_card(c)
+	var arch_tip := archetype_text(str(c.get("a", ""))) if known else ""
 	if arch_tip != "":
 		tip_lines.append(arch_tip)
 	if I18n.card_flavor(c) != "":
@@ -2092,6 +2104,8 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# only the rule. The terms are in the tip. A card with no rule says its line: the
 	# price is on its corners, and was printed again over it.
 	var says := card_text(c) if card_text(c) != "" else I18n.card_flavor(c)
+	if not known:
+		says = "%s %s" % [says, I18n.card_flavor(c)]
 	wrap.set_meta("line", says if says != "" else card_price(c))
 
 	# A CARD IS PAPER, DYED THE COLOUR OF ITS KIND. The panel is only what shows
@@ -2118,7 +2132,7 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	var top := hbox(0)
 	var ink := PAPER_INK if enabled else PAPER_DIM
 	var cost_l := _seal(str(c.get("cost", 0)), enabled)
-	var restore_l := on_paper(label("+%s" % c.get("f", 0), 17), ink)
+	var restore_l := on_paper(label("+%s" % c.get("f", 0) if known else "?", 17), ink)
 	restore_l.add_theme_font_override("font", font("bold"))
 	restore_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL

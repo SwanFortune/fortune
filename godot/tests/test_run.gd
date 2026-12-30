@@ -446,6 +446,7 @@ func _test_the_apothecary_notices() -> void:
 	var first: int = burn.call()
 	the_run.state["pick"] = the_run.build_shop()
 	the_run.take_pick(the_run.state["pick"]["opts"].size() - 1)
+	the_run.take_pick(0)
 	check(int(the_run.state["coin"]) == 100 - first, "the first thing should cost what it says")
 	check(burn.call() > first, "and the next one more: %d then %d" % [first, burn.call()])
 	done()

@@ -7,6 +7,6 @@
     "arcanum_price": 14, "mark_price": 11,
     "price_step": 4,
     "burn_price": 8, "burn_name": "Burn A Card",
-    "burn_text": "Take the weakest thing in your deck out of it for good. He does it in the grate while you watch."
+    "burn_text": "Take one card out of your deck for good. He does it in the grate while you watch."
   }
 }

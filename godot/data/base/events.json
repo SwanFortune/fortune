@@ -58,7 +58,7 @@
         {
           "kind": "THE REMOVAL OF THINGS",
           "name": "Burn It",
-          "text": "Take the weakest thing in your deck out of it for good. You do it in the grate yourself.",
+          "text": "You choose one thing out of the deck, for good. You do it in the grate yourself.",
           "reward": {
             "burn": true
           }
@@ -139,7 +139,7 @@
         {
           "kind": "THE REMOVAL OF THINGS",
           "name": "Take Something Out Instead",
-          "text": "If the deck wants to be smaller, you can oblige it. The weakest thing in it goes in the grate.",
+          "text": "If the deck wants to be smaller, you can oblige it. One thing out of it goes in the grate.",
           "reward": {
             "burn": true
           }

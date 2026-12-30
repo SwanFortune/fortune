@@ -191,6 +191,13 @@ func _test_every_setting_moves_something() -> void:
 			content.reload(); return content.cards_minor.size()],
 		"keybinds": [{}, {"parlour_deck": KEY_F9}, func(): return _keys_of("parlour_deck")],
 		"particles": [false, true, func(): return feel.particles_on()],
+		"tell_everything": [false, true, func():
+			var mode: Node = root.get_node("Mode")
+			var was: bool = mode.work
+			mode.work = false
+			var told: bool = root.get_node("Profile").knows("card/nobody-has-this-one")
+			mode.work = was
+			return told],
 		"haptics": [false, true, func(): return feel.rumble("tick")],
 		"haptic_strength": [0.2, 1.0, func():
 			feel.rumble("thud")

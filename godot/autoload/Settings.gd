@@ -86,6 +86,9 @@ const DEFS := {
 	# game speed because some people want the motion and not the confetti; and
 	# INSTANT turns them off regardless, since particles are motion.
 	"particles": [true],
+	# Cards, marks and signs nobody has met keep what they do to themselves
+	# (Profile.knows()). Somebody who would rather read it first can.
+	"tell_everything": [false],
 	# ── haptics ──────────────────────────────────────────────────────────
 	# Gamepad rumble on the moments that matter (Feel.rumble). Its own switch,
 	# NOT tied to game speed: someone who cannot watch things move may very
@@ -133,7 +136,7 @@ const SECTIONS := [
 	{"id": "gameplay", "title": "GAMEPLAY", "keys": ["start_energy", "hand_size"], "work": true},
 	{"id": "video", "title": "VIDEO", "keys": ["window_mode", "resolution", "vsync", "max_fps", "ui_scale"]},
 	{"id": "audio", "title": "AUDIO", "keys": ["master_volume", "sfx_volume", "ui_volume", "music_volume", "ambience_volume", "muted"]},
-	{"id": "interface", "title": "INTERFACE", "keys": ["animation_scale", "text_scale", "high_contrast", "particles"]},
+	{"id": "interface", "title": "INTERFACE", "keys": ["animation_scale", "text_scale", "high_contrast", "particles", "tell_everything"]},
 	{"id": "controls", "title": "CONTROLS", "keys": ["keybinds", "haptics", "haptic_strength"]},
 	{"id": "language", "title": "LANGUAGE", "keys": ["locale"]},
 	{"id": "content", "title": "CONTENT", "keys": ["load_example_mods", "disabled_mods"], "work": true},

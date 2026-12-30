@@ -468,18 +468,23 @@ func _expect(missing: Array[String], english: Array[String], shown: String,
 
 
 func _pick_screen_text(e: Dictionary) -> String:
-	run.state = run.fresh("event-check")
-	run.pick_reader(0)
-	run.take_pick(0)
-	run.state["pick"] = run.build_event(e)
-	run.state["screen"] = "pick"
-	var instance: Node = load("res://scenes/PickScreen.tscn").instantiate()
-	root.add_child(instance)
-	for i in 3:
+	var text := ""
+	# The choice, and then what each answer led to.
+	for answer in range(-1, e["opts"].size()):
+		run.state = run.fresh("event-check")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["pick"] = run.build_event(e)
+		run.state["screen"] = "pick"
+		if answer >= 0:
+			run.take_pick(answer)
+		var instance: Node = load("res://scenes/PickScreen.tscn").instantiate()
+		root.add_child(instance)
+		for i in 3:
+			await process_frame
+		text += " " + _text_of(instance)
+		instance.queue_free()
 		await process_frame
-	var text := _text_of(instance)
-	instance.queue_free()
-	await process_frame
 	return text
 
 
@@ -1617,6 +1622,8 @@ func _test_an_events_own_words_are_shown() -> void:
 			run.take_pick(0)
 			run.state["pick"] = run.build_event(e)
 			run.state["screen"] = "pick"
+			# Said once it has been chosen (tests/test_knowing.gd).
+			run.take_pick(e["opts"].find_custom(func(o): return str(o.get("text", "")) == wanted[title]))
 			var instance: Node = load("res://scenes/PickScreen.tscn").instantiate()
 			root.add_child(instance)
 			await process_frame

@@ -309,6 +309,13 @@ func _setup(name: String) -> void:
 			_setup("map")
 			run.state["pick"] = run.build_shop()
 			run.state["screen"] = "pick"
+		"burn":
+			_setup("shop")
+			run.state["coin"] = 40
+			run.take_pick(run.state["pick"]["opts"].size() - 1)
+		"after", "after_card", "after_mark":
+			_setup({"after": "event1", "after_card": "event5", "after_mark": "event7"}[name])
+			run.take_pick(0)
 		"lose":
 			# A sitter who leaves as they came, which ends the run. The result
 			# screen has a losing face nobody had rendered.

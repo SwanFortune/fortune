@@ -2080,3 +2080,23 @@ their type, the type should be the same everywhere, the tooltips were ugly.
   under a real Xvfb + software-GL display and saves a PNG — how every UI
   layout claim in this file and in commit messages was actually verified,
   not guessed at; requires `xvfb-run`, not part of the pass/fail test suite).
+
+## You choose first and find out afterwards
+
+The author's rule, and the largest thing the port does that the prototype does not. The
+first choices are made without being told what they do; doing a thing once teaches it, and
+what is known stays known in every later run (`Profile.knows()`, fed by `Run.met`).
+
+- A CARD keeps its number and its rule until it has been READ OUT. Laying it is not
+  enough: a laid card can be taken back, and would have taught for nothing. The sum on the
+  bar says "+?" while such a card is in it. When it is read, its rule is written under its
+  number and held a little longer.
+- A MARK until it has been put on, A SIGN until somebody of it has sat down. At the table
+  the sign's rule is always written in full: it is the choice at the door that is blind.
+- AN EVENT shows its answers and nothing of what they give, then a page says what came of
+  it. An answer given before, in any run, has its gains written on it.
+- The seven basics are known from the start, so that a first reading has something to
+  stand on. The work view knows everything; "Tell me everything" in the settings does too.
+
+The card that burns is chosen by the player. It was the lowest number, which measured as
+one of the best cards in the deck more often than not.
