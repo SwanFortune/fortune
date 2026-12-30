@@ -125,6 +125,10 @@ a bug. Nothing fails because of it, no test is hard to write because of it, and
 splitting a file that every scene loads is a large change with no measured
 problem behind it. Do it when something actually hurts, and say what hurt.
 
+**The web build has been played in one browser, a Chromium pretending to be a phone.**
+Not on a phone. What to look at there: the sound after the first tap, the keyboard
+coming up for the Minitel's code, and whether it is warm in the hand.
+
 **macOS and Windows are built in CI but never run.** `tests/smoke_export.sh`
 drives a real window with real keystrokes and needs a Linux runner to do it, so
 the other two platforms are only proved to EXPORT. This is already written down

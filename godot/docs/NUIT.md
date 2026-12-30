@@ -18,6 +18,13 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 
 ## À faire
 
+### 0. Demandé par l'auteur (passe avant tout le reste)
+
+- [x] Plus de « commune, air… » sur les cartes ; « une seule fois » = bord qui brûle.
+- [x] Une seule bulle par carte ; panneau du personnage court ; énergie en bas à gauche ;
+      mains plus grandes ; personnages refaits, de face et animés.
+- [x] Export web, jouable au doigt sur un téléphone à l'horizontale (pas de vertical).
+
 ### 1. Erreurs nettes (UX, texte)
 
 - [x] Le décompte « VOUS LISEZ À VOIX HAUTE » est en partie en anglais : notes et

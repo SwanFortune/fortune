@@ -326,6 +326,26 @@ func sitter_mood(sitter: Dictionary, ratio: float) -> Texture2D:
 	return base
 
 
+## A piece of somebody, for the table (scenes/Sitter.gd): "body", or "head" and
+## "lids" as they are at `ratio`. Null when they are not in pieces, or when a drawing
+## or a mod has given them a portrait of its own: that is who they are then.
+func sitter_piece(sitter: Dictionary, piece: String, ratio: float = 0.0) -> Texture2D:
+	var id := sitter_id(sitter)
+	if _from_a_pack(id) != null or path_of(id).ends_with(".png") and _is_there(path_of(id)):
+		return null
+	var moods := [""]
+	if piece != "body":
+		moods = ["-mended", "-softer", ""] if ratio >= MENDED_FROM else (["-softer", ""] if ratio >= SOFTER_FROM else [""])
+	for mood: String in moods:
+		var key := "%s/%s%s" % [id, piece, mood]
+		if not _cache.has(key):
+			var path := path_of(key)
+			_cache[key] = load_texture(path) if _is_there(path) else null
+		if _cache[key] != null:
+			return _cache[key]
+	return null
+
+
 func reader_texture(reader: Dictionary) -> Texture2D:
 	return texture(reader_id(reader))
 

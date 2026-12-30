@@ -10,7 +10,7 @@ import sys, json, zlib
 from lib import *
 
 DRAFT = "--draft" in sys.argv
-EL = {"fire": "#ff6a30", "earth": "#8fd05a", "air": "#ffe08a", "water": "#4aa8ff", "none": "#c9a0ff"}
+EL = {"fire": "#ff6a30", "earth": "#8fd05a", "air": "#ffe08a", "water": "#4aa8ff", "none": "#d2bf9e"}
 SCENE = {}
 
 def card(slug, **k):
@@ -141,8 +141,9 @@ def _(el):
     lathe([(0, .10), (.075, .10), (.09, .07), (.092, .0), (.15, -.008), (.155, .0)], (.34, .0, .44), ink(), (18, 0, 8))
 
 @card("ask-them-to-sit")
-def _(el):
-    stage(el, ((.25, -2.3, 1.05), (0, 0, .46)), 32, key=0, rim=70, s=3.4); chair(at=(0, 0, 0), rot=(0, 0, 205)); light("SPOT", (-.5, -.6, 2.6), 62, srgb("#ffd9b0"), .1, (0, 0, .2), 34, .7)
+def _(el):  # a chair turned towards you, its cushion warm under the lamp
+    stage(el, ((.10, -2.0, 1.15), (.0, 0, .47)), 32, key=0, rim=60, s=3.4); chair(at=(0, 0, 0), rot=(0, 0, 24)); c = mat("cushion", "#7a1624", .8, sheen=.15, bump=.4, vary=.2)
+    ball(.2, (0, -.01, .485), c, (.95, .92, .24)); light("SPOT", (-.7, -1.2, 2.3), 190, srgb("#ffd09a"), .1, (0, 0, .4), 30, .8); light("AREA", (0, -1.8, .9), 16, srgb("#ffc890"), .8, (0, 0, .5))
 
 @card("kick-the-chair-over")
 def _(el):
@@ -151,9 +152,10 @@ def _(el):
     lathe([(0, .002), (.16, .002), (.17, 0)], (-.55, -.34, .001), tea(), scale=(1.2, .6, 1), sub=0)
 
 @card("stand-up-mid-sentence")
-def _(el):
-    stage(el, ((-.7, -2.2, 1.75), (-.05, .15, .42)), 34, key=0, rim=80, s=3.4); chair(at=(.22, -.30, 0), rot=(0, 0, 118)); box((1.6, .7, .04), (-.1, .62, .74), wood()); sheet(.4, .5, linen(), (.05, .40, .765), nx=30, ny=30, f=lambda x, y: (0, 0, .008 * math.sin(x * 30) * math.sin(y * 22) + .004))
-    light("SPOT", (.9, -.2, 2.6), 80, srgb("#ffd4a8"), .12, (0, 0, .3), 40, .7); saucer(at=(-.25, .45, .765), scale=1.5); cup(.6, at=(-.25, .45, .775), scale=1.5)
+def _(el):  # both your hands flat on the table, and the cup that felt it
+    stage(el, ((0, -.52, .52), (0, .035, .0)), 34, key=9)
+    for s in (-1, 1): hand(.04, 1.5, at=(s * .125, -.045, .024), rot=(180, 0, 180 + s * -10), right=s, sleeve="#4a2430", scale=1.12)
+    cup(0, at=(.02, .125, .038), rot=(0, 78, 60), scale=1.0); lathe([(0, .002), (.058, .002), (.062, 0)], (-.045, .10, .0005), tea(), scale=(1.4, .7, 1), sub=0)
 
 @card("light-the-lamp")
 def _(el):
@@ -170,12 +172,20 @@ def _(el):
     tube([(x, -.013 + (z - .042) * .32, z) for x, _, z in w] + [(.078, -.017, .036), (.03, -.0185, .031), (-.05, -.0185, .032)], .0010, ink(), poly=True); candle(at=(.155, .10, 0), h=.07)
 
 @card("set-down-the-cloth")
-def _(el):
-    stage(el, ((.05, -.55, .33), (0, 0, .015)), 32)
-    for i in range(4): sheet(.27 - i * .012, .20 - i * .010, linen(), (.004 * i, .003 * i, .005 + .008 * i), (0, 0, -16 + i * 1.5), nx=50, ny=40, f=lambda x, y, i=i: (0, 0, .002 * math.sin(x * 40 + i) * math.sin(y * 33)), thick=.004)
-    for i in range(44):
-        t = i / 43; a = math.radians(-16); x = -.135 + .27 * t; y = -.104; lathe([(.0042, 0), (.0058, .001), (.0042, .002)], (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), .006), linen(), sub=0, n=16)
-    tube([(-.13, .02, .036), (0, -.022, .043), (.13, -.055, .036)], .004, velvet())
+def _(el):  # half opened: the far side still rolled, the hem worked in red
+    stage(el, ((.02, -.62, .40), (0, .01, .015)), 32, key=8); R = .034; red = mat("floss", "#a02030", .7)
+    def lay(x, y):
+        z = .004 + .0025 * math.sin(x * 34 + y * 11) * math.sin(y * 29)
+        if x > .07: u = (x - .07) / R; q = R * (1 - .04 * u); return (.07 + q * math.sin(u) - x, 0, z + q * (1 - math.cos(u)))
+        return (0, 0, z)
+    a = math.radians(-10); at = lambda x, y, up=.0025: (lambda d: ((x + d[0]) * math.cos(a) - y * math.sin(a), (x + d[0]) * math.sin(a) + y * math.cos(a), d[2] + up))(lay(x, y))
+    sheet(.56, .30, linen(), (0, 0, 0), (0, 0, -10), nx=150, ny=60, f=lay, thick=.002)
+    for y in (-.135, -.122, .135, .122): tube([at(-.27 + i * .0068, y) for i in range(50)], .0011, red, poly=True)
+    for i in range(13):
+        x = -.262 + i * .027; tube([at(x, -.105), at(x + .0135, -.085), at(x + .027, -.105)], .0012, red, poly=True); tube([at(x, .105), at(x + .0135, .085), at(x + .027, .105)], .0012, red, poly=True)
+    for x in (-.268, -.256): tube([at(x, -.135 + i * .0054) for i in range(51)], .0011, red, poly=True)
+    for i in range(-24, 25):
+        p = at(-.28, i * .006, 0); tube([p, (p[0] - .014, p[1] + .001 * math.sin(i * 5), .002)], .0009, linen())
 
 @card("shuffle-and-cut")
 def _(el):
@@ -202,7 +212,8 @@ def _(el):
     for i in range(16): ball(.0095, (-.15 + .013 * (i % 5) + .005 * (i // 5), -.075 + .013 * (i // 5), .009 + .011 * (i // 7)), mat("grape", "#3a1c40", .3, coat=.4))
 
 @card("agree-that-it-is-unfair")
-def _(el): balance(el, 13)
+def _(el):  # somebody's thumb is on it
+    balance(el, 17); hand(.30, at=(.218, -.040, .172), rot=(168, -8, 248), sleeve="#33291f", scale=.86)
 
 @card("weigh-what-they-brought")
 def _(el): balance(el, 0)
@@ -319,11 +330,11 @@ def _(el):
         t = i / 33; x = .10 * math.sin(t * 5.2) + .02 + .05 * t; y = .088 - .20 * t; tube([(x + .0042 * math.cos(a / 5 * math.pi) * 1.4, y + .0042 * math.sin(a / 5 * math.pi) * .8, .004 + .0018 * math.sin(a / 5 * math.pi + i * 1.57)) for a in range(10)], .0011, gold(), closed=True)
 
 @card("cry-a-little-with-them")
-def _(el):
-    stage(el, ((0, -.60, .36), (0, 0, .015)), 30, key=5); sheet(.24, .24, linen(), (0, 0, .012), (0, 0, 24), nx=110, ny=110, f=lambda x, y: (0, 0, .020 * abs(math.sin(x * 24 + math.sin(y * 17) * 1.4)) * math.exp(-28 * (x * x + y * y)) + .010 * math.sin(y * 30 + x * 14) * math.exp(-60 * (x * x + y * y)) + .012 * math.exp(-90 * (x * x + y * y))), thick=.001)
+def _(el):  # held, not folded: a handkerchief that has been used
+    stage(el, ((0, -.50, .36), (0, -.005, .035)), 30, key=7); hand(.42, at=(0, -.055, .022), rot=(0, 0, 0), sleeve="#2c4a55", scale=1.12); r = lambda x, y: math.sqrt(x * x + y * y)
+    sheet(.24, .24, linen(), (.004, .000, .030), (0, 0, 31), nx=130, ny=130, thick=.0008, f=lambda x, y: (-x * .42 + .006 * math.sin(y * 70), -y * .42 + .006 * math.sin(x * 64), .040 * math.exp(-160 * r(x, y) ** 2) + .017 * math.sin(6 * math.atan2(y, x) + 22 * r(x, y)) * min(1, r(x, y) * 16) - .05 * max(0, r(x, y) - .10)))
     w = mat("water", "#dff0ff", .0, trans=1.0)
-    for x, y, r in ((.105, -.075, .0085), (.125, -.045, .0055), (.085, -.10, .005), (-.13, -.07, .007)): ball(r, (x, y, .002), w, (1, 1, .55))
-    tube([(.02 + .010 * math.cos(a / 3), -.055 + .010 * math.sin(a / 3), .019) for a in range(17)], .0008, mat("thread", "#2b4d80", .7)); tube([(.03, -.055, .019), (.038, -.048, .018), (.044, -.06, .017)], .0008, mat("thread", "#2b4d80", .7))
+    for x, y, q in ((-.105, -.05, .010), (-.125, -.015, .007), (.115, -.055, .012), (.135, -.02, .006), (.095, -.085, .006)): ball(q, (x, y, .003), w, (1, 1, .6))
 
 @card("draw-the-house-on-paper")
 def _(el):
@@ -450,7 +461,7 @@ def _(el):
 
 # ── the arcana: beaten gold ──────────────────────────────────────────────
 def arcana(el, back=None):
-    camera((0, -.60, .06), (0, 0, .0), 26); world((.03, .02, .03), .5); c = {"fire": "#4a1010", "earth": "#1c3018", "air": "#3c3010", "water": "#10264a", "none": "#2a1238"}[el]
+    camera((0, -.60, .06), (0, 0, .0), 26); world((.03, .02, .03), .5); c = {"fire": "#4a1010", "earth": "#1c3018", "air": "#3c3010", "water": "#10264a", "none": "#2c241a"}[el]
     v = mat("vel" + el, c, .92, sheen=1.0, bump=.25, vary=.4, scale=26); sheet(1.2, .9, v, (0, .02, 0), (90, 0, 0), nx=80, ny=60, f=lambda x, y: (0, 0, .004 * math.sin(x * 26 + 2 * math.sin(y * 9)) * math.sin(y * 14)))
     light("AREA", (-.38, -.42, .42), 11, srgb("#ffd6a0"), .16, (0, 0, 0)); light("AREA", (.45, -.25, -.12), 6, srgb(EL[el]), .22, (0, 0, 0)); light("AREA", (0, -.7, .5), 4, srgb("#ffb27c"), .5, (0, 0, 0))
     for r, w in ((.124, .0022), (.117, .0010)): tube([(r * math.cos(i / 32 * math.pi), .004, r * math.sin(i / 32 * math.pi)) for i in range(64)], w, gold(), closed=True)

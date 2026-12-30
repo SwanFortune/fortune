@@ -195,6 +195,16 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      # A folder to put on any web server: no threads, so no special headers.
+      - name: Keep the web build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parlour-web
+          path: build/web
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Keep the linux build
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4

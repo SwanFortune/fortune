@@ -79,6 +79,10 @@ func locales() -> Dictionary:
 
 func current() -> String:
 	var loc: String = str(Settings.get_value("locale"))
+	# Nobody has said yet: the language of the machine, when the game speaks it. A
+	# French phone opened on a page in English.
+	if not Settings.chosen("locale"):
+		loc = OS.get_locale_language()
 	return loc if locales().has(loc) else SOURCE
 
 

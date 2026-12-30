@@ -41,6 +41,7 @@ func _ready() -> void:
 	# And stops short of the door.
 	var doorway := Control.new()
 	doorway.custom_minimum_size.x = DOORWAY
+	doorway.visible = not Shape.low()
 	doorway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(doorway)
 	var list := UIKit.vbox(8)
@@ -269,6 +270,7 @@ func _agenda(st: Dictionary) -> Control:
 func _opt_button(o: Dictionary, i: int) -> Control:
 	var lines: Array = []
 	var leading: Control = null
+	var tip := ""
 	match o["kind"]:
 		"sitter", "elite", "boss":
 			var s: Dictionary = o["sitter"]
@@ -278,7 +280,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
 			var pronoun := str(s.get("p", "they"))
 			lines.append(["%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK])
-			var job := UIKit.job_note(s)
+			var job := UIKit.job_note(s, true)
 			var facts := I18n.t("composure %s · %s readings") % [s["max"], Run.readings_for(s)]
 			# Two signs in twelve put up a wall. "Denial 5" beside the other ten was a
 			# number that did nothing. One is up from the start, the other comes in.
@@ -292,7 +294,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# An elite's twist changes composure, denial, readings or hand size,
 			# and was once applied with nothing said.
 			var notes := UIKit.hbox(18)
-			notes.add_child(UIKit.sign_note(q, s))
+			notes.add_child(UIKit.sign_note(q, s, true))
 			(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.5
 			if job != null:
 				notes.add_child(job)
@@ -305,10 +307,9 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# element matches the sign's is worth +2 on every single play of it
 			# (Rules.simulate), so "how many of mine are Water" is the one number
 			# that decides whether this caller is easy or a wall — and the deck
-			# is thirty cards down a menu two screens away.
-			var against := _deck_against(q)
-			if against != "":
-				lines.append([against, 12, UIKit.INK])
+			# is thirty cards down a menu two screens away. A hover away, or a pause
+			# on it with the keys: on the row it was a fourth sentence to read.
+			tip = _deck_against(q)
 			var brings := UIKit.block(I18n.sitter_field(s, "brings"), 12, UIKit.DIM)
 			brings.add_theme_font_override("font", UIKit.font("italic"))
 			lines.append(brings)
@@ -334,7 +335,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 				lines.append([I18n.content(rid, "head", str(rest.get("head", "EVENT"))), 13, UIKit.GOLD])
 				lines.append([I18n.content(rid, "title", str(rest.get("title", ""))), 17, UIKit.INK])
 				lines.append([I18n.content(rid, "body", str(rest.get("body", ""))), 12, UIKit.DIM])
-	var row := UIKit.panel_button(lines, _choose.bind(i), true, "", leading)
+	var row := UIKit.panel_button(lines, _choose.bind(i), true, tip, leading)
 	var col := row.find_child("Lines", true, false)
 	if col != null:
 		(col as VBoxContainer).add_theme_constant_override("separation", 5)

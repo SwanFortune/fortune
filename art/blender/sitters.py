@@ -3,6 +3,8 @@ French village makes of itself, each with their trade on them.
 
     python sitters.py [slug ...] [--draft]
 
+SUPERSEDED by folk.py: running this overwrites its portraits. tube.py still uses these heads.
+
 Three of each, because a face is how composure is read: closed, softer and
 mended (UIKit.sitter_portrait_art() picks by how far they have been reached).
 Writes assets/art/sitter/<slug>.webp, <slug>-softer.webp, <slug>-mended.webp."""

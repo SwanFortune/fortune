@@ -143,6 +143,9 @@ static func refresh_look() -> void:
 		return   # a tool running without the autoloads: keep the defaults
 	apply_palette(bool(settings.get_value("high_contrast")))
 	text_scale = float(settings.get_value("text_scale"))
+	if Shape.low():
+		# A phone's canvas is already half as big again, and has no room for more.
+		text_scale = minf(text_scale, 1.1)
 
 
 ## `room` picks which view of the parlour is drawn behind the screen — see
@@ -585,10 +588,18 @@ static func scroll() -> ScrollContainer:
 
 static func margin(px: int = 24) -> MarginContainer:
 	var m := MarginContainer.new()
+	if Shape.low():
+		px = mini(px, 14)
 	for side in ["left", "right", "top", "bottom"]:
 		m.add_theme_constant_override("margin_" + side, px)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	return m
+
+
+## `px` wide, or as wide as a phone has room for. `around` is what is already spent
+## on either side of it.
+static func fit(px: float, around: float = 28.0) -> float:
+	return px if not Shape.low() else minf(px, Shape.LOW.x - around)
 
 
 ## Makes a PanelContainer row respond to the mouse AND to the keyboard/gamepad.
@@ -617,7 +628,9 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 	var base_border: Color = style.border_color
 	var base_width: int = style.border_width_left
 
-	wrap.mouse_filter = Control.MOUSE_FILTER_STOP
+	# PASS on a phone: a list is dragged by its rows, and a row that keeps the finger
+	# to itself is a list that cannot be scrolled.
+	wrap.mouse_filter = Control.MOUSE_FILTER_PASS if Shape.low() else Control.MOUSE_FILTER_STOP
 	wrap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	wrap.focus_mode = Control.FOCUS_ALL
 
@@ -641,7 +654,20 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 		style.set_border_width_all(base_width)
 	)
 	wrap.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and Shape.by_touch:
+			# A FINGER ACTS WHEN IT LEAVES, and only if it has not been dragging the
+			# list. And a thing with something to say (a card in the hand) says it on
+			# the first tap and is played on the second.
+			if event.pressed:
+				wrap.set_meta("finger", [event.global_position, wrap.has_focus()])
+				wrap.grab_focus()
+			elif wrap.has_meta("finger"):
+				var down: Array = wrap.get_meta("finger")
+				wrap.remove_meta("finger")
+				if event.global_position.distance_to(down[0]) < 14.0 and (down[1] or not wrap.has_meta("look_first")):
+					Audio.play("ui_press")
+					on_pressed.call()
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			# Clicking moves focus too, so a player who starts with the mouse and
 			# switches to the keyboard carries on from where they clicked rather
 			# than from wherever focus happened to be left.
@@ -1727,23 +1753,21 @@ static func kind_name(kind: String) -> String:
 	return I18n.t(KINDS[kind][0]) if KINDS.has(kind) else I18n.element_field(kind, "label")
 
 
-## The kind as it is always shown: its icon, bare, and its word, in one colour.
-static func kind_row(kind: String, size: int = 15, color: Color = Color(0, 0, 0, 0), room: float = 0.0) -> Control:
+## The kind as it is always shown: its icon, bare, in its colour, and never its word.
+## The colour of the card has said it already, and a word on every card is a hand of
+## words. Being of no element is not said at all. What the icons are is in the rules.
+static func kind_row(kind: String, size: int = 15, color: Color = Color(0, 0, 0, 0)) -> Control:
 	var tint := color if color.a > 0.0 else kind_color(kind)
-	var row := hbox(5)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icon := kind_icon(kind, int(round(size * text_scale * _zoom)), tint)
-	if icon != null:
-		row.add_child(icon)
-	var word := label(kind_name(kind), 11, tint)
-	word.add_theme_font_override("font", font("bold"))
-	word.add_theme_constant_override("shadow_outline_size", 0)
-	word.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
-	if room > 0.0:
-		word.add_theme_font_size_override("font_size",
-			_fits(word.text, type_size(11), room - size * text_scale * _zoom - 5.0))
-	row.add_child(word)
-	return row
+	var icon: Control = null
+	if kind != "neutral":
+		icon = kind_icon(kind, int(round(size * text_scale * _zoom)), tint)
+		if icon == null:
+			icon = label(kind_name(kind), 11, tint)   # a mod's element, with no drawing
+	if icon == null:
+		icon = Control.new()
+	icon.name = "Kind"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
 
 
 ## The icon alone, or null for a mod's element that has none.
@@ -1753,6 +1777,7 @@ static func kind_icon(kind: String, px: int, color: Color) -> TextureRect:
 		return null
 	var img := TextureRect.new()
 	img.texture = tex
+	img.set_meta("kind", kind)
 	img.custom_minimum_size = Vector2(px, px)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1787,7 +1812,7 @@ static func in_words(text: String) -> String:
 ##
 ## With `kind`, the caption opens with that element's icon: a sign is OF an
 ## element, so the two are one line (sign_note()).
-static func rule_note(caption: String, rule: String, flavour: String, tint: Color, kind: String = "") -> Control:
+static func rule_note(caption: String, rule: String, flavour: String, tint: Color, kind: String = "", brief: bool = false) -> Control:
 	var box := MarginContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("margin_left", 11)
@@ -1799,6 +1824,19 @@ static func rule_note(caption: String, rule: String, flavour: String, tint: Colo
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(col)
+	if brief:
+		# The rule alone, on a line with its element: the reading, where it is read
+		# over and over. What it is called goes to the hover with the flavour.
+		box.tooltip_text = "%s. %s" % [caption, flavour]
+		var line := hbox(6)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mark := kind_icon(kind, int(round(16 * text_scale)), tint.lightened(0.2)) if kind != "" else null
+		if mark != null:
+			mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			line.add_child(mark)
+		line.add_child(block(rule, 14, INK))
+		col.add_child(line)
+		return box
 	var name_l := block(caption, 10, tint.lightened(0.35))
 	name_l.add_theme_font_override("font", font("bold"))
 	var icon := kind_icon(kind, int(round(15 * text_scale)), tint) if kind != "" else null
@@ -1814,30 +1852,32 @@ static func rule_note(caption: String, rule: String, flavour: String, tint: Colo
 	return box
 
 
-## WHAT THEIR SIGN DOES, under the element it belongs to: "AIR · AQUARIUS — THE
-## ABSENCE". The element is the SIGN's, the one Rules.simulate() pays +2 for.
+## WHAT THEIR SIGN DOES, under the element it belongs to: the icon of air, then
+## "AQUARIUS — THE ABSENCE". The element is the SIGN's, the one Rules.simulate() pays +2 for.
 ## The sitter's own (`el` in sitters.json) is what their portrait is lit with and
 ## no rule reads it; it was printed beside their name as if it were the one to
 ## play to, and disagreed with this more often than not.
-static func sign_note(q: Dictionary, sitter: Dictionary) -> Control:
+static func sign_note(q: Dictionary, sitter: Dictionary, brief: bool = false) -> Control:
 	var el := str(q.get("el", ""))
 	var caption := "%s — %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn")]
 	if el != "":
-		caption = "%s · %s" % [el_tag(el), caption]
+		# The icon in front of it is the element; a mod's may not have one.
+		if Icons.texture("element", el, 32, Color.WHITE) == null:
+			caption = "%s · %s" % [el_tag(el), caption]
 	return rule_note(caption, I18n.sign_rule(q, sitter), I18n.sign_flavour(q, sitter),
-		el_color(el) if el != "" else VIOLET, el)
+		el_color(el) if el != "" else VIOLET, el, brief)
 
 
 ## What their work does, under what they are: "THE PRIEST" over the priest's
 ## rule. Null when it does nothing, and then somebody else has to say the role.
-static func job_note(sitter: Dictionary) -> Control:
+static func job_note(sitter: Dictionary, brief: bool = false) -> Control:
 	var role := str(sitter.get("role", ""))
 	var pronoun := str(sitter.get("p", "they"))
 	var job: Dictionary = Content.get_job(role)
 	var rule := I18n.fill(I18n.job_text(role, job), pronoun)
 	if rule == "":
 		return null
-	return rule_note(I18n.sitter_field(sitter, "role"), rule, I18n.fill(I18n.job_flavour(role, job), pronoun), INK)
+	return rule_note(I18n.sitter_field(sitter, "role"), rule, I18n.fill(I18n.job_flavour(role, job), pronoun), INK, "", brief)
 
 
 ## THE READING AS A SENTENCE — what the reader has actually said to the person
@@ -1932,7 +1972,7 @@ static func card_text(c: Dictionary) -> String:
 ##
 ## docs/ART_GUIDE.md states the same numbers for whoever is drawing them. If
 ## either moves, both move.
-const CARD_FACE_SIZE := Vector2(124, 192)
+const CARD_FACE_SIZE := Vector2(124, 172)
 
 ## The art window as a fraction of the card's INNER width — 1.0 wide, 0.75 tall.
 const ART_WELL := Vector2(1.0, 0.75)
@@ -2040,8 +2080,10 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 		+ Array(kw.split("\n\n", false)).map(func(t): return ["note", t])
 		+ [["flavour", I18n.card_flavor(c)]]})
 	# What the reading prints under the pointer (Reading._inspect()): the rule and
-	# only the rule. The terms are in the tip.
-	wrap.set_meta("line", card_text(c) if card_text(c) != "" else card_price(c))
+	# only the rule. The terms are in the tip. A card with no rule says its line: the
+	# price is on its corners, and was printed again over it.
+	var says := card_text(c) if card_text(c) != "" else I18n.card_flavor(c)
+	wrap.set_meta("line", says if says != "" else card_price(c))
 
 	# A CARD IS PAPER, DYED THE COLOUR OF ITS KIND. The panel is only what shows
 	# round it — the focus ring, the shadow — and the sheet is drawn over it. The
@@ -2049,8 +2091,13 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# elements was a row of ivory.
 	var style := surface(Color(0.10, 0.06, 0.04), Color(0.10, 0.06, 0.04), 2, CARD_PAD, 1.0 if enabled else 0.3)
 	style.set_corner_radius_all(9)
+	style.set_content_margin_all(0)
+	if c.get("exhaust", false):
+		# Nothing behind a burning sheet but the table.
+		style.bg_color.a = 0.0
+		style.shadow_size = 0
+		style.border_color.a = 0.0
 	wrap.add_theme_stylebox_override("panel", style)
-	wrap.draw.connect(_draw_paper.bind(wrap, el_c, enabled))
 
 	if interactive:
 		make_interactive(wrap, style, on_pressed, enabled)
@@ -2067,23 +2114,19 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	restore_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(cost_l)
-	# Between the two numbers, the two words that change how a card may be used.
-	var tags: Array = []
-	if c.get("exhaust", false):
-		tags.append(I18n.t("ONCE"))
-	if c.get("pierce", false):
-		tags.append(I18n.t("PIERCE"))
+	# Between the two numbers, nothing written: a card said once is burning there
+	# (_sheet()), and one that pierces has a needle through it.
+	var between := Control.new()
+	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(between)
+	var kind_l := kind_row(kind, 14, ink)
+	kind_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(kind_l)
+	var beside := Control.new()
+	beside.custom_minimum_size.x = 2.0 * card_scale()
+	top.add_child(beside)
 	var inner := card_face_size().x - 2.0 * CARD_PAD - 2.0
-	var tag_l := on_paper(label("\n".join(tags), 9), ink)
-	for word in tags:
-		tag_l.add_theme_font_size_override("font_size", mini(tag_l.get_theme_font_size("font_size"),
-			_fits(word, type_size(9) - 1, inner * 0.52)))
-	tag_l.add_theme_font_override("font", font("bold"))
-	tag_l.add_theme_constant_override("line_spacing", -5)
-	tag_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tag_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top.add_child(tag_l)
 	top.add_child(restore_l)
 	# Off the rule inside the edge: a figure that touches it reads as cut.
 	var off_edge := Control.new()
@@ -2095,11 +2138,6 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# hands in the reading screen reach up over the bottom of a card, and below
 	# the numbers, because those are chrome. Nothing goes over it.
 	v.add_child(art_well(Art.card_texture(c), enabled))
-
-	# WHAT IT IS, in the same place and the same way on every card.
-	var kind_l := kind_row(kind, 15, ink, inner)
-	kind_l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(kind_l)
 
 	var name_l := on_paper(block(I18n.card_name(c), 12), ink)
 	name_l.add_theme_font_override("font", font("bold"))
@@ -2127,8 +2165,62 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	slip.add_child(name_l)
 	v.add_child(slip)
 
-	wrap.add_child(v)
+	var sheet := _sheet(el_c, enabled, c.get("exhaust", false), hash(str(c.get("n", ""))))
+	sheet.add_child(v)
+	if c.get("pierce", false):
+		sheet.add_child(_needle(enabled))
+	wrap.add_child(sheet)
 	return wrap
+
+
+## The paper of a card, with everything on it inside. For a card that can be said
+## ONCE it is burning at the edges (burn.gdshader), and what is on it burns with it:
+## the sheet clips its children to what is left of itself. That is the whole of how
+## a card says so, besides its own rule.
+static func _sheet(el_c: Color, enabled: bool, once: bool, seed_: int) -> MarginContainer:
+	var sheet := MarginContainer.new()
+	sheet.name = "Sheet"
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		sheet.add_theme_constant_override("margin_" + side, CARD_PAD)
+	sheet.draw.connect(_draw_paper.bind(sheet, el_c, enabled))
+	if once:
+		var fire := ShaderMaterial.new()
+		fire.shader = load("res://assets/shaders/burn.gdshader")
+		fire.set_shader_parameter("unit", card_scale())
+		fire.set_shader_parameter("size", card_face_size())
+		fire.set_shader_parameter("phase", float(absi(seed_) % 997) * 0.37)
+		fire.set_shader_parameter("alive", 0.0 if motion_off() else 1.0)
+		fire.set_shader_parameter("lit", 1.0 if enabled else 0.25)
+		sheet.material = fire
+		sheet.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		sheet.resized.connect(func(): fire.set_shader_parameter("size", sheet.size))
+	return sheet
+
+
+## A needle through the top of a card that PIERCES: in, under the paper, and out.
+static func _needle(enabled: bool) -> Control:
+	var c := Control.new()
+	c.name = "Needle"
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var k := card_scale()
+		var a := Vector2(c.size.x * 0.27, 17.0 * k)
+		var b := Vector2(c.size.x * 0.62, 5.0 * k)
+		var steel := Color(0.86, 0.88, 0.90) if enabled else Color(0.55, 0.54, 0.53)
+		var way := (b - a).normalized()
+		var across := Vector2(-way.y, way.x)
+		for part: Array in [[0.0, 0.34], [0.60, 1.0]]:
+			var p := a.lerp(b, part[0])
+			var q := a.lerp(b, part[1])
+			c.draw_line(p + Vector2(1, 2) * k, q + Vector2(1, 2) * k, Color(0, 0, 0, 0.35), 2.2 * k, true)
+			c.draw_line(p, q, steel.darkened(0.45), 2.6 * k, true)
+			c.draw_line(p, q, steel, 1.5 * k, true)
+		for hole: float in [0.35, 0.59]:
+			c.draw_circle(a.lerp(b, hole), 1.7 * k, Color(0.10, 0.06, 0.04, 0.9), true, -1.0, true)
+		c.draw_colored_polygon(PackedVector2Array([b + across * 1.2 * k, b + way * 7.0 * k, b - across * 1.2 * k]), steel)
+		c.draw_arc(a - way * 2.6 * k, 2.4 * k, 0.0, TAU, 16, steel, 1.3 * k, true))
+	return c
 
 
 static var _paper: Texture2D
@@ -2159,6 +2251,23 @@ static func _draw_paper(wrap: Control, el_c: Color, enabled: bool) -> void:
 static func _fits(text: String, at: int, room: float) -> int:
 	var wide := font("bold").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, at).x
 	return at if wide <= room else maxi(1, int(floor(at * room / wide)))
+
+
+## One seal of wax with nothing on it: an energy you still have, or a spent one.
+static func wax(d: float, whole: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(d, d)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_meta("whole", whole)
+	var tex: Texture2D = Art.ui_texture("seal")
+	c.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, Vector2(d, d))
+		c.draw_circle(r.get_center() + Vector2(1, 3), d * 0.46, Color(0, 0, 0, 0.35 if whole else 0.20), true, -1.0, true)
+		if tex == null:
+			c.draw_circle(r.get_center(), d * 0.46, WAX if whole else Color(WAX, 0.25), true, -1.0, true)
+		else:
+			c.draw_texture_rect(tex, r.grow(d * 0.08) if whole else r.grow(-d * 0.10), false, Color.WHITE if whole else Color(0.30, 0.26, 0.26, 0.55)))
+	return c
 
 
 ## A card's price, pressed into wax.

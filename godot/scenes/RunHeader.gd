@@ -64,7 +64,7 @@ static func _bar(host: Node) -> Control:
 		bar.add_child(_stat(I18n.t("Level"), str(level), UIKit.RED,
 			I18n.t(str(rung.get("text", "")))))
 	var seed_text := str(st.get("seed", ""))
-	if seed_text != "":
+	if seed_text != "" and not Shape.low():
 		var seed_stat := _stat(I18n.t("Evening no."), seed_text, UIKit.DIM,
 			I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again."))
 		# A seed can be a sentence, and it is the one thing here that may be cut:

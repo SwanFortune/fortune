@@ -97,7 +97,9 @@ func _test_the_keyboard_gets_tips_too() -> void:
 	done()
 
 
-## ONE WORD AND ONE COLOUR FOR WHAT A CARD IS, on the face of every card.
+## ONE COLOUR AND ONE DRAWING FOR WHAT A CARD IS, and not a word: the face says it by
+## its paper and its icon, a neutral card by having neither. What a card does once is
+## the edge burning, and what it goes through, a needle: words for those are gone too.
 func _test_every_card_says_what_kind_it_is() -> void:
 	var seen := {}
 	for c in _cards():
@@ -105,7 +107,12 @@ func _test_every_card_says_what_kind_it_is() -> void:
 		seen[kind] = true
 		var face: Control = kit.card_face(c, func(): pass)
 		var said: Array = face.find_children("*", "Label", true, false).map(func(l): return l.text)
-		check(said.has(kit.kind_name(kind)), "%s should say %s on its face, says %s" % [c.get("n", ""), kit.kind_name(kind), said])
+		for word in [kit.kind_name(kind), root.get_node("I18n").t("ONCE"), root.get_node("I18n").t("PIERCE")]:
+			check(not said.has(word), "%s has the word %s on its face" % [c.get("n", ""), word])
+		var drawn: Array = face.find_children("*", "TextureRect", true, false).filter(func(t): return t.has_meta("kind")).map(func(t): return t.get_meta("kind"))
+		check(drawn == ([] if kind == "neutral" else [kind]), "%s is '%s' and is drawn as %s" % [c.get("n", ""), kind, drawn])
+		var sheet: Control = face.find_child("Sheet", true, false)
+		check(sheet != null and (sheet.material != null) == bool(c.get("exhaust", false)), "%s: the edge burns on a card that is gone once said, and only there" % c.get("n", ""))
 		var icon: Control = kit.kind_icon(kind, 16, Color.WHITE)
 		check(icon != null, "'%s' has no icon" % kind)
 		if icon != null:
@@ -153,7 +160,9 @@ func _test_the_element_on_show_is_the_signs() -> void:
 
 func _says_only(where: Node, name: String) -> void:
 	var said: String = " | ".join(where.find_children("*", "Label", true, false).map(func(l): return l.text))
-	check(said.contains("%s · " % kit.el_tag("air")), "%s should name the sign's element: %s" % [name, said])
+	var drawn: Array = where.find_children("*", "TextureRect", true, false).filter(func(t): return t.has_meta("kind")).map(func(t): return t.get_meta("kind"))
+	check(drawn.has("air"), "%s should show the sign's element, shows %s" % [name, drawn])
+	check(not drawn.has("water"), "%s shows the sitter's own element, which no rule reads" % name)
 	check(not said.contains(kit.el_tag("water")), "%s names the sitter's own element, which no rule reads: %s" % [name, said])
 
 
@@ -203,3 +212,24 @@ func _lay_one(run: Node) -> bool:
 			run.lay_card(c["uid"])
 			return run.state["f"]["cross"].size() > before
 	return false
+
+
+## ONE THING SAYS IT. The rule of the selected card is on the strip over the hand; a
+## tip under the pointer said it a second time, over the cards.
+func _test_a_card_in_the_hand_has_no_second_tip() -> void:
+	var run: Node = root.get_node("Run")
+	run.state = run.fresh("tips")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	var screen: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(screen)
+	for i in 4:
+		await process_frame
+	var hand: Array = screen.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("look_first"))
+	check(hand.size() >= 5, "should have a hand to look at, has %d" % hand.size())
+	for face: Control in hand:
+		check(tips.speaker(face) == null, "%s raises a tip as well as the strip" % face.get_meta("line", "?"))
+	screen.queue_free()
+	await process_frame
+	done()

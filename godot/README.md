@@ -76,6 +76,8 @@ godot --headless --path godot -s tests/test_mode.gd            # the play view s
 godot --headless --path godot -s tests/test_profile.gd         # cross-run stats + reader unlocks
 godot --headless --path godot -s tests/test_dead_content.gd    # content fields nothing reads
 godot --headless --path godot -s tests/test_tips.gd            # every tooltip is inside the window, wrapped, and off its card
+godot --headless --path godot -s tests/test_sitter.gd          # the person in front of you: in the room, breathing, turning, mended
+godot --headless --path godot -s tests/test_shape.gd           # a phone on its side: everything fits, a finger reads then plays
 godot --headless --path godot -s tests/test_leaks.gd           # no English on a French screen: 471 of them, read
 godot --headless --path godot -s tests/test_evenings.gd        # whole evenings: a good player can lose, a beginner can win
 godot --headless --path godot -s tests/test_minitel.gd         # the 3615 code channel + secret events
@@ -86,7 +88,7 @@ godot --headless --path godot -s tests/test_the_suite.gd       # every test meth
 godot --headless --path godot -s tests/test_against_the_prototype.gd  # the engine against the prototype's own simulate()
 ```
 
-All thirty should print `ALL PASS`. Several of them
+All thirty-two should print `ALL PASS`. Several of them
 also print `ERROR` lines on purpose — they feed `get_var()` a corrupt save, make
 `user://` unwritable, hand the mod loader broken JSON, and name content nothing
 answers to, all to check those paths are refused rather than half-honoured. The
@@ -245,7 +247,7 @@ demonstrator codes ship, marked as such, and are meant to be replaced. See
 
 ## Building
 
-Export presets for Linux, Windows and macOS are committed (`export_presets.cfg`
+Export presets for Linux, Windows, macOS and the web are committed (`export_presets.cfg`
 — see `godot/.gitignore` for why, since the usual Godot ignore file excludes
 it). You need Godot's export templates for your version installed; the editor
 offers to download them, or `godot --headless --export-release` will tell you
@@ -254,7 +256,7 @@ they are missing.
 Use `build.sh`, which stamps the commit into the build before exporting it:
 
 ```
-cd godot && ./build.sh            # Linux and Windows
+cd godot && ./build.sh            # all of them
 cd godot && ./build.sh Linux      # one preset
 ```
 
@@ -275,6 +277,12 @@ load it.
 `docs/STEAM_RELEASE.md` covers what a Steam release needs on top of this —
 what is already done, what needs an App ID or a signing identity, and which
 files Steam Cloud should be pointed at.
+
+The web build is a folder, `build/web/`: put it on any web server and open the page.
+It has no threads, so it needs no special headers. It is for a computer or a phone ON
+ITS SIDE; held upright, the page asks for the phone to be turned (`html/head_include` in
+`export_presets.cfg`). On a low screen `autoload/Shape.gd` gives the game a smaller
+canvas, and a first tap on a card reads it out before a second plays it.
 
 The Linux build is verified: it exports, and it boots clean under a real
 OpenGL driver. The Windows and macOS presets are written but have not been

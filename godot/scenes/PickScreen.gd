@@ -29,7 +29,7 @@ func _ready() -> void:
 
 	v.add_child(RunHeader.build(self))
 	var said := UIKit.vbox(2)
-	said.custom_minimum_size.x = SAID_WIDTH * UIKit.text_scale
+	said.custom_minimum_size.x = UIKit.fit(SAID_WIDTH * UIKit.text_scale, 58)
 	if pick.get("head", "") != "":
 		said.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
 	said.add_child(UIKit.block(_said(pick, "title"), 26, UIKit.INK))
@@ -133,8 +133,8 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		# Not its price: that is on the corners of the face standing above, at
 		# half again the size it has in the hand.
 		lines.append([UIKit.card_text(c), 14, UIKit.INK])
-		top = UIKit.big_card(c, CARD_ZOOM, afford)
-		if c.get("fl", "") != "":
+		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 1.0, afford)
+		if c.get("fl", "") != "" and not Shape.low():
 			lines.append([I18n.card_flavor(c), 11, UIKit.DIM])
 		tooltip = UIKit.card_keyword_tooltip(c)
 	elif o.has("mark"):

@@ -216,6 +216,11 @@ func _apply_all() -> void:
 	_apply_input()
 
 
+## Whether the player has set `key`, rather than it being what it starts as.
+func chosen(key: String) -> bool:
+	return _values.has(key)
+
+
 func get_value(key: String):
 	if not DEFS.has(key):
 		push_error("[Settings] unknown setting '%s'" % key)

@@ -9,7 +9,7 @@
 ##
 ## A control may say more with a `tip` meta: {title, el (a card's kind),
 ## parts: [[style, text]...]} where style is "rule", "note" or "flavour".
-## `tip_delay`, in seconds, holds it back where a glance should not raise it.
+## `tip_off` says somewhere else on the screen is already saying it.
 ##
 ## FOCUS TOO. A keyboard or a pad cannot hover, so while one is in use the tip is
 ## the focused control's.
@@ -60,8 +60,6 @@ func _process(delta: float) -> void:
 		_on = now
 		_dismissed = false
 		_held = DELAY - NEXT_DELAY if moving_on else 0.0
-		if now != null:
-			_held -= float(now.get_meta("tip_delay", DELAY)) - DELAY
 	if now == null or _dismissed or _panel != null:
 		return
 	_held += delta
@@ -73,6 +71,8 @@ func _process(delta: float) -> void:
 static func speaker(c: Control) -> Control:
 	var at: Node = c
 	while at is Control:
+		if at.has_meta("tip_off"):
+			return null
 		if at.has_meta("tip") or (at as Control).tooltip_text.strip_edges() != "":
 			return at
 		at = at.get_parent()

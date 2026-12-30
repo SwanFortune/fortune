@@ -29,6 +29,7 @@ CardEdits="*res://autoload/CardEdits.gd"
 Nav="*res://autoload/Nav.gd"
 Tips="*res://autoload/Tips.gd"
 Slips="*res://autoload/Slips.gd"
+Shape="*res://autoload/Shape.gd"
 
 [display]
 
@@ -143,6 +144,10 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [importer_defaults]
 
+; compress/mode 1 is LOSSY. The renders are lossy already, and kept without loss they
+; were five times their own size: the page a phone downloads weighed 61 MB.
 texture={
+"compress/lossy_quality": 0.88,
+"compress/mode": 1,
 "mipmaps/generate": true
 }

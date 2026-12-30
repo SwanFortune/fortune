@@ -67,6 +67,23 @@ scripts in `art/blender/` (`art/blender/README.md`).
 - **Readers** are the fortune-teller the player chooses to *be*, shown on the
   sign-select screen.
 
+### Somebody in the room — pieces, **800 × 800 px** each, PNG (RGBA)
+
+In a reading the person is not a framed portrait: they sit behind the table, facing
+you, breathing, blinking and turning toward the card you are on (`scenes/Sitter.gd`).
+That is made of pictures laid over each other, all the same square, in
+`assets/art/sitter/<slug>/`:
+
+| file | what is on it |
+|---|---|
+| `body` | shoulders and clothes, down past the bottom edge |
+| `head`, `head-softer`, `head-mended` | the head, in the three moods |
+| `lids`, `lids-softer`, `lids-mended` | the closed eyelids only, over the head |
+
+A missing mood uses the plain one. **A single drawn portrait wins over all of it**: put
+`sitter/<slug>.png` in and that is what is shown, framed, as before. Ours come from
+`art/blender/folk.py`, which renders the pieces and the portrait together.
+
 ### The card back — **488 × 736 px**, 2:3 portrait (the card's own shape), PNG (RGBA)
 
 - One drawing for the whole deck: `assets/art/ui/card-back.png`.

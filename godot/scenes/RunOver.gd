@@ -21,10 +21,15 @@ func _ready() -> void:
 	root.add_child(UIKit.side_scrim(COLUMN * UIKit.text_scale * 1.6))
 	var m := UIKit.margin(28)
 	root.add_child(m)
-	var row_wrap := UIKit.hbox(28)
-	m.add_child(row_wrap)
+	var row_wrap := UIKit.hbox(16 if Shape.low() else 28)
+	if Shape.low():
+		var page := UIKit.scroll()
+		m.add_child(page)
+		page.add_child(row_wrap)
+	else:
+		m.add_child(row_wrap)
 	var v := UIKit.vbox(12)
-	v.custom_minimum_size.x = COLUMN * UIKit.text_scale
+	v.custom_minimum_size.x = UIKit.fit(COLUMN * UIKit.text_scale, 66)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row_wrap.add_child(UIKit.on_plate(v))
@@ -98,7 +103,7 @@ const LEDGER_WIDTH := 400.0
 
 func _the_ledger(ledger: Array) -> Control:
 	var col := UIKit.vbox(10)
-	col.custom_minimum_size.x = LEDGER_WIDTH * UIKit.text_scale
+	col.custom_minimum_size.x = UIKit.fit(LEDGER_WIDTH * UIKit.text_scale, 66)
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	if ledger.is_empty():

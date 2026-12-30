@@ -84,7 +84,7 @@ func _build() -> void:
 	var m := UIKit.margin(32)
 	root.add_child(m)
 
-	var row := UIKit.hbox(36)
+	var row := UIKit.hbox(14 if Shape.low() else 36)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	m.add_child(row)
@@ -92,16 +92,24 @@ func _build() -> void:
 	# branches first: it pushed the keys off the right of the window instead.
 	var machine := _terminal()
 	var berth := Control.new()
+	var panel := 300 if Shape.low() else PANEL_WIDTH
 	berth.custom_minimum_size = Vector2(minf(machine.custom_minimum_size.x,
 		float(ProjectSettings.get_setting("display/window/size/viewport_width")) - 64.0 - 36.0 - PANEL_WIDTH), machine.custom_minimum_size.y)
 	berth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	berth.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	machine.position.x = berth.custom_minimum_size.x - machine.custom_minimum_size.x
+	if Shape.low():
+		# On a phone, close to the glass: the roots and the keyboard run off.
+		var glass: Control = machine.find_child("Glass", true, false)
+		berth.custom_minimum_size = Vector2(518, 452)
+		berth.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		berth.clip_contents = true
+		machine.position = berth.custom_minimum_size * Vector2(0.5, 0.48) - (glass.position + glass.size * 0.5)
 	berth.add_child(machine)
 	row.add_child(berth)
 
 	var plate := UIKit.plate()
-	plate.custom_minimum_size.x = PANEL_WIDTH
+	plate.custom_minimum_size.x = panel
 	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(plate)
 	var outer := UIKit.vbox(14)
@@ -143,7 +151,8 @@ func _terminal() -> Control:
 	var shape: Array = front.get("size", [1010, 1040])
 	var part: Array = front.get("glass", [0.18, 0.15, 0.64, 0.45])
 	var stack := Control.new()
-	stack.custom_minimum_size = Vector2(MACHINE_HEIGHT * float(shape[0]) / float(shape[1]), MACHINE_HEIGHT)
+	var tall := MACHINE_HEIGHT if not Shape.low() else 740.0
+	stack.custom_minimum_size = Vector2(tall * float(shape[0]) / float(shape[1]), tall)
 	var glass := Rect2(
 		Vector2(part[0], part[1]) * stack.custom_minimum_size, Vector2(part[2], part[3]) * stack.custom_minimum_size)
 
@@ -498,7 +507,7 @@ func _composer() -> Control:
 	row.add_child(_prefix_field)
 
 	_code_field = _field(Minitel.CODE_LONGEST, "CODE")
-	_code_field.custom_minimum_size.x = 170
+	_code_field.custom_minimum_size.x = 110 if Shape.low() else 170
 	_code_field.text_changed.connect(func(t: String): _clean(_code_field, t, true))
 	# Enter sends, because on a Minitel the ENVOI key was the whole interface.
 	_code_field.text_submitted.connect(func(_t: String): _send())

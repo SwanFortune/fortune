@@ -23,21 +23,14 @@ const Deck := preload("res://scenes/Deck.gd")
 ## band taken literally leaves a card at the top of the range overflowing it,
 ## with the fingers gripping empty table above.
 ##
-## Both are UIKit.CARD_FACE_SIZE.y plus slack (18 and 62). They moved with the
-## card when it grew to hold an art window; if the card moves again, they move
-## again. HELD_HEIGHT ends where the backs of the hands meet the bottom of the
-## screen: it was 92 below the card once, and the backs of the hands — where the
-## tattoos, the scars and the bracelets are — were drawn under the bottom edge.
-## Bigger again and the middle of the screen has to scroll at 720p.
-const CARD_BAND := 210
-const HELD_HEIGHT := 252
+## Both are UIKit.CARD_FACE_SIZE.y plus slack (18 and 56): if the card changes
+## size, they change with it. HELD_HEIGHT ends on the bottom of the screen.
+const CARD_BAND := 190
+const HELD_HEIGHT := 228
 
-## How far the hands reach back UP over the cards. Table.gd draws its fingertips
-## at the very top of the band it is given, so this number alone decides how far
-## up the cards they reach: at 30 they cross the foot of a card and leave its name alone.
-## Without an overlap the fan floats above a drawing of fingers rather than being
-## held by them.
-const HAND_OVERLAP := 30
+## How big the hands are: the band they are drawn in, up from the bottom of the
+## screen, beside the fan. They were 72, a doll's, tucked under the cards.
+const HAND_SIZE := 162
 
 ## The last card in hand floats instead of being held. LIFT is how far above
 ## the middle of the band it sits, BOB how far it drifts, OPEN_REACH how far the fingers
@@ -52,13 +45,20 @@ const BOB := 5.0
 const OPEN_REACH := 0.4
 
 
-## How wide the plate about the person is, at 100%.
-const PLATE_WIDTH := 512.0
-## And the strip the card under the pointer is read on: a line the eye can cross.
-const HAND_LINE := 880.0
+## How wide the plate about the person is, at 100%: it stops short of them.
+const PLATE_WIDTH := 330.0
+## And the widest the strip over a card gets before its words take a second line,
+## with the room kept over the hand for two.
+const STRIP_WIDTH := 400.0
+const STRIP_ROOM := 72.0
 ## READ IT and TAKE IT BACK, beside the hand. The same room is left on the other
 ## side, so the hand stays in the middle of the table.
 const SAY_WIDTH := 190.0
+
+
+## What is kept clear on either side of the hand, for the energy and READ IT.
+static func _side_px() -> float:
+	return (150.0 if Shape.low() else SAY_WIDTH + 14.0) * UIKit.text_scale
 
 
 static func _band_px() -> float:
@@ -109,13 +109,18 @@ func _ready() -> void:
 	page.add_child(slot)
 	slot.add_child(plate)
 	var column := UIKit.scroll()
+	# ITS BAR HAS A PLACE WHETHER OR NOT IT SHOWS. The plate is as tall as its words:
+	# with the bar coming and going, the words wrapped to one more line, the plate grew,
+	# the bar went, the line came back, and the plate shrank, until the engine ran out
+	# of memory for it and the game was gone.
+	column.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	plate.add_child(column)
 	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(v)
 	var fit := func():
 		plate.size = Vector2(plate.custom_minimum_size.x,
-			minf(slot.size.y, v.get_combined_minimum_size().y + plate.get_combined_minimum_size().y))
+			minf(slot.size.y if not Shape.low() else maxf(slot.size.y, 208.0), v.get_combined_minimum_size().y + plate.get_combined_minimum_size().y))
 	slot.resized.connect(fit)
 	v.minimum_size_changed.connect(fit)
 
@@ -123,22 +128,23 @@ func _ready() -> void:
 	# both the bars and the pace line under them.
 	var sim: Dictionary = Rules.simulate(Run.run_ctx(), f) if not f["cross"].is_empty() else {}
 
-	v.add_child(_the_sitter(f))
+	_the_person(f, root)
+	v.add_child(UIKit.block(I18n.sitter_field(f["sitter"], "name"), 22, UIKit.INK))
 	v.add_child(_the_state(f, sim))
+	v.add_child(_what_they_are(f))
 	_the_notices(f, v)
 
 	_said_so_far(f, sim, page)
-	var hand_label := _the_hand_label()
-	page.add_child(hand_label.get_parent())
-	# The card under the pointer grows upward, and used to grow over the line
-	# saying what it does.
+	# Room for what a card does, said over the card itself (_say_over()).
 	var clear := Control.new()
-	clear.custom_minimum_size.y = 8 * UIKit.card_scale()
+	clear.custom_minimum_size.y = STRIP_ROOM * UIKit.text_scale
 	page.add_child(clear)
 	var held := _the_hand_box()
 	page.add_child(held)
+	var hand_label := _the_strip(held)
 	var focus_on := _fill_the_hand(f, hand_label, held)
 	held.add_child(_the_say())
+	held.add_child(_the_energy(f))
 
 	# The hand, falling back to READ IT. The fallback is load-bearing:
 	# once the energy is spent every card is disabled and a full fan holds no
@@ -151,54 +157,49 @@ func _ready() -> void:
 	_the_room_to_touch(root)
 
 
-## WHO IS SITTING THERE: their portrait, their name, what their job does, and
-## the rule their sign imposes on this reading.
-func _the_sitter(f: Dictionary) -> Control:
-	var s: Dictionary = f["sitter"]
-	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
+## WHO IS SITTING THERE, across the table: scenes/Sitter.gd. On the Room and under
+## its cup, so that what is on the table is in front of them.
+func _the_person(f: Dictionary, root: Control) -> void:
+	var room: Control = root.find_child("Room", false, false)
+	if room == null:
+		return
+	var whole := maxf(1.0, float(f["max"]))
+	# By path at run time, like every scene script: see CLAUDE.md.
+	_sitter = (load("res://scenes/Sitter.gd") as GDScript).new()
+	_sitter.sitter = f["sitter"]
+	_sitter.ratio = float(f["hp"]) / whole
+	_sitter.was = float(f.get("_prevHp", f["hp"])) / whole
+	room.add_child(_sitter)
+	room.move_child(_sitter, 0)
 
-	var prev_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
-	var header := UIKit.hbox(14)
-	header.add_child(UIKit.sitter_portrait(s, hp_ratio, Art.sitter_mood(s, hp_ratio), Art.sitter_mood(s, prev_ratio)))
-	var header_text := UIKit.vbox(2)
-	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_text.add_child(UIKit.block(I18n.sitter_field(s, "name"), 21, UIKit.INK))
-	header_text.add_child(_what_they_are(f))
-	header.add_child(header_text)
-	return header
 
-
-## THE TWO THINGS PLAYING AGAINST YOU, side by side: their JOB and their SIGN.
+## THE TWO THINGS PLAYING AGAINST YOU: their JOB and their SIGN, a rule each and
+## nothing else. What each is called, and its flavour, is a hover away.
 ##
-## Each shows its MECHANIC on the board and keeps its flavour for the hover,
-## which is how the source lays them out (v23 ~730). The two halves are two
-## fields — `t`/`rule` for the mechanic, `fl` for the flavour — so nothing here
-## has to guess where one ends.
-##
-## The job was missing from this screen entirely. It is a rule that changes how
+## The job was missing from this screen entirely once. It is a rule that changes how
 ## the reading is played — an extra card every turn, an energy less, a card
 ## taken before you start — and it was visible only on the map, one screen back.
 func _what_they_are(f: Dictionary) -> Control:
 	var s: Dictionary = f["sitter"]
-	var row := UIKit.vbox(3)
+	var row := UIKit.vbox(5)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var job := UIKit.job_note(s)
-	row.add_child(job if job != null else UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
-	# What a wall is holding off is with the other numbers, in _the_state().
-	row.add_child(UIKit.sign_note(f["quirk"], s))
+	row.add_child(UIKit.sign_note(f["quirk"], s, true))
+	var job := UIKit.job_note(s, true)
+	if job != null:
+		row.add_child(job)
 	return row
 
 
-## WHERE THE READING STANDS: the two bars, the piles, and whether you are on
-## course. Kept together because they are one reading of one number — the pace
-## line is worked out from the same projection the composure bar draws.
+## WHERE THE READING STANDS: how far they have come, and how many readings are left.
+## The energy is by your own hand (_the_energy()).
 func _the_state(f: Dictionary, sim: Dictionary) -> Control:
-	var v := UIKit.vbox(2)
+	var v := UIKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
-	var prev_hp_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
-	var energy_ratio := float(f["energy"]) / float(f["energyMax"]) if int(f["energyMax"]) > 0 else 0.0
-	var prev_energy_ratio := float(f.get("_prevEnergy", f["energy"])) / float(f["energyMax"]) if int(f["energyMax"]) > 0 else 0.0
+	v.tooltip_text = I18n.t(UIKit.KEYS["composure"])
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	var whole: float = maxf(1.0, float(f["max"]))
+	var hp_ratio := float(f["hp"]) / whole
+	var prev_hp_ratio := float(f.get("_prevHp", f["hp"])) / whole
 
 	# What the cards already laid would do, drawn onto the composure bar before
 	# the player commits: gold for what reaches them, violet for what the denial
@@ -206,43 +207,65 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 	var room := maxf(0.0, float(f["max"]) - maxf(0.0, float(f["hp"])))
 	var will_land: float = minf(float(sim.get("applied", 0)), room)
 	var will_stop: float = minf(float(sim.get("absorbed", 0)), maxf(0.0, room - will_land))
-	var whole: float = maxf(1.0, float(f["max"]))
-	v.add_child(UIKit.stat_row(
-		I18n.t("Composure"), "%s / %s" % [f["hp"], f["max"]], prev_hp_ratio, hp_ratio,
-		UIKit.GREEN, I18n.t(UIKit.KEYS["composure"]),
-		will_land / whole, will_stop / whole,
-		("+%d" % int(will_land)) if will_land >= 1.0 else ""))
-	v.add_child(UIKit.stat_row(I18n.t("Energy"), "%s / %s" % [f["energy"], f["energyMax"]], prev_energy_ratio, energy_ratio, UIKit.GOLD, I18n.t(UIKit.KEYS["energy"])))
-	var denial_row := UIKit.block("%s %s / %s   ·   %s%s %d   ·   %s %d" % [
-		I18n.t("Reading"), f["turn"], f["turns"],
-		# A wall of nothing is not worth a place on the line.
-		"%s %s   ·   " % [I18n.t("Denial wall"), f["denial"]] if int(f["denial"]) > 0 else "",
-		I18n.t("Left to draw"), f["draw"].size(), I18n.t("Set aside"), f["disc"].size(),
-	], 12, UIKit.DIM)
-	denial_row.tooltip_text = I18n.t(UIKit.KEYS["denial"])
-	denial_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	v.add_child(denial_row)
+	v.add_child(UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.GREEN, PLATE_WIDTH * UIKit.text_scale - 26.0, 10, 0.5,
+		will_land / whole, will_stop / whole))
 
-	# THE PACE: how far short you still are, spread over the readings left. A
-	# reading is six or seven turns against a fixed number, and without this the
-	# only way to learn you were behind was to run out.
-	#
-	# The two numbers are one subtraction: `still` already has this reading's
-	# projection taken off it, so once anything is laid the shortfall belongs to
-	# the readings AFTER this one — and with an empty cross, to this one as well.
-	# Which is why the sentence says "over N readings" and not "after this one":
-	# N counted this reading in one case and not the other, and at reading 1 of 8
-	# with nothing laid it read "8 readings after this one".
-	var still := maxi(0, int(f["max"]) - maxi(0, int(f["hp"])) - int(will_land))
-	var readings_left := maxi(0, int(f["turns"]) - int(f["turn"]) + (0 if will_land > 0.0 else 1))
-	if still > 0:
-		var per := int(ceil(float(still) / float(maxi(1, readings_left))))
-		var pace := UIKit.block(I18n.t("Still to reach: %d over %d reading(s) — about %d each")
-			% [still, readings_left, per], 11,
-			UIKit.RED if readings_left <= 0 else UIKit.DIM)
-		v.add_child(pace)
-	elif int(f["hp"]) < int(f["max"]):
-		v.add_child(UIKit.block(I18n.t("This reading is enough."), 11, UIKit.GREEN))
+	var line := UIKit.hbox(8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(line)
+	var at := UIKit.label("%s / %s" % [f["hp"], f["max"]], 14, UIKit.INK)
+	at.name = "Composure"
+	at.add_theme_font_override("font", UIKit.font("bold"))
+	line.add_child(at)
+	if not is_equal_approx(prev_hp_ratio, hp_ratio):
+		UIKit.pulse(at, UIKit.GREEN if hp_ratio > prev_hp_ratio else UIKit.RED)
+	# As a number as well as a length: a player deciding whether one more card is
+	# worth the energy wants the figure.
+	if will_land >= 1.0:
+		line.add_child(UIKit.label("+%d" % int(will_land), 14, UIKit.GOLD))
+	# A wall of nothing is not worth a place on the line.
+	if int(f["denial"]) > 0:
+		var wall := UIKit.label("%s %s" % [I18n.t("Denial wall"), f["denial"]], 13, UIKit.VIOLET.lightened(0.35))
+		wall.tooltip_text = I18n.t(UIKit.KEYS["denial"])
+		wall.mouse_filter = Control.MOUSE_FILTER_PASS
+		line.add_child(wall)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(gap)
+	line.add_child(UIKit.label("%s %s / %s" % [I18n.t("Reading"), f["turn"], f["turns"]], 13,
+		UIKit.RED if int(f["turn"]) >= int(f["turns"]) else UIKit.DIM))
+	return v
+
+
+## YOUR ENERGY, by your left hand: a wax seal each, the one a card has its price
+## on, and the spent ones pressed flat. With what is left in the deck over them,
+## clear of the fingers.
+func _the_energy(f: Dictionary) -> Control:
+	var v := UIKit.vbox(4)
+	v.name = "Energy"
+	v.tooltip_text = "%s %s / %s. %s" % [I18n.t("Energy"), f["energy"], f["energyMax"], I18n.t(UIKit.KEYS["energy"])]
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.offset_top = -_band_px() * 0.05
+	var piles := UIKit.label("%s %d   ·   %s %d" % [I18n.t("Left to draw"), f["draw"].size(), I18n.t("Set aside"), f["disc"].size()], 12, UIKit.DIM)
+	# On a phone the plate comes down to here.
+	piles.self_modulate.a = 0.0 if Shape.low() else 1.0
+	piles.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.8))
+	piles.add_theme_constant_override("outline_size", 4)
+	v.add_child(piles)
+	var row := UIKit.hbox(4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(row)
+	var have := int(f["energy"])
+	var had := int(f.get("_prevEnergy", have))
+	var most := maxi(int(f["energyMax"]), have)
+	# Smaller past five, so that they stay on their side of the hand.
+	var d := minf(40.0, 184.0 / float(maxi(1, most))) * UIKit.text_scale
+	for i in most:
+		var wax := UIKit.wax(d, i < have)
+		row.add_child(wax)
+		if i >= have and i < had and not UIKit.motion_off():
+			wax.modulate = Color(2.2, 1.7, 1.1)
+			UIKit.bound_tween(wax).tween_property(wax, "modulate", Color.WHITE, UIKit.dur(0.5))
 	return v
 
 
@@ -274,16 +297,16 @@ func _the_notices(f: Dictionary, v: Control) -> void:
 func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	# THE SENTENCE, and the arithmetic under it. What the reader has actually
 	# said to the person across the table is what this game is about; the
-	# per-card totals are only how it scored. Shown even with nothing laid,
-	# where it says what the sitter is doing while they wait — which is why
-	# there is no "SAID SO FAR" caption over it any more. The line says what it
-	# is by being a sentence, and the caption cost a row the scores needed.
+	# per-card totals are only how it scored.
+	# Nothing said yet is nothing to write.
+	if f["cross"].is_empty():
+		return
 	var said := UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 17, UIKit.INK)
 	said.add_theme_font_override("font", UIKit.font("italic"))
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.75))
+	said.add_theme_constant_override("outline_size", 6)
 	v.add_child(said)
-	if f["cross"].is_empty():
-		return
 	var cross_box := HFlowContainer.new()
 	cross_box.alignment = FlowContainer.ALIGNMENT_CENTER
 	cross_box.add_theme_constant_override("h_separation", 6)
@@ -330,8 +353,8 @@ func _the_say() -> Control:
 	var say := UIKit.vbox(8)
 	say.name = "Say"
 	say.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	say.offset_left = -SAY_WIDTH * UIKit.text_scale
-	say.offset_top = _band_px() * 0.34
+	say.offset_left = -(SAY_WIDTH if not Shape.low() else 140.0) * UIKit.text_scale
+	say.offset_top = _band_px() * 0.02
 	var read_btn := UIKit.button(I18n.t("READ IT"), _read_it)
 	read_btn.disabled = not Run.can_read()
 	read_btn.custom_minimum_size.y = 52 * UIKit.text_scale
@@ -345,35 +368,46 @@ func _the_say() -> Control:
 	return say
 
 
-## The line that prints whatever card is under the pointer OR has focus.
+## WHAT A CARD DOES, on a strip over the card itself: the one description of it on
+## this screen. There were two, a line across the table and a tip on the card, saying
+## the same thing in two places.
 ##
-## FOCUS AS WELL AS HOVER, always. A card's full text lives in Godot's hover
-## tooltip, and a keyboard or gamepad cannot hover — so on hover alone a
-## controller player can reach every card, play them, and never read what any
-## of them does.
-func _the_hand_label() -> Control:
-	var hand_label := UIKit.block(I18n.t("Point at a card to read what it does."), 14, UIKit.DIM)
-	hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hand_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# A line's worth, held open, so the layout does not jump every time the
-	# pointer crosses a card. Only the rule is printed here and a rule is a line.
-	hand_label.custom_minimum_size.y = 24 * UIKit.text_scale
-	# On a strip of its own: it is the most-read line in the game and it crosses
-	# gold thread. The caller adds the strip.
-	var strip := UIKit.plate(4, 0.66)
-	strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	strip.add_child(hand_label)
-	_say_on(hand_label, hand_label.text, UIKit.DIM)
-	return hand_label
+## FOCUS AS WELL AS HOVER, always: a keyboard or gamepad cannot hover, and on
+## hover alone a controller player can reach every card, play them, and never read
+## what any of them does.
+func _the_strip(held: Control) -> Label:
+	var strip := UIKit.plate(9, 0.90)
+	strip.name = "Strip"
+	strip.modulate.a = 0.0
+	strip.z_index = 2
+	held.add_child(strip)
+	var l := UIKit.label("", 15, UIKit.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	strip.add_child(l)
+	return l
 
 
-## Prints on the strip, which is as wide as what is on it: a bar across the whole
-## table under four words was the heaviest thing on the screen.
-static func _say_on(l: Label, text: String, color: Color) -> void:
+## Puts `text` over `face`, on one line or two, and inside the window.
+func _say_over(l: Label, face: Control, text: String) -> void:
+	var strip: Control = l.get_parent()
+	var held: Control = strip.get_parent()
 	l.text = text
-	l.add_theme_color_override("font_color", color)
-	var wide := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
-	l.custom_minimum_size.x = minf(ceilf(wide) + 28.0, HAND_LINE * UIKit.text_scale)
+	l.set_meta("of", face.get_instance_id())
+	var font_ := l.get_theme_font("font")
+	var px := l.get_theme_font_size("font_size")
+	var widest := STRIP_WIDTH * UIKit.text_scale
+	var wide := font_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 2.0
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF if wide <= widest else TextServer.AUTOWRAP_WORD_SMART
+	# Two even lines rather than a full one and a word.
+	var w := wide if wide <= widest else minf(widest, wide * 0.5 + 60.0 * UIKit.text_scale)
+	l.custom_minimum_size = Vector2(w, font_.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y)
+	strip.size = strip.get_combined_minimum_size()
+	var mid := face.global_position.x + UIKit.card_face_size().x * 0.5 - held.global_position.x
+	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, 0.0, maxf(0.0, held.size.x - strip.size.x)),
+		-strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0).round()
+	strip.modulate.a = 1.0
+	if is_instance_valid(_sitter) and held.size.x > 0.0:
+		_sitter.look = (mid / held.size.x - 0.5) * 2.4
 
 
 ## The box the hand lives in: a plain Control stacking the drawn hands behind the
@@ -427,7 +461,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 		# _fit_headroom() opens the room; see it for why the fan is not simply
 		# moved down instead.
 		scroll.offset_bottom = _band_px()
-		scroll.offset_left = (SAY_WIDTH + 14) * UIKit.text_scale
+		scroll.offset_left = _side_px()
 		scroll.offset_right = -scroll.offset_left
 		held.add_child(scroll)
 		var headroom := MarginContainer.new()
@@ -480,7 +514,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 	# fan rather than hands holding one.
 	var hands := Table.hands(Run.state.get("marks", []), span, hand_reach)
 	hands.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hands.offset_top = _band_px() - HAND_OVERLAP * UIKit.card_scale()
+	hands.offset_top = _held_px() - HAND_SIZE * UIKit.card_scale()
 	hands.offset_bottom = _held_px()
 	held.add_child(hands)
 	# The cards are laid out by a container, so their width settles a frame after
@@ -502,10 +536,9 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 ## descriptions of one card drift apart, and the one nobody is looking at drifts
 ## first.
 func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
-	# The rule is on the strip at once; the tip has the rest of it, and would
-	# cover the sum being done if every pass of the pointer raised it.
-	face.set_meta("tip_delay", 0.7)
-	var idle := into.text
+	# The strip says it. A tip as well said it twice.
+	face.set_meta("tip_off", true)
+	face.set_meta("look_first", true)
 	var full := str(face.get_meta("line", face.tooltip_text)).replace("\n", " ")
 	if full.strip_edges() == "":
 		return
@@ -522,7 +555,7 @@ func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
 		face.connect(signal_name, func():
 			if not is_instance_valid(into):
 				return
-			_say_on(into, full, UIKit.INK)
+			_say_over(into, face, full)
 			_raise(face, lift)
 		)
 	for signal_name: String in ["mouse_exited", "focus_exited"]:
@@ -530,8 +563,8 @@ func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
 			# Only if this card is still the one being shown: leaving card A
 			# fires AFTER entering card B when the pointer slides between them,
 			# so clearing unconditionally blanks the text just asked for.
-			if is_instance_valid(into) and into.text == full:
-				_say_on(into, idle, UIKit.DIM)
+			if is_instance_valid(into) and into.get_meta("of", 0) == face.get_instance_id():
+				(into.get_parent() as Control).modulate.a = 0.0
 			_raise(face, 1.0)
 		)
 
@@ -562,7 +595,11 @@ func _fit_fan(fan: Control) -> void:
 	var n := fan.get_child_count()
 	if n < 2 or fan.size.x <= 0.0:
 		return
+	# The widest there is, not the size they are meant to have: at a small scale the
+	# words on one can need two units more, and the hand wrapped for the want of them.
 	var card_w := UIKit.card_face_size().x
+	for child in fan.get_children():
+		card_w = maxf(card_w, (child as Control).get_combined_minimum_size().x)
 	var gap := float(FAN_GAP)
 	var need := n * card_w + (n - 1) * gap
 	if need > fan.size.x:
@@ -1121,6 +1158,7 @@ var _revealing := false
 
 ## The hand's faces by card uid, so laying a card can put its burst where the
 ## card WAS — the screen is rebuilt the moment it is laid.
+var _sitter: Control
 var _faces := {}
 
 ## The deck on the table, and the faces just drawn from it, which arrive from

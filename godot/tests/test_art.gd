@@ -369,6 +369,14 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		# A FRAME: assets/art/card/pour-the-tea/0003.png belongs to
 		# card/pour-the-tea, which is animated (see Art.animated()). Each frame
 		# is held to the same size as a still.
+		# THE PIECES OF ONE, for the table (Art.sitter_piece()): square, and all
+		# one size, since they are laid over each other.
+		if id.get_base_dir().get_base_dir() == "sitter" and wanted.has(id.get_base_dir()):
+			var piece := id.get_file().trim_suffix("-softer").trim_suffix("-mended")
+			check(piece in ["body", "head", "lids"], "%s is no piece of a sitter — body, head or lids" % path)
+			var it := Image.load_from_file(ProjectSettings.globalize_path(path))
+			check(it != null and it.get_size() == Vector2i(800, 800), "%s should be 800x800, like the pieces it is laid over" % path)
+			continue
 		var is_frame := not wanted.has(id) and wanted.has(id.get_base_dir())
 		if is_frame:
 			id = id.get_base_dir()

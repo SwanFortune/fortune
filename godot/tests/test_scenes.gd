@@ -1040,9 +1040,14 @@ func _test_the_last_card_floats() -> void:
 			tip_y -= highest * hands.size.y
 		if alone:
 			print("--- floating: fingertips %.1f, the card at its lowest %.1f ---" % [tip_y, card_bottom])
-		if alone and tip_y <= card_bottom:
-			check(false, "the fingertips reach %.0f and the floating card ends at %.0f — it is being held, not floating"
-				% [tip_y, card_bottom])
+		# Under it, or beside it with daylight between: open hands about a card.
+		var beside := INF
+		var bases: Array = TableScript.hand_bases(hands.size, hands.span, reach)
+		for finger in TableScript.finger_geometry(bases[0], hands.size.y, 1.0, reach):
+			beside = minf(beside, face.global_position.x - (hands.global_position.x + finger[2].x + finger[3]))
+		if alone and tip_y <= card_bottom and beside < 6.0:
+			check(false, "the fingertips reach %.0f, the floating card ends at %.0f and they are %.0f from its side — it is being held, not floating"
+				% [tip_y, card_bottom, beside])
 		if not alone and tip_y >= card_bottom:
 			check(false, "the fingertips stop at %.0f, below the cards at %.0f — the fan is not held by anything"
 				% [tip_y, card_bottom])
@@ -1383,7 +1388,7 @@ func _test_the_reading_shows_its_own_maths() -> void:
 	# restore value, so the first version of this passed happily with the
 	# projection deleted. Same for the pile counts against a screen full of
 	# numbers.
-	var composure := _row_text(instance, i18n.t("Composure"))
+	var composure := _text_of(instance.find_child("Composure", true, false).get_parent())
 	if expect_land >= 1 and not composure.contains("+%d" % expect_land):
 		check(false, "this reading would restore %d and the composure row says '%s'"
 			% [expect_land, composure.strip_edges()])

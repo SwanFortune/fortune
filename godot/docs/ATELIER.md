@@ -92,6 +92,11 @@ Pour que le jeu prenne l'image, ouvre `data/base/art_manifest.json`, trouve la
 ligne de ton image et passe `"status": "missing"` à `"wip"` (en cours) ou
 `"final"` (terminée). C'est la seule chose à changer.
 
+En partie, la personne est assise en face de vous, faite de morceaux de **800 × 800**
+dans `assets/art/sitter/<nom>/` : `body`, `head` (et `head-softer`, `head-mended`),
+`lids` (les paupières fermées, seules). Le jeu les fait respirer, cligner des yeux et
+tourner la tête. Un simple portrait dessiné, `sitter/<nom>.png`, passe devant tout ça.
+
 ## 4. Animer une carte ou un portrait
 
 Deux façons, au choix, selon ce que ton logiciel exporte :

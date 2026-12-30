@@ -66,7 +66,9 @@ func _build() -> void:
 ## The sections this view offers — see Mode.gd. The workshop's own two
 ## (the prototype's knobs, the mod packs) are not a player's.
 func _sections() -> Array:
-	return Settings.sections_for(Mode.is_work())
+	var all := Settings.sections_for(Mode.is_work())
+	# A browser has the window and the driver, and a page has no say in either.
+	return all.filter(func(s): return str(s["id"]) != "video") if OS.has_feature("web") else all
 
 
 func _rail() -> Control:

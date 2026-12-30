@@ -51,7 +51,7 @@ func _ready() -> void:
 	# with the interface size, so a wide window gets three columns and a large
 	# text setting drops back to two instead of squeezing them.
 	var room := get_viewport_rect().size.x - 64.0
-	list.columns = clampi(int(room / (460.0 * UIKit.text_scale)), 1, 3)
+	list.columns = clampi(int(room / ((390.0 if Shape.low() else 460.0) * UIKit.text_scale)), 1, 3)
 	list.add_theme_constant_override("h_separation", 10)
 	list.add_theme_constant_override("v_separation", 8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

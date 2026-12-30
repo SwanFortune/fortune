@@ -41,10 +41,10 @@ EOF
 
 targets=("$@")
 if [ ${#targets[@]} -eq 0 ]; then
-  # All three. macOS was left out of this list because its preset did not work
+  # All of them. macOS was left out of this list because its preset did not work
   # — see project.godot's import_etc2_astc comment — which is a reason to fix
   # the preset, not to keep quietly not building it.
-  targets=(Linux Windows macOS)
+  targets=(Linux Windows macOS Web)
 fi
 
 for preset in "${targets[@]}"; do
@@ -52,6 +52,8 @@ for preset in "${targets[@]}"; do
     Linux)   out="../build/linux/parlour.x86_64" ;;
     Windows) out="../build/windows/parlour.exe" ;;
     macOS)   out="../build/macos/parlour.zip" ;;
+    # A folder: the page, the engine and the game. out is the page; what is weighed is the game.
+    Web)     out="../build/web/index.html" ;;
     *) echo "  unknown preset '$preset'"; exit 2 ;;
   esac
   mkdir -p "$(dirname "$out")"
@@ -68,6 +70,7 @@ for preset in "${targets[@]}"; do
   # that only read the exit code. So the artefact is looked at: it has to exist
   # and be a real binary rather than a stub. A megabyte is far under the sixty
   # these actually weigh and far over anything a broken export leaves.
+  [ "$preset" = Web ] && out="../build/web/index.pck"
   if [ ! -s "$out" ]; then
     echo "  FAILED — $preset reported success but wrote no $out"
     exit 1

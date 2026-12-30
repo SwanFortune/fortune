@@ -9,7 +9,7 @@ from glyphs import ZODIAC, arc
 DRAFT = "--draft" in sys.argv
 KEYS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"]
 G = dict(zip(KEYS, ZODIAC)); G["serpentarius"] = [[(-.42, -.85), (-.42, .25)] + arc(0, .25, .42, 180, 0) + [(.42, -.85)], [(-.95, .1), (-.65, -.2), (-.25, .1), (.2, -.2), (.6, .1), (.95, -.2)]]
-EN = {"fire": "#7a1c12", "earth": "#1f4a2a", "air": "#6a5210", "water": "#123a6e"}; RIM = {"fire": "#ff7a40", "earth": "#a6d070", "air": "#ffe49a", "water": "#62b0ff"}
+EN = {"fire": "#4e1510", "earth": "#1c3322", "air": "#4a3a14", "water": "#142c48"}; RIM = {"fire": "#ff7a40", "earth": "#a6d070", "air": "#ffe49a", "water": "#62b0ff"}
 els = {k[7:]: v["element"] for k, v in json.load(open(os.path.join(ROOT, "godot/data/base/art_manifest.json")))["assets"].items() if k.startswith("reader/")}
 os.makedirs(os.path.join(OUT, "reader"), exist_ok=True)
 for i, (k, g) in enumerate(G.items()):

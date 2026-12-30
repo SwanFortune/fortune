@@ -28,7 +28,7 @@ func _ready() -> void:
 	# below). The same band the reading draws them in, so they have not moved.
 	var hands: Control = Table.hands(Run.state.get("marks", []),
 		func() -> Vector2: return Vector2(root.size.x * 0.34, root.size.x * 0.66), Reading.OPEN_REACH)
-	var band := (Reading.HELD_HEIGHT - Reading.CARD_BAND + Reading.HAND_OVERLAP) * UIKit.card_scale()
+	var band := Reading.HAND_SIZE * UIKit.card_scale()
 	hands.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hands.offset_top = -band
 	root.add_child(hands)
@@ -36,7 +36,7 @@ func _ready() -> void:
 	root.add_child(m)
 	var v := UIKit.vbox(14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.custom_minimum_size.x = STAT_WIDTH * UIKit.text_scale
+	v.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 66)
 	# Who it was, as they leave: mended, or as closed as they came.
 	var pair := UIKit.hbox(20)
 	var gone: Dictionary = res.get("sitter", {})
@@ -78,7 +78,7 @@ func _ready() -> void:
 	# margin, and a tally floating in the middle of the table reads as a
 	# different screen from the sentence above it.
 	stats.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	stats.custom_minimum_size.x = STAT_WIDTH * UIKit.text_scale
+	stats.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 66)
 	v.add_child(stats)
 	for line in res.get("lines", []):
 		var row := UIKit.hbox(12)

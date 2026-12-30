@@ -221,17 +221,18 @@ static func hand_bases(s: Vector2, span: Callable, reach: float) -> Array:
 		var measured: Vector2 = span.call()
 		if measured.y > measured.x:
 			centre = (measured.x + measured.y) * 0.5
-			# ON the edges of what is held: the fingertips land on the corner of the
-			# outer cards, and not on their names.
-			half = (measured.y - measured.x) * 0.5 + hand_w * 0.02
+			# BESIDE what is held: the fingers curl in over the corner of the outer
+			# cards, and not over their names.
+			half = (measured.y - measured.x) * 0.5 + hand_w * 0.30
 	# A floor on how close the two hands may come. A single card is barely wider
 	# than one hand, so following its edges puts the palms together over the only
 	# card in play. An OPEN hand needs more room than a closed one — its fingers
 	# curl inward across the palm — so the floor rises as the reach drops.
 	half = maxf(half, hand_w * (0.95 + (1.0 - reach) * 0.35))
 	# And never off the screen, however wide the fan gets.
-	return [Vector2(clampf(centre - half, hand_w * 0.45, s.x * 0.5), s.y),
-		Vector2(clampf(centre + half, s.x * 0.5, s.x - hand_w * 0.45), s.y)]
+	var edge := hand_w * 0.45
+	return [Vector2(clampf(centre - half, edge, s.x * 0.5), s.y),
+		Vector2(clampf(centre + half, s.x * 0.5, s.x - edge), s.y)]
 
 
 ## EVERY MARK ON BOTH HANDS, where it is drawn with the hands at rest, in the

@@ -48,17 +48,18 @@ func _build() -> void:
 	# describing it, and at the old spacing that pushed QUIT off the bottom of a
 	# 720p window — a menu whose last entry you cannot reach is a bug, not a
 	# tight layout.
-	var v := UIKit.vbox(12)
-	v.custom_minimum_size.x = MENU_WIDTH * UIKit.text_scale
+	var v := UIKit.vbox(4 if Shape.low() else 12)
+	v.custom_minimum_size.x = UIKit.fit(MENU_WIDTH * UIKit.text_scale)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 
-	v.add_child(UIKit.block(I18n.t("PARLOUR"), 58, UIKit.GOLD))
+	v.add_child(UIKit.block(I18n.t("PARLOUR"), 36 if Shape.low() else 58, UIKit.GOLD))
 	# The prototype's own words. What this build IS — a port, the engine, the
 	# version — belongs to the workshop, and the credits carry the version for a
 	# player writing a bug report.
-	v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 17, UIKit.INK))
+	if not Shape.low():
+		v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 17, UIKit.INK))
 	if Mode.is_work():
 		v.add_child(UIKit.block(Version.full(), 11, UIKit.DIM))
 
@@ -126,7 +127,9 @@ func _build() -> void:
 			doors.add_child(b)
 		v.add_child(doors)
 	v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
-	v.add_child(UIKit.button(I18n.t("QUIT"), _quit))
+	# A page in a browser is closed by closing it.
+	if not OS.has_feature("web"):
+		v.add_child(UIKit.button(I18n.t("QUIT"), _quit))
 
 	var edits := CardEdits.edit_count()
 	if edits > 0 and Mode.is_work():
