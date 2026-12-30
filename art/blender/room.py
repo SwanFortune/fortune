@@ -141,6 +141,35 @@ def hanging_lamp(x, y, z):
     ball(.03, (x, y, z + .035), mat("bulb", "#ffffff", .5, emit="#ffd9a0", power=14))
 
 
+def outgrowth():
+    """WHAT THE MINITEL HAS STARTED. It stood on the cloth like something put there;
+    now it has been there a while. Roots go out over the baize, behind the pile of cards
+    and never as far as the cup, with a thread of sap in them; moss where they fork; and
+    two or three of its mushrooms have come up where nobody planted them, on the books
+    and at the foot of the candle."""
+    rnd = random.Random(11)
+    barks = [root_(), mat("root2", "#3a2a20", .42, coat=.3, bump=.7, vary=.45, scale=70)]
+    def run(x, y, a, r, n, turn, deep=0):
+        pts = []
+        for i in range(n):
+            pts.append((x, y, .004 + r * (.55 + .5 * math.sin(i * .9 + a))))
+            a += turn + rnd.uniform(-.24, .24); x += .017 * math.cos(a); y += .017 * math.sin(a)
+            if abs(x - .44) < .085 and abs(y - .06) < .11: a += .5 if y > .06 else -.5
+            if i > 2 and deep < 2 and rnd.random() < .22: run(x, y, a + rnd.choice((-1, 1)) * rnd.uniform(.5, .9), r * .62, max(4, (n - i) * 2 // 3), -turn, deep + 1)
+        if len(pts) < 4: return
+        thin = [1.2 - 1.12 * i / (len(pts) - 1) for i in range(len(pts))]
+        tube(pts, r, rnd.choice(barks), "creeper", taper=thin)
+        if deep < 1:
+            k = len(pts) * 2 // 3  # a thread, and it gives out before the root does
+            if k > 3: tube([(px, py - r * .5 * t, pz + r * t * .80) for (px, py, pz), t in zip(pts[:k], thin)], r * .085, sap(), "sap", taper=[1 - .85 * i / (k - 1) for i in range(k)])
+        ex, ey, _ = pts[len(pts) // 3]
+        for _i in range(9): ball(rnd.uniform(.003, .007), (ex + rnd.gauss(0, .012), ey + rnd.gauss(0, .010), .005), moss(), (1, 1, .55), seg=10, name="moss")
+    for x, y, a, r, n, turn in ((.70, .24, 2.95, .0125, 18, .015), (.69, .17, 3.25, .0095, 13, -.02), (.71, .31, 2.6, .0088, 13, .03),
+            (.735, .055, 3.5, .0085, 12, .05), (.98, .16, -.2, .0105, 9, -.05), (.96, .02, -.7, .0080, 8, .02), (.86, .38, 1.9, .0070, 9, .06)): run(x, y, a, r, n, turn)
+    for at, h, r, lean in (((.625, .245, .006), .030, .014, (-.005, -.004)), ((.605, .232, .006), .018, .009, (.004, -.003)), ((.655, .10, .006), .016, .008, (-.004, -.003)),
+            ((.52, .29, .006), .013, .007, (.003, -.002)), ((-.725, .27, .066), .022, .011, (.004, -.004)), ((-.705, .262, .066), .012, .007, (.004, -.002)), ((-.255, .435, .006), .016, .008, (.004, -.003)), ((-.243, .428, .006), .009, .005, (.003, -.002))): toadstool(at, h, r, lean)
+
+
 # ── the three views ──────────────────────────────────────────────────────
 def view_table():
     # THE BACK WALL IS SUNK. From a chair, a table this deep hides a real door up
@@ -171,6 +200,7 @@ def view_table():
     LAYOUT["cup_base"] = to_safe((.235, .30, .012)); LAYOUT["cup_scale"] = round(abs(to_safe((.285, .30, .012))[0] - to_safe((.185, .30, .012))[0]), 5)
     candle(at=(-.30, .47, .004), h=.10, lit=False)
     book(at=(-.80, .32, .004), rot=(0, 0, 14)); book(m=mat("bk2", "#23413a", .7, bump=.2), at=(-.79, .325, .034), rot=(0, 0, 4), scale=.9)
+    outgrowth()
     hanging_lamp(.0, .50, .47)
     bpy.context.view_layer.update()
     body = [o for o in bpy.data.objects if o.name.startswith("minitel_body")][0]; scr = [o for o in bpy.data.objects if o.name.startswith("minitel_screen")][0]
