@@ -157,9 +157,10 @@ func _says_only(where: Node, name: String) -> void:
 	check(not said.contains(kit.el_tag("water")), "%s names the sitter's own element, which no rule reads: %s" % [name, said])
 
 
-## THE PLATE ABOUT THE PERSON SHOWS ALL OF ITSELF at 720p, on a first reading and
-## on the next, for the longest thing it can say: a sign that takes a card and
-## says which. It scrolled, and the line below the fold was that one.
+## THE PLATE ABOUT THE PERSON SHOWS ALL OF ITSELF at 720p: before a card is laid,
+## when a sign that takes one says which, and with everything laid that can be,
+## when the pills under the sentence take a second row off it. It scrolled, and
+## the line below the fold was the one about the card that was taken.
 func _test_the_plate_does_not_scroll() -> void:
 	var settings: Node = root.get_node("Settings")
 	var before := {"locale": settings.get_value("locale"), "animation_scale": settings.get_value("animation_scale")}
@@ -174,11 +175,10 @@ func _test_the_plate_does_not_scroll() -> void:
 		settings.set_value("locale", locale)
 		for i in content.signs.size():
 			run.start_fight({"sitter": content.sitters[i % content.sitters.size()], "quirk": content.signs[i], "kind": "normal"})
-			for turn in 2:
+			for laid in [false, true]:
+				while laid and _lay_one(run):
+					pass
 				var f: Dictionary = run.state["f"]
-				for c in f["hand"].duplicate():
-					if int(c.get("cost", 0)) <= int(run.state["f"]["energy"]):
-						run.lay_card(c["uid"])
 				took += int(f.get("taken", null) != null)
 				var reading: Node = load("res://scenes/Reading.tscn").instantiate()
 				root.add_child(reading)
@@ -186,12 +186,20 @@ func _test_the_plate_does_not_scroll() -> void:
 					await process_frame
 				var column: Control = reading.find_child("Plate", true, false).get_child(0)
 				var hidden: float = column.get_child(0).get_combined_minimum_size().y - column.size.y
-				check(hidden < 1.0, "%s, %s, reading %d: %d px of the plate are under the fold" % [locale, content.signs[i]["k"], turn + 1, hidden])
+				check(hidden < 1.0, "%s, %s, %d cards laid: %d px of the plate are under the fold" % [locale, content.signs[i]["k"], f["cross"].size(), hidden])
 				reading.queue_free()
 				await process_frame
-				if turn == 0:
-					run.state["f"]["_justDiscarded"] = [content.cards_basics[0]["n"], content.cards_basics[1]["n"]]
 	check(took > 0, "one of the signs should have taken a card")
 	for k in before:
 		settings.set_value(k, before[k])
 	done()
+
+
+## Lays the first card there is energy for. False when there is none.
+func _lay_one(run: Node) -> bool:
+	for c in run.state["f"]["hand"]:
+		if int(c.get("cost", 0)) <= int(run.state["f"]["energy"]):
+			var before: int = run.state["f"]["cross"].size()
+			run.lay_card(c["uid"])
+			return run.state["f"]["cross"].size() > before
+	return false

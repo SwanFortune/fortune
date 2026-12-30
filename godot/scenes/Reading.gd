@@ -159,7 +159,7 @@ func _the_sitter(f: Dictionary) -> Control:
 	var prev_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 	var header := UIKit.hbox(14)
 	header.add_child(UIKit.sitter_portrait(s, hp_ratio, Art.sitter_mood(s, hp_ratio), Art.sitter_mood(s, prev_ratio)))
-	var header_text := UIKit.vbox(4)
+	var header_text := UIKit.vbox(2)
 	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_text.add_child(UIKit.block(I18n.sitter_field(s, "name"), 21, UIKit.INK))
 	header_text.add_child(_what_they_are(f))
@@ -179,7 +179,7 @@ func _the_sitter(f: Dictionary) -> Control:
 ## taken before you start — and it was visible only on the map, one screen back.
 func _what_they_are(f: Dictionary) -> Control:
 	var s: Dictionary = f["sitter"]
-	var row := UIKit.vbox(6)
+	var row := UIKit.vbox(3)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var job := UIKit.job_note(s)
 	row.add_child(job if job != null else UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
@@ -252,9 +252,10 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 ## say, and an empty container would still take a gap in the column.
 ##
 ## There is room for one line under the pace before the plate scrolls at 720p, and
-## the card that was taken used to be the line under the fold.
+## the card that was taken used to be the line under the fold. Said until the first
+## card is laid: from then on the pills need the height, and it has been read.
 func _the_notices(f: Dictionary, v: Control) -> void:
-	if f.get("taken", null) != null:
+	if f.get("taken", null) != null and f["cross"].is_empty():
 		# The card by its name in the player's language, not the English key it
 		# is stored under.
 		var taken: Dictionary = Content.get_card(str(f["taken"]))
