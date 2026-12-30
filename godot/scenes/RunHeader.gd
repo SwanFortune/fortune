@@ -47,14 +47,19 @@ static func _bar(host: Node) -> Control:
 	var icon := UIKit.kind_icon(el, int(17 * UIKit.text_scale), UIKit.el_color(el))
 	if icon != null:
 		bar.add_child(icon)
-	bar.add_child(UIKit.label(I18n.reader_field(reader, "name"), 13, UIKit.INK))
+	var who := UIKit.label(I18n.reader_field(reader, "name"), 13, UIKit.INK)
+	# Which evening it is, on the hover, and written out on the page a run ends with:
+	# a number nobody reads during it took the width MENU needed.
+	who.tooltip_text = "%s %s. %s" % [I18n.t("Evening no."), st.get("seed", ""),
+		I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again.")]
+	who.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar.add_child(who)
 
 	bar.add_child(_stat(I18n.t("Faith"), str(st.get("faith", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["faith"])))
 	bar.add_child(_stat(I18n.t("Centimes"), str(st.get("coin", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["centimes"])))
 	bar.add_child(_stat(I18n.t("Mended"), str(st.get("mended", 0)), UIKit.GREEN, ""))
-	# WHICH RUN THIS IS — the difficulty and the seed chosen on the sign screen.
-	# Without them a player halfway up the ladder cannot tell a hard run from an
-	# ordinary one, and a seed handed to somebody else is unverifiable.
+	# WHICH RUN THIS IS. Without it a player halfway up the ladder cannot tell a hard
+	# run from an ordinary one.
 	var level := int(st.get("level", 0))
 	if level > 0:
 		var rung: Dictionary = {}
@@ -63,19 +68,6 @@ static func _bar(host: Node) -> Control:
 				rung = r
 		bar.add_child(_stat(I18n.t("Level"), str(level), UIKit.RED,
 			I18n.t(str(rung.get("text", "")))))
-	var seed_text := str(st.get("seed", ""))
-	if seed_text != "" and not Shape.low():
-		var seed_stat := _stat(I18n.t("Evening no."), seed_text, UIKit.DIM,
-			I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again."))
-		# A seed can be a sentence, and it is the one thing here that may be cut:
-		# whole on the hover, and on the page a run ends with.
-		var typed: Label = seed_stat.get_child(1)
-		typed.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		typed.clip_text = true
-		typed.custom_minimum_size.x = 62 * UIKit.text_scale
-		typed.tooltip_text = seed_text
-		bar.add_child(seed_stat)
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)

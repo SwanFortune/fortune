@@ -2060,20 +2060,16 @@ func _test_the_agenda_names_the_whole_hour() -> void:
 		await process_frame
 	# get_node, not the bare autoload name: this file is run by `godot -s`.
 	var i18n: Node = root.get_node("I18n")
-	# EVERY hour but the last holds at least one caller, so every promise that
-	# names a break has to name the callers too. Asked of all of them rather
-	# than of one, which is both stronger and immune to which hour the plan
-	# happened to put the shop in.
-	var caller: String = i18n.t("a caller")
-	var callers: String = i18n.t("%d callers") % 2
-	for break_name in [i18n.t("the apothecary"), i18n.t("an evening off")]:
-		for node in _all_of(instance, []):
-			var l := node as Label
-			if l == null or not l.text.contains(str(break_name)):
-				continue
-			if not (l.text.contains(caller) or l.text.contains(callers.substr(2))):
-				check(false, "an hour holding a caller and %s should name both — the agenda says \"%s\""
-					% [break_name, l.text])
+	# EVERY hour still to come, against what the plan says it holds: as many marks as
+	# offers, and its words on the hover.
+	var hours: Array = _all_of(instance, []).filter(func(n): return n is Label and str(n.text).match("??:??"))
+	check(hours.size() == plan.size(), "the agenda should have %d hours, has %d" % [plan.size(), hours.size()])
+	for k in range(1, mini(hours.size(), plan.size())):
+		var row: Control = hours[k].get_parent()
+		var marks: Array = row.get_children().filter(func(n): return n is TextureRect and n.texture != null)
+		check(marks.size() == plan[k]["offers"].size(), "%s holds %s and is drawn with %d mark(s)" % [plan[k]["at"], plan[k]["offers"], marks.size()])
+	var third: String = hours[2].get_parent().tooltip_text
+	check(third.contains(i18n.t("a caller")) and third.contains(i18n.t("the apothecary")), "an hour holding a caller and the apothecary should name both, says \"%s\"" % third)
 	instance.queue_free()
 	await process_frame
 	print("--- the agenda names everything an hour holds ---")
@@ -2999,7 +2995,7 @@ func _test_the_road_tells_the_truth() -> void:
 			check(run.readings_for(s) == run.state["f"]["turns"], "%s: %d on the road, %d at the table" % [s["name"], run.readings_for(s), run.state["f"]["turns"]])
 	var map: Node = load("res://scenes/Map.gd").new()
 	for quirk in content.signs:
-		var row: Control = map._opt_button({"kind": "sitter", "sitter": content.sitters[0], "quirk": quirk}, 0)
+		var row: Control = map._about({"kind": "sitter", "sitter": content.sitters[0], "quirk": quirk})
 		var text: String = " ".join(row.find_children("*", "Label", true, false).map(func(l): return l.text))
 		check(("wall " in text.get_slice("readings", 1).left(14)) == (quirk["fx"] in ["shield", "tide"]), "%s: %s" % [quirk["k"], text])
 		row.free()

@@ -51,6 +51,14 @@ func _test_every_screen_fits() -> void:
 	# The largest text a player can ask for.
 	settings.set_value("text_scale", float(settings.DEFS["text_scale"][2]))
 	_sit_down()
+	# With codes in the directory, which is a row more on the Minitel's plate.
+	var minitel: Node = root.get_node("Minitel")
+	# The longest last, since the last found are the ones shown: the ones found depend on
+	# the evening, and it was an evening of long names that ran HANG UP off a phone.
+	var codes: Array = root.get_node("Content").minitel_codes.keys()
+	codes.sort_custom(func(a, b): return str(a).length() < str(b).length())
+	for code in codes:
+		minitel.hear(code)
 	for path in ["MainMenu", "SignSelect", "Map", "Reading", "MinitelScreen", "SettingsMenu", "HowToPlay", "Records", "RunOver"]:
 		var screen: Node = load("res://scenes/%s.tscn" % path).instantiate()
 		root.add_child(screen)
@@ -212,3 +220,85 @@ func _says(at: Node, words: String) -> bool:
 	if at is Label and (at as Label).text == words:
 		return true
 	return at.get_children().any(func(c): return _says(c, words))
+
+
+## THE DOOR TELLS ONE AT A TIME. A finger's press reads them and the button lets them in;
+## with a pointer, being on them reads them and a press lets them in.
+func _test_the_door_is_read_before_it_is_opened() -> void:
+	run.state = run.fresh("the door")
+	run.pick_reader(0)
+	run.take_pick(0)
+	var i18n: Node = root.get_node("I18n")
+	var names: Array = run.state["options"].map(func(o): return i18n.sitter_field(o["sitter"], "name") if o.has("sitter") else "")
+	check(names.size() > 1 and names[1] != "", "this wants two people at the door")
+	var map: Control = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(map)
+	for k in 3:
+		await process_frame
+	var about: Node = map.find_child("About", true, false)
+	var people: Array = map.find_child("People", true, false).get_children()
+	check(_says(about, names[0]) and not _says(about, names[1]), "the first one should be told, and only them")
+	shape.by_touch = true
+	# The one already looked at: a finger that lands there has read nothing yet.
+	for tile: Control in [people[0], people[1]]:
+		for down in [true, false]:
+			var tap := InputEventMouseButton.new()
+			tap.button_index = MOUSE_BUTTON_LEFT
+			tap.pressed = down
+			tap.position = tile.get_global_rect().get_center()
+			tap.global_position = tap.position
+			tile.gui_input.emit(tap)
+		await process_frame
+		check(run.state["screen"] == "map", "a finger's first press let somebody in")
+	check(_says(about, names[1]) and not _says(about, names[0]), "a press on the second should tell the second")
+	check(map.find_child("Go", true, false) != null, "and there should be a button to let them in")
+	shape.by_touch = false
+	map.queue_free()
+	await process_frame
+	done()
+
+
+## Whoever is at the door, what there is to know about them ends on the screen, and so
+## does the button. In French, whose sentences are the longer ones.
+func _test_whoever_knocks_fits() -> void:
+	var content: Node = root.get_node("Content")
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	run.state = run.fresh("fits")
+	run.pick_reader(0)
+	run.take_pick(0)
+	var all: Array = []
+	for i in content.signs.size():
+		var s: Dictionary = content.sitters[i % content.sitters.size()].duplicate(true)
+		all.append({"kind": "elite", "sitter": run.elite_of(s, true), "quirk": content.signs[i]})
+	for e in content.events + [content.shop]:
+		all.append({"kind": "break", "rest": e})
+	all.append({"kind": "boss", "sitter": content.boss, "quirk": content.signs[0]})
+	for px: Vector2i in [PHONE, Vector2i(1280, 720)]:
+		root.size = px
+		shape.fit(Vector2(px))
+		for k in range(0, all.size(), 4):
+			run.state["options"] = all.slice(k, k + 4)
+			var map: Control = load("res://scenes/Map.tscn").instantiate()
+			root.add_child(map)
+			for i in run.state["options"].size():
+				map._look_at(i)
+				for f in 3:
+					await process_frame
+				var foot: float = map.find_child("About", true, false).get_global_rect().end.y
+				check(map.get_combined_minimum_size().x <= root.get_visible_rect().size.x and _widest(map) <= root.get_visible_rect().size.x, "%s: %s pushes the page %dpx wide" % [px, _of(run.state["options"][i]), _widest(map)])
+				check(foot <= root.get_visible_rect().size.y, "%s: %s runs %dpx off the bottom" % [px, _of(run.state["options"][i]), foot - root.get_visible_rect().size.y])
+			map.queue_free()
+			await process_frame
+	settings.set_value("locale", tongue)
+	done()
+
+
+func _of(o: Dictionary) -> String:
+	return "%s, %s" % [o["sitter"]["name"], o["quirk"]["k"]] if o.has("sitter") else str(o["rest"]["title"])
+
+
+
+func _widest(page: Node) -> float:
+	return page.find_children("*", "Button", true, false).reduce(func(far, b): return maxf(far, b.get_global_rect().end.x), 0.0)

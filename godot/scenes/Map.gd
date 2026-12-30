@@ -22,7 +22,7 @@ func _ready() -> void:
 	v.add_child(RunHeader.build(self))
 	v.add_child(UIKit.block("%s %d · %s" % [
 		I18n.t("NIGHT"), int(st["night"]) + 1, I18n.t("Who knocks tonight?")
-	], 26, UIKit.INK))
+	], 20 if Shape.low() else 26, UIKit.INK))
 
 	# THE AGENDA down the left, the hour's callers on the right. The night is
 	# planned before it starts (Run.make_plan) so it can be READ before it
@@ -35,30 +35,45 @@ func _ready() -> void:
 	book.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	page.add_child(book)
 
-	var scroll := UIKit.scroll()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(scroll)
+	# WHO IS THERE, standing at the door, and under them the one you are looking at.
+	# Every rule, job and quotation of all of them was on the screen at once: two hundred
+	# words to read before letting anybody in.
+	var middle := UIKit.vbox(6 if Shape.low() else 16)
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(middle)
 	# And stops short of the door.
 	var doorway := Control.new()
 	doorway.custom_minimum_size.x = DOORWAY
 	doorway.visible = not Shape.low()
 	doorway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(doorway)
-	var list := UIKit.vbox(8)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-
+	var people := UIKit.hbox(8 if Shape.low() else 14)
+	people.name = "People"
+	middle.add_child(people)
 	var opts: Array = st["options"]
 	for i in opts.size():
-		var row := _opt_button(opts[i], i)
-		list.add_child(row)
+		var tile := _at_the_door(opts[i], i)
+		people.add_child(tile)
 		# Each option arrives on a knock. The staggering is small on purpose:
 		# this is a beat, not a cutscene, and it is over before someone who has
 		# seen it forty times can be annoyed by it.
-		UIKit.animate_in(row, KNOCKS[mini(i, KNOCKS.size() - 1)] + 0.05)
+		UIKit.animate_in(tile, KNOCKS[mini(i, KNOCKS.size() - 1)] + 0.05)
+	_plate = UIKit.plate(8 if Shape.low() else 18, 0.86)
+	_plate.name = "About"
+	middle.add_child(_plate)
+	var told := UIKit.hbox(14)
+	_plate.add_child(told)
+	var go := UIKit.button("", func(): _choose(_at))
+	go.name = "Go"
+	go.size_flags_vertical = Control.SIZE_SHRINK_END
+	go.custom_minimum_size.y = 40 if Shape.low() else 48
+	UIKit.style_primary(go)
+	told.add_child(go)
+	if not opts.is_empty():
+		_look_at(0)
 	# The night's options, not the run header above them — the header is chrome,
 	# and landing on its DECK chip would make the first key press do nothing useful.
-	UIKit.focus_first(list)
+	UIKit.focus_first(people)
 	_knock(root)
 
 
@@ -114,10 +129,11 @@ func _knock(root: Control) -> void:
 ## PAST hours name who came and how it went; FUTURE hours give the shape only —
 ## a name would give the night away. Built from Run.state's plan, which is
 ## decided at the start of the night for exactly this reason.
-## Wider than it was (214), because an hour names everything it holds now and
-## "a caller or someone difficult or an evening off" wrapped to three lines in
-## the old column, which ran the rows into each other.
-const AGENDA_WIDTH := 248.0
+##
+## An hour to come is what it holds, drawn: a person, a difficult one, a flask, a moon.
+## It was a sentence for each, eight of them, and the page was the longest text on the
+## screen. The words are on the hover, and the same marks stand by the names at the door.
+const AGENDA_WIDTH := 168.0
 
 ## The room left on the right for the door to be a door in.
 const DOORWAY := 236.0
@@ -219,14 +235,14 @@ func _agenda(st: Dictionary) -> Control:
 	# Spaced, not flush: a promise long enough to wrap needs a gap under it or
 	# the next hour reads as part of the same sentence.
 	var col := UIKit.vbox(6)
-	col.custom_minimum_size.x = AGENDA_WIDTH * UIKit.text_scale
+	col.custom_minimum_size.x = (112.0 if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(UIKit.block(I18n.t("THE EVENING"), 11, UIKit.GOLD))
 
 	for step in plan.size():
 		var slot: Dictionary = plan[step]
 		var row := UIKit.hbox(8)
-		row.custom_minimum_size.y = 30 * UIKit.text_scale
+		row.custom_minimum_size.y = (26 if Shape.low() else 34) * UIKit.text_scale
 		var past: bool = step < now
 		var here: bool = step == now
 		var hour := UIKit.label(str(slot.get("at", "")), 12,
@@ -234,124 +250,186 @@ func _agenda(st: Dictionary) -> Control:
 		hour.custom_minimum_size.x = 44 * UIKit.text_scale
 		row.add_child(hour)
 
-		var text := ""
-		var tint := Color(UIKit.INK, 0.62)
 		if past:
 			var done: Dictionary = log[step] if step < log.size() and typeof(log[step]) == TYPE_DICTIONARY else {}
-			text = _who_it_was(done)
 			# An hour that has happened is not a plan any more, it is a
 			# result — and the whole run is about which of them went home
 			# whole, so that is what the page records.
-			match str(done.get("outcome", "")):
-				"mended":
-					tint = UIKit.GREEN
-				"left":
-					tint = UIKit.RED
-				_:
-					tint = UIKit.DIM
-		elif here:
-			text = I18n.t("now")
-			tint = UIKit.GOLD
+			var tint: Color = {"mended": UIKit.GREEN, "left": UIKit.RED}.get(str(done.get("outcome", "")), UIKit.DIM)
+			var line := UIKit.block(_who_it_was(done), 12, tint)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(line)
 		else:
 			var offers: Array = slot.get("offers", [])
-			text = _promise(offers)
+			row.tooltip_text = _promise(offers)
+			row.mouse_filter = Control.MOUSE_FILTER_PASS
 			if offers.has("boss"):
-				tint = UIKit.RED
-		# block(), not label(): an hour that offers three things is a longer
-		# sentence than the column is wide, and a clipped promise is worse than
-		# a wrapped one.
-		var line := UIKit.block(text, 12, tint)
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(line)
+				# He takes the hour alone, and is worth his name.
+				row.add_child(UIKit.label(_promise(offers), 12, UIKit.RED))
+			else:
+				for o in offers:
+					row.add_child(_mark_of(str(o), 20, UIKit.GOLD if here else Color(UIKit.INK, 0.62)))
 		col.add_child(row)
 	return col
 
 
-func _opt_button(o: Dictionary, i: int) -> Control:
-	var lines: Array = []
-	var leading: Control = null
-	var tip := ""
-	match o["kind"]:
-		"sitter", "elite", "boss":
-			var s: Dictionary = o["sitter"]
-			var q: Dictionary = o["quirk"]
-			# Through I18n: these went to the screen as raw English, on a map
-			# whose every other word was French.
-			var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
-			var pronoun := str(s.get("p", "they"))
-			lines.append(["%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK])
-			var job := UIKit.job_note(s, true)
-			var facts := I18n.t("composure %s · %s readings") % [s["max"], Run.readings_for(s)]
-			# Two signs in twelve put up a wall. "Denial 5" beside the other ten was a
-			# number that did nothing. One is up from the start, the other comes in.
-			match str(q.get("fx", "")):
-				"shield": facts += " " + I18n.t("· wall %s") % s["denial"]
-				"tide": facts += " · " + I18n.t("wall up to %s") % s["denial"]
-			lines.append([facts if job != null else "%s · %s" % [I18n.sitter_field(s, "role"), facts], 12, UIKit.DIM])
-			# WHAT THEY BRING TO THE TABLE, set the way the reading sets it: the
-			# sign, the job, and an elite's twist. The mechanic is on the row and
-			# the writing is on the hover, out of the content's own two fields.
-			# An elite's twist changes composure, denial, readings or hand size,
-			# and was once applied with nothing said.
-			var notes := UIKit.hbox(18)
-			notes.add_child(UIKit.sign_note(q, s, true))
-			(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.5
-			if job != null:
-				notes.add_child(job)
-			lines.append(notes)
-			var tw: Dictionary = s.get("twist", {})
-			if tw.get("t", "") != "":
-				lines.append(UIKit.rule_note(I18n.t("ELITE"), I18n.fill(I18n.twist_text(tw), pronoun), "", UIKit.RED))
-			# HOW YOUR DECK LINES UP, which is the actual question being asked
-			# and which the screen made you answer from memory. A card whose
-			# element matches the sign's is worth +2 on every single play of it
-			# (Rules.simulate), so "how many of mine are Water" is the one number
-			# that decides whether this caller is easy or a wall — and the deck
-			# is thirty cards down a menu two screens away. A hover away, or a pause
-			# on it with the keys: on the row it was a fourth sentence to read.
-			tip = _deck_against(q)
-			var brings := UIKit.block(I18n.sitter_field(s, "brings"), 12, UIKit.DIM)
-			brings.add_theme_font_override("font", UIKit.font("italic"))
-			lines.append(brings)
-			# Their face: it is a person at the door, and choosing who comes in is
-			# choosing between people.
-			leading = _caller(s)
-		"break":
-			# THE EVENT'S OWN WORDS, in the player's language, and the right ones.
-			#
-			# Two faults in three lines. The words were printed straight from the
-			# data, so a French map read an English event — the translations
-			# exist, keyed by slug, and nothing looked them up. And the sentence
-			# shown was the event's `line`, which is the one the choice screen
-			# says once you are in the room; the prototype shows its `body` here
-			# (v23 ~2721), which is the situation. The port said the same
-			# sentence twice and never showed the other one at all.
-			var rest: Dictionary = o["rest"]
-			var rid := "event/" + Art.slug(str(rest.get("title", "")))
-			if rest.get("kind", "") == "SHOP":
-				lines.append([I18n.t("THE APOTHECARY"), 17, UIKit.GOLD])
-				lines.append([I18n.content("shop", "title", str(rest.get("title", ""))), 12, UIKit.DIM])
-			else:
-				lines.append([I18n.content(rid, "head", str(rest.get("head", "EVENT"))), 13, UIKit.GOLD])
-				lines.append([I18n.content(rid, "title", str(rest.get("title", ""))), 17, UIKit.INK])
-				lines.append([I18n.content(rid, "body", str(rest.get("body", ""))), 12, UIKit.DIM])
-			# WHAT IT COSTS, where it is chosen (Run.talk()).
-			var cost := int(round(Run.talk_per_break() * 100.0))
-			if cost > 0 and not bool(rest.get("secret", false)):
-				lines.append([I18n.t("Whoever you leave outside will talk: +%s%% composure to move for everyone after.") % cost, 12, UIKit.RED])
-	var row := UIKit.panel_button(lines, _choose.bind(i), true, tip, leading)
-	var col := row.find_child("Lines", true, false)
-	if col != null:
-		(col as VBoxContainer).add_theme_constant_override("separation", 5)
-	return row
+## What an hour holds, as a mark: one of the "hour" icons.
+func _mark_of(kind: String, px: int, tint: Color) -> Control:
+	var out := TextureRect.new()
+	out.texture = Icons.texture("hour", "event" if kind == "secret" else kind, px * 2, UIKit.RED.lightened(0.15) if kind in ["elite", "boss"] else tint)
+	out.custom_minimum_size = Vector2(px, px) * UIKit.text_scale
+	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	out.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return out
 
 
-## Who is at the door: their portrait as they arrive, closed.
-func _caller(s: Dictionary) -> Control:
-	var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
-	face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 0.92
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return face
+func _kind_of(o: Dictionary) -> String:
+	if o["kind"] != "break":
+		return str(o["kind"])
+	return "shop" if str(o["rest"].get("kind", "")) == "SHOP" else "event"
+
+
+var _plate: PanelContainer
+var _at := -1
+
+## One of them at the door: a face, a name, and how much there is to move.
+##
+## BEING ON ONE READS THEM, by the arrows or by the pointer, and pressing lets them in.
+## A finger has neither, so its press reads and the button under them lets them in.
+func _at_the_door(o: Dictionary, i: int) -> Control:
+	var low := Shape.low()
+	# Smaller when the words are larger: the two share one height.
+	var crowd := minf(1.0, 3.6 / Run.state["options"].size())
+	var size := UIKit.PORTRAIT_SLOT * crowd * (0.74 if low else 1.42) / maxf(1.0, UIKit.text_scale)
+	var col := UIKit.vbox(2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := ""
+	var under := ""
+	if o["kind"] == "break":
+		var stand := CenterContainer.new()
+		stand.custom_minimum_size = size
+		stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stand.add_child(_mark_of(_kind_of(o), 44 if low else 80, UIKit.GOLD))
+		col.add_child(stand)
+		var rest: Dictionary = o["rest"]
+		title = I18n.t("THE APOTHECARY") if _kind_of(o) == "shop" else I18n.content("event/" + Art.slug(str(rest.get("title", ""))), "head", str(rest.get("head", "EVENT")))
+	else:
+		var s: Dictionary = o["sitter"]
+		var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
+		face.custom_minimum_size = size
+		col.add_child(face)
+		title = I18n.sitter_field(s, "name")
+		under = I18n.t("composure %s") % s["max"]
+	var name_ := UIKit.block(title, 13 if low else 16, UIKit.RED.lightened(0.2) if o["kind"] in ["elite", "boss"] else UIKit.INK)
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(name_)
+	# On a phone it is said once, below.
+	if under != "" and not low:
+		var much := UIKit.label(under, 12, UIKit.DIM)
+		much.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(much)
+	var tile := UIKit.panel_button([col], func():
+		if Shape.by_touch:
+			_look_at(i)
+		else:
+			_choose(i))
+	tile.size_flags_horizontal = Control.SIZE_FILL
+	tile.custom_minimum_size.x = maxf(size.x + 24.0, 124.0)
+	tile.focus_entered.connect(_look_at.bind(i))
+	tile.mouse_entered.connect(_look_at.bind(i))
+	return tile
+
+
+func _look_at(i: int) -> void:
+	if i == _at or _plate == null:
+		return
+	_at = i
+	var o: Dictionary = Run.state["options"][i]
+	# The words are changed and the button is not: it may be what the player is on.
+	var row: HBoxContainer = _plate.get_child(0)
+	if row.get_child_count() > 1:
+		var old := row.get_child(0)
+		row.remove_child(old)
+		old.queue_free()
+	var words := _about(o)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	row.move_child(words, 0)
+	(row.get_child(1) as Button).text = I18n.t("TAKE THE HOUR") if o["kind"] == "break" else I18n.t("LET THEM IN")
+
+
+## What there is to know about one of them before opening.
+func _about(o: Dictionary) -> VBoxContainer:
+	var low := Shape.low()
+	var v := UIKit.vbox(4 if low else 8)
+	# Takes a second line rather than pushing the page off the side.
+	var head := HFlowContainer.new()
+	head.add_theme_constant_override("h_separation", 8)
+	head.add_child(_mark_of(_kind_of(o), 20, UIKit.GOLD))
+	v.add_child(head)
+	if o["kind"] == "break":
+		# THE EVENT'S OWN WORDS, in the player's language, and the right ones: its
+		# `body`, which is the situation (v23 ~2721), and not the `line` the choice
+		# screen says once you are in the room.
+		var rest: Dictionary = o["rest"]
+		var rid := "event/" + Art.slug(str(rest.get("title", "")))
+		if _kind_of(o) == "shop":
+			head.add_child(UIKit.label(I18n.t("THE APOTHECARY"), 17, UIKit.GOLD))
+			v.add_child(UIKit.block(I18n.content("shop", "title", str(rest.get("title", ""))), 14, UIKit.INK))
+		else:
+			head.add_child(UIKit.label(I18n.content(rid, "title", str(rest.get("title", ""))), 17, UIKit.INK))
+			v.add_child(UIKit.block(I18n.content(rid, "body", str(rest.get("body", ""))), 13, UIKit.DIM))
+		# WHAT IT COSTS, where it is chosen (Run.talk()).
+		var cost := int(round(Run.talk_per_break() * 100.0))
+		if cost > 0 and not bool(rest.get("secret", false)):
+			v.add_child(UIKit.block(I18n.t("Whoever you leave outside will talk: +%s%% composure to move for everyone after.") % cost, 13, UIKit.RED.lightened(0.15)))
+		return v
+
+	var s: Dictionary = o["sitter"]
+	var q: Dictionary = o["quirk"]
+	var hard: bool = o["kind"] != "sitter"
+	# Through I18n: these went to the screen as raw English, on a map
+	# whose every other word was French.
+	var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
+	head.add_child(UIKit.label("%s%s" % [tag, I18n.sitter_field(s, "name")], 17 if low else 20, UIKit.RED.lightened(0.2) if hard else UIKit.INK))
+	var job := UIKit.job_note(s, true)
+	var facts := I18n.t("composure %s · %s readings") % [s["max"], Run.readings_for(s)]
+	# Two signs in twelve put up a wall. "Denial 5" beside the other ten was a
+	# number that did nothing. One is up from the start, the other comes in.
+	match str(q.get("fx", "")):
+		"shield": facts += " " + I18n.t("· wall %s") % s["denial"]
+		"tide": facts += " · " + I18n.t("wall up to %s") % s["denial"]
+	var facts_l := UIKit.label(facts if job != null else "%s · %s" % [I18n.sitter_field(s, "role"), facts], 12, UIKit.DIM)
+	facts_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(facts_l)
+	# WHAT THEY BRING TO THE TABLE, set the way the reading sets it: the
+	# sign, the job, and an elite's twist. The mechanic is on the row and
+	# the writing is on the hover, out of the content's own two fields.
+	# An elite's twist changes composure, denial, readings or hand size,
+	# and was once applied with nothing said.
+	var notes := UIKit.hbox(18)
+	notes.add_child(UIKit.sign_note(q, s, true))
+	(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4
+	if job != null:
+		notes.add_child(job)
+	v.add_child(notes)
+	var tw: Dictionary = s.get("twist", {})
+	if tw.get("t", "") != "":
+		v.add_child(UIKit.rule_note(I18n.t("ELITE"), I18n.fill(I18n.twist_text(tw), str(s.get("p", "they"))), "", UIKit.RED, "", true))
+	# HOW YOUR DECK LINES UP, which is the actual question being asked and which the
+	# screen made you answer from memory: a card of the sign's element is worth +2 on
+	# every single play of it (Rules.simulate).
+	# Neither line below is a rule: they go when there is no room for them.
+	var room := not low and UIKit.text_scale <= 1.0
+	if room:
+		v.add_child(UIKit.block(_deck_against(q), 12, UIKit.DIM))
+	if room:
+		var brings := UIKit.block(I18n.sitter_field(s, "brings"), 13, UIKit.DIM)
+		brings.add_theme_font_override("font", UIKit.font("italic"))
+		v.add_child(brings)
+	return v
 
 
 func _choose(i: int) -> void:

@@ -116,9 +116,11 @@ func _build() -> void:
 	plate.add_child(outer)
 
 	outer.add_child(UIKit.block(I18n.t("MINITEL"), 26, UIKit.GOLD))
-	outer.add_child(UIKit.block(
-		I18n.t("It took root on the sideboard, where the telephone used to be. Nobody paid the bill, and it never stopped growing."),
-		12, UIKit.DIM))
+	# A phone has not the height for the story and a row of codes.
+	if not Shape.low():
+		outer.add_child(UIKit.block(
+			I18n.t("It took root on the sideboard, where the telephone used to be. Nobody paid the bill, and it never stopped growing."),
+			12, UIKit.DIM))
 	outer.add_child(_composer())
 	outer.add_child(_function_keys())
 	var found := _found()
