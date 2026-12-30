@@ -15,6 +15,9 @@ extends "res://tests/harness.gd"
 
 const Player := preload("res://tests/evening_player.gd")
 const EVENINGS := 39      # three for each of the thirteen readers
+## The one who plans is held to a band, and on thirty-nine evenings the same game read
+## 90% where a hundred and fifty-six said 78%.
+const PLANNED := 117
 
 var _planner: Array = []
 var _beginner: Array = []
@@ -24,7 +27,7 @@ var _shut: Array = []
 func setup() -> void:
 	root.get_node("Content").reload()
 	var player := Player.new(root)
-	for i in EVENINGS:
+	for i in PLANNED:
 		_planner.append(player.play("evening-%d" % i, 0, "", i))
 	player.policy = "shut"
 	for i in EVENINGS:

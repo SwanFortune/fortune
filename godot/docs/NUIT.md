@@ -25,7 +25,7 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       mains plus grandes ; personnages refaits, de face et animés.
 - [x] Export web, jouable au doigt sur un téléphone à l'horizontale (pas de vertical).
 
-- [x] Difficulté : Maire à 140, Ermite une fois par visite, niveaux 2 et 4 refaits.
+- [x] Difficulté : Maire à 150, Ermite une fois par visite, niveaux 2 et 4 refaits.
 - [x] Pauses non limitées, mais chacune rend les suivants 5 % plus lourds, et
       l'apothicaire monte ses prix. Mesuré : tout refuser finit 31 % des parties,
       recevoir tout le monde 76 %, y mêler l'apothicaire 87 %. Avant : 96, 80 et 96.
@@ -81,6 +81,11 @@ débutant 46 %.
 - [x] Le débutant simulé ne posait rien contre le Lion et le Bélier : ses chiffres
       parlaient de deux signes, pas du jeu.
 
+- [x] Neuf rares et trois peu communes refaites, deux marques de build ajoutées (le fil
+      pour un seul élément, la roue pour en changer). Au niveau 3, six façons de bâtir son
+      paquet finissent entre 79 et 87 %. Joueur qui calcule 78 % (76 avant), débutant 51 %
+      (40 avant), niveau 3 50 %, niveau 5 21 %.
+
 ## Fait
 
 - Minitel plus sombre et plus organique, images sur son écran, codes de deux à
@@ -101,4 +106,6 @@ débutant 46 %.
 
 - « Brûler une carte » choisit seul, et détruit presque toujours une des meilleures.
   Conseil : laisser choisir la carte.
-- Les cartes rares sont les plus faibles : 9 sur 10 affaiblissent le paquet.
+- Huit voyantes ont un bonus fixe qu'aucun paquet ne fait grandir (toutes sauf Verseau,
+  Poissons, Taureau, Gémeaux, Lion). Leur en donner un qui grandit ?
+- PERCE n'est pas un build : l'assumer comme outil contre les murs ?

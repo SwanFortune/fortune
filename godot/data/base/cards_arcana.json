@@ -54,9 +54,9 @@
       "a": "",
       "num": "IV",
       "el": "earth",
-      "f": 13,
+      "f": 12,
       "cost": 3,
-      "exhaust": true,
+      "energy": 2,
       "fl": "Heavy as a table, and about as subtle."
     },
     {
@@ -65,8 +65,8 @@
       "a": "switch",
       "num": "V",
       "el": "earth",
-      "f": 5,
-      "cost": 2,
+      "f": 4,
+      "cost": 1,
       "follows": "turn",
       "bonus": 6,
       "fl": "The lesson comes after the deed."
@@ -77,10 +77,10 @@
       "a": "digging",
       "num": "VI",
       "el": "water",
-      "f": 5,
+      "f": 6,
       "cost": 2,
       "follows": "same",
-      "bonus": 6,
+      "bonus": 9,
       "fl": "Twice in the same breath."
     },
     {
@@ -128,7 +128,7 @@
       "el": "fire",
       "f": 12,
       "cost": 3,
-      "exhaust": true,
+      "solo": 20,
       "fl": "They agreed to this."
     },
     {
@@ -172,9 +172,10 @@
       "a": "pinpoint",
       "num": "XX",
       "el": null,
-      "f": 8,
+      "f": 16,
       "cost": 3,
       "pierce": true,
+      "closer": 12,
       "neutral": true,
       "fl": "Nothing they believe is in the way."
     },
@@ -185,8 +186,9 @@
       "num": "XXI",
       "el": "earth",
       "f": 10,
-      "cost": 3,
+      "cost": 2,
       "any": true,
+      "next": 5,
       "fl": "Somebody told them. It was not you."
     }
   ]

@@ -13,6 +13,8 @@
     { "n": "A Long White Line",    "kind": "SCAR",   "text": "Whatever you speak first restores +1.", "fx": "opener", "on": "back" },
     { "n": "A Steady Voice",       "kind": "BOON",   "text": "Every reading pierces 4 of a wall. If it is 4 or less, the first card restores +3.", "fx": "pierce" },
     { "n": "A Glass Of Water",     "kind": "BOON",   "text": "Draw three more every reading.", "fx": "hand" },
-    { "n": "Usury",                "kind": "BOON",   "text": "Everyone you restore pays 5 centimes more.", "fx": "usury" }
+    { "n": "Usury",                "kind": "BOON",   "text": "Everyone you restore pays 5 centimes more.", "fx": "usury" },
+    { "n": "A Thread Around The Wrist", "kind": "TATTOO", "text": "Each card of your element restores +1 for every other one.", "fx": "perOwn", "on": "wrist" },
+    { "n": "A Wheel In The Palm",  "kind": "SCAR",   "text": "Going on to the next element of the wheel restores +3.", "fx": "switch2", "on": "back" }
   ]
 }

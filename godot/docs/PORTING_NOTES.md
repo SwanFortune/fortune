@@ -1971,7 +1971,7 @@ Three things were wrong, none visible one fight at a time:
 - **Once learned, the game asked nothing.** The planner finished 96% of evenings
   with 67% of its readings to spare. The callers' composure climbed in a
   straight line and a deck does not. The climb is now data (`evening` in
-  `fx.json`: `per_knock` 0.07 and `bend` 0.003; the source has 0.045 and 0).
+  `fx.json`: `per_knock` 0.028 and `bend` 0.0066; the source has 0.045 and 0).
 - **One sign ended most of the evenings that were lost.** Pisces' wall thickened
   4 after every reading with no ceiling: 22 of 30 defeats for the beginner, and
   half of the planner's. It now comes in by 3 and stops at the sitter's own

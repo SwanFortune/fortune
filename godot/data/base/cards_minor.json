@@ -30,10 +30,10 @@
       "a": "digging",
       "sp": "hold their hand",
       "el": "water",
-      "f": 4,
-      "cost": 2,
+      "f": 3,
+      "cost": 1,
       "follows": "same",
-      "bonus": 4,
+      "bonus": 5,
       "fl": "You stay in it with them."
     },
     {
@@ -74,12 +74,12 @@
       "a": "pinpoint",
       "sp": "let them say the worst of it",
       "el": "water",
-      "f": 8,
-      "cost": 3,
+      "f": 7,
+      "cost": 2,
       "pierce": true,
-      "guard": 3,
-      "exhaust": true,
-      "fl": "Long, quiet. The worst is only the worst once."
+      "perEl": "water",
+      "perAmt": 5,
+      "fl": "Long, quiet. The worst of it is never the first thing they say."
     },
     {
       "n": "Ask Them Why",
@@ -153,8 +153,9 @@
       "a": "",
       "sp": "ask what the village would say",
       "el": "air",
-      "f": 7,
-      "cost": 3,
+      "f": 4,
+      "cost": 2,
+      "perLaid": 5,
       "fl": "Cruel, expensive, and the most reliable thing you own."
     },
     {
@@ -251,9 +252,10 @@
       "a": "",
       "sp": "tell them to have it out",
       "el": "fire",
-      "f": 9,
-      "cost": 3,
-      "exhaust": true,
+      "f": 4,
+      "cost": 1,
+      "perEl": "fire",
+      "perAmt": 3,
       "fl": "You will hear about this either way."
     },
     {
@@ -328,9 +330,11 @@
       "a": "channel",
       "sp": "ask what it costs",
       "el": "earth",
-      "f": 6,
-      "cost": 3,
-      "coin": 6,
+      "f": 3,
+      "cost": 1,
+      "coin": 3,
+      "perEl": "earth",
+      "perAmt": 4,
       "fl": "Money is the only thing nobody lies about twice."
     },
     {
@@ -339,9 +343,10 @@
       "a": "",
       "sp": "draw the house on paper",
       "el": "earth",
-      "f": 5,
+      "f": 8,
       "cost": 3,
       "draw": 2,
+      "energy": 2,
       "fl": "Rooms, doors, who sleeps where."
     }
   ]
