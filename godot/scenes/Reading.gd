@@ -110,7 +110,7 @@ func _ready() -> void:
 	slot.add_child(plate)
 	var column := UIKit.scroll()
 	plate.add_child(column)
-	var v := UIKit.vbox(8)
+	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(v)
 	var fit := func():
@@ -192,7 +192,7 @@ func _what_they_are(f: Dictionary) -> Control:
 ## course. Kept together because they are one reading of one number — the pace
 ## line is worked out from the same projection the composure bar draws.
 func _the_state(f: Dictionary, sim: Dictionary) -> Control:
-	var v := UIKit.vbox(6)
+	var v := UIKit.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 	var prev_hp_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
@@ -246,10 +246,13 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 
 
 ## What happened to the hand before the player could start: a card the sitter's
-## sign took, and whatever the last reading discarded.
+## sign took.
 ##
 ## Added into `v` rather than returned: on an ordinary turn there is nothing to
 ## say, and an empty container would still take a gap in the column.
+##
+## There is room for one line under the pace before the plate scrolls at 720p, and
+## the card that was taken used to be the line under the fold.
 func _the_notices(f: Dictionary, v: Control) -> void:
 	if f.get("taken", null) != null:
 		# The card by its name in the player's language, not the English key it
@@ -258,15 +261,10 @@ func _the_notices(f: Dictionary, v: Control) -> void:
 		var taken_name: String = I18n.card_name(taken) if not taken.is_empty() else str(f["taken"])
 		v.add_child(UIKit.block(I18n.t("(%s slips out of your hand before you can start.)") % taken_name, 11, UIKit.RED))
 
-	var discarded: Array = f.get("_justDiscarded", [])
-	if not discarded.is_empty():
+	# What the last reading discarded is heard, and counted in "Set aside" above.
+	# It was a line here too, gone in two seconds, and it made the plate scroll.
+	if not f.get("_justDiscarded", []).is_empty():
 		Audio.play("card_discard")
-		var disc_label := UIKit.block("%s %s" % [I18n.t("Discarded:"), ", ".join(discarded.map(func(n): return I18n.card_name({"n": n})))], 11, UIKit.DIM)
-		v.add_child(disc_label)
-		if not UIKit.motion_off():
-			var fade := UIKit.bound_tween(disc_label)
-			fade.tween_interval(UIKit.dur(0.9))
-			fade.tween_property(disc_label, "modulate:a", 0.0, UIKit.dur(1.2)).set_trans(Tween.TRANS_QUAD)
 
 
 ## The line as it stands: every card already laid, each with what it is worth in

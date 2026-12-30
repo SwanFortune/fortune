@@ -312,6 +312,39 @@ func _test_the_screen_turns_pages_at_the_lines_speed() -> void:
 	done()
 
 
+## THE LIGHT IN THE MACHINE LIES ON THE MACHINE: the two pictures are the same
+## size, the glow is off the glass so it never veils a line, it is steady with
+## motion off, and a painted machine is not given the rendered one's light.
+func _test_the_sap_lies_on_the_machine() -> void:
+	var art: Node = root.get_node("Art")
+	var front: Image = art.room_texture("minitel_front").get_image()
+	var glow: Image = art.room_texture("minitel_glow").get_image()
+	check(front.get_size() == glow.get_size(), "the glow is laid over the machine: %s on %s" % [glow.get_size(), front.get_size()])
+	var part: Array = load("res://scenes/Table.gd").layout()["minitel_front"]["glass"]
+	var brightest := 0.0
+	for i in 400:
+		var at := Vector2(part[0] + part[2] * (0.08 + 0.84 * (i % 20) / 19.0), part[1] + part[3] * (0.08 + 0.84 * (i / 20) / 19.0)) * Vector2(glow.get_size())
+		brightest = maxf(brightest, glow.get_pixelv(Vector2i(at)).get_luminance())
+	check(brightest < 0.06, "nothing shines over what is printed: %.3f on the glass" % brightest)
+
+	var settings: Node = root.get_node("Settings")
+	var speed_before = settings.get_value("animation_scale")
+	settings.set_value("animation_scale", 0.0)
+	var screen: Control = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(screen)
+	await process_frame
+	screen._send()
+	await create_timer(0.3).timeout
+	check(get_processed_tweens().is_empty(), "with motion off nothing on the machine moves: %d still running" % get_processed_tweens().size())
+	check(screen._glow.self_modulate.a > 0.1 and screen._ring == 1.0, "with motion off the sap is lit, and the glass is still")
+	check(screen.one_hand("a.webp", "b.webp") and screen.one_hand("a.png", "b.png"), "two renders, or two drawings, go together")
+	check(not screen.one_hand("a.png", "b.webp"), "a drawing is not given a render's light")
+	screen.queue_free()
+	await process_frame
+	settings.set_value("animation_scale", speed_before)
+	done()
+
+
 ## EVERY PAGE OF EVERY SERVICE FITS THE GLASS, which clips: a line too many is
 ## a joke without its end. Measured on the built tube, at the largest text.
 func _test_every_page_fits_the_glass() -> void:

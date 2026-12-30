@@ -185,7 +185,7 @@ def view_table():
         "spots": {k: to_safe((*p, .01)) for k, p in {"deck": (.44, .06), "their_side": (.02, .34), "middle": (.10, .12), "beside": (.30, .10), "left": (-.14, .16), "front": (.14, -.06), "lamp": (0, .22)}.items()} | {"hook": to_safe(hk[0])}})
     return {"lamp": lambda: (light("POINT", (0, .50, .50), 30, srgb("#ffc08a"), .05), light("SPOT", (0, .30, 1.5), 60, srgb("#ffcfa0"), .15, (0, -.02, 0), 66, .95), light("AREA", (0, -1.2, 1.9), 60, srgb("#ffb27c"), 1.4, (0, 2.4, 0))),
         "cold": lambda: (light("AREA", (-.38, WALL_Y - .16, .25), 16, srgb("#6fa8dc"), .6, (-.25, 0, 0)), light("AREA", (.80, WALL_Y - .11, FLOOR + .02), 1.2, srgb("#8fb4e0"), .5, (.80, .6, FLOOR))),
-        "glow": lambda: (light("AREA", (.78, .10, .17), .55, srgb("#63f08a"), .15, (.5, -.6, .02)),)}
+        "glow": lambda: (light("AREA", (.78, .10, .17), .55, srgb("#4fe6a0"), .15, (.5, -.6, .02)),)}
 
 
 def view_door():
@@ -232,7 +232,7 @@ def view_wall():
         "cold": lambda: (light("AREA", (-3.2, .4, 1.2), 26, srgb("#6fa8dc"), 1.0, (-1.2, 1.7, .4)),)}
 
 
-EMITTERS = {"lamp": ["silk", "bulb", "opaline", "flame"], "cold": ["night"], "glow": ["screen", "led"]}
+EMITTERS = {"lamp": ["silk", "bulb", "opaline", "flame"], "cold": ["night"], "glow": ["screen", "led", "sap", "capglow"]}
 
 def main():
     want = [a for a in sys.argv[1:] if not a.startswith("--")] or ["table", "door", "wall"]

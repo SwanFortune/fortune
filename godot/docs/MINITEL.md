@@ -89,6 +89,14 @@ delays the second as it did on the real thing. With motion off the page is
 simply there. `tests/test_minitel.gd` checks that it prints, that a key finishes
 it, and that it is not so slow a first page takes more than three seconds.
 
+## What it is made of
+
+The parlour is older than the machine, and the machine has settled in: it grew.
+The outline is a real Minitel's; the bark, the sap and the stones are
+`art/blender/lib.py` (`minitel()`), and how to repaint them is in
+`docs/ART_GUIDE.md`. A new page sends a ring across the glass and the sap runs
+bright; between pages it breathes. With motion off it is lit, and still.
+
 ## The terminal speaks French
 
 The lines the machine itself prints (`SAY_*` in `autoload/Minitel.gd`) are the

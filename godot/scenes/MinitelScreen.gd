@@ -16,18 +16,27 @@ const UIKit := preload("res://scenes/UIKit.gd")
 const Table := preload("res://scenes/Table.gd")
 
 ## The terminal's own palette, local to this screen. Everything else in the
-## game is ink-on-dark parchment; a Minitel was a cathode tube in a beige box,
-## and it should not look like the rest of the parlour.
-const PHOSPHOR := Color(0.63, 0.94, 0.68)
-const PHOSPHOR_DIM := Color(0.63, 0.94, 0.68, 0.45)
+## game is ink-on-dark parchment; this is lit from inside, by whatever runs in it.
+const PHOSPHOR := Color(0.62, 0.95, 0.78)
+const PHOSPHOR_DIM := Color(0.62, 0.95, 0.78, 0.5)
 const PHOSPHOR_WARN := Color(0.95, 0.78, 0.42)
 
 ## The machine itself, a picture (room/minitel_front, art/blender/minitel.py) with
 ## a dark tube the game prints on. Where the glass is in it comes from the same
-## camera, by way of layout.json. It was a drawn green rectangle in a beige one,
-## while the table the player had just left had the real thing standing on it.
-const MACHINE_HEIGHT := 632.0
-const GLASS_PAD := 16.0
+## camera, by way of layout.json.
+##
+## Over it lies room/minitel_glow: the sap and the caps, alone, on black. The
+## machine is alive, and this is how it says so: the light in it breathes, and
+## runs brighter while a page is coming in.
+const MACHINE_HEIGHT := 652.0
+const GLOW_REST := 0.20
+const GLOW_FULL := 0.46
+## How many times brighter it is as a page comes in.
+const GLOW_BUSY := 1.7
+const SPORES := 10
+const GLASS_PAD := 20.0
+## How round the roots make the corners of the glass.
+const GLASS_ROUND := 46.0
 ## What there is to press, beside the machine rather than under it.
 const PANEL_WIDTH := 430
 
@@ -49,6 +58,10 @@ var _lines_box: VBoxContainer
 var _page_mark: Label
 var _keys: Dictionary = {}
 var _print_tween: Tween
+## 0..1, how far the ring a new page makes on the glass has spread.
+var _ring := 1.0
+var _skin: Control
+var _glow: TextureRect
 
 
 func _ready() -> void:
@@ -83,7 +96,7 @@ func _build() -> void:
 
 	outer.add_child(UIKit.block(I18n.t("MINITEL"), 26, UIKit.GOLD))
 	outer.add_child(UIKit.block(
-		I18n.t("It hums on the sideboard where the telephone used to be. Someone left the bill unpaid and it never stopped working."),
+		I18n.t("It took root on the sideboard, where the telephone used to be. Nobody paid the bill, and it never stopped growing."),
 		12, UIKit.DIM))
 	outer.add_child(_composer())
 	outer.add_child(_function_keys())
@@ -126,6 +139,10 @@ func _terminal() -> Control:
 	body.stretch_mode = TextureRect.STRETCH_SCALE
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(body)
+	_glow = _sap()
+	if _glow != null:
+		stack.add_child(_glow)
+	stack.add_child(_spores())
 
 	var tube := Control.new()
 	tube.name = "Glass"
@@ -147,17 +164,85 @@ func _terminal() -> Control:
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skin.draw.connect(func(): _draw_glass(skin))
 	tube.add_child(skin)
+	_skin = skin
 
 	# Which page this is, in the corner of the glass, the way a Minitel printed it.
 	_page_mark = UIKit.label("", 12, PHOSPHOR_DIM)
 	_page_mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_page_mark.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_page_mark.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_page_mark.offset_right = -GLASS_PAD
-	_page_mark.offset_bottom = -6.0
+	_page_mark.offset_right = -GLASS_PAD - 6.0
+	_page_mark.offset_bottom = -12.0
 	tube.add_child(_page_mark)
 	_fill_tube()
 	return stack
+
+
+## What shines on the machine, added over it. Null when there is none to add — or
+## when somebody has painted the machine and not its light: one drawing's glow on
+## another drawing's bark would be lines of light in the wrong places.
+func _sap() -> TextureRect:
+	var tex := Art.room_texture("minitel_glow")
+	if tex == null or not one_hand(Art.path_of("room/minitel_front"), Art.path_of("room/minitel_glow")):
+		return null
+	var g := TextureRect.new()
+	g.name = "Sap"
+	g.texture = tex
+	g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	g.material = add
+	g.self_modulate.a = GLOW_FULL if UIKit.motion_off() else GLOW_REST
+	if not UIKit.motion_off():
+		var t := UIKit.bound_tween(g).set_loops()
+		t.set_trans(Tween.TRANS_SINE)
+		t.tween_property(g, "self_modulate:a", GLOW_FULL, UIKit.dur(2.6))
+		t.tween_property(g, "self_modulate:a", GLOW_REST, UIKit.dur(3.4))
+	return g
+
+
+## Whether two pictures come from the same place: both drawn, or both rendered.
+static func one_hand(a: String, b: String) -> bool:
+	return a.get_extension() == b.get_extension()
+
+
+## What the caps let go of: a few points of light, rising off the top.
+func _spores() -> Control:
+	var c := Control.new()
+	c.name = "Spores"
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UIKit.motion_off():
+		return c
+	c.draw.connect(func():
+		var now := Time.get_ticks_msec() / 1000.0 * Settings.animation_scale()
+		for i in SPORES:
+			var life := fposmod(now / (7.0 + i % 3) + i * 0.37, 1.0)
+			var from := Vector2(0.10 + 0.021 * (i % 6), 0.10) if i < 7 else Vector2(0.70 + 0.03 * (i % 3), 0.13)
+			var at := (from + Vector2(0.02 * sin(now * 0.7 + i * 2.1), -0.17 * life)) * c.size
+			var r := 1.3 + (i % 3) * 0.5
+			c.draw_circle(at, r * 2.6, Color(PHOSPHOR, 0.14 * sin(PI * life)))
+			c.draw_circle(at, r, Color(PHOSPHOR, 0.8 * sin(PI * life))))
+	UIKit.bound_tween(c).set_loops().tween_callback(c.queue_redraw).set_delay(0.03)
+	return c
+
+
+## The pond, touched: a ring spreads over the glass, and the sap runs bright and
+## settles. Played when a page comes in.
+func _stir() -> void:
+	if UIKit.motion_off():
+		return
+	_ring = 0.0
+	var t := UIKit.bound_tween(_skin)
+	t.tween_method(func(v: float):
+		_ring = v
+		_skin.queue_redraw(), 0.0, 1.0, UIKit.dur(1.3)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _glow != null:
+		_glow.modulate.a = GLOW_BUSY
+		UIKit.bound_tween(_glow).tween_property(_glow, "modulate:a", 1.0, UIKit.dur(1.6))
 
 
 ## Prints the current page on the tube — and nothing else on the screen, so a
@@ -189,6 +274,7 @@ func _fill_tube() -> void:
 	_update_keys()
 	if _arriving:
 		_arriving = false
+		_stir()
 		_print(printed)
 
 
@@ -246,14 +332,21 @@ func _cursor() -> Control:
 	return caret
 
 
-## A breath of phosphor in the middle of the tube, and its scan lines.
+## A breath of light in the middle of the glass, its scan lines, and the rings a
+## new page sends across it.
 func _draw_glass(c: Control) -> void:
 	for i in range(6, 0, -1):
 		c.draw_circle(c.size * Vector2(0.5, 0.45), c.size.x * 0.5 * float(i) / 6.0, Color(PHOSPHOR, 0.012))
 	var y := 1.0
 	while y < c.size.y:
-		c.draw_line(Vector2(0, y), Vector2(c.size.x, y), Color(0, 0, 0, 0.16), 1.0)
+		var into := maxf(maxf(GLASS_ROUND - y, y - (c.size.y - GLASS_ROUND)), 0.0)
+		var edge := 3.0 + GLASS_ROUND - sqrt(maxf(GLASS_ROUND * GLASS_ROUND - into * into, 0.0))
+		c.draw_line(Vector2(edge, y), Vector2(c.size.x - edge, y), Color(0, 0, 0, 0.16), 1.0)
 		y += 3.0
+	for i in 3:
+		var out := _ring * 1.25 - i * 0.12
+		if _ring < 1.0 and out > 0.0:
+			c.draw_arc(c.size * Vector2(0.5, 0.45), c.size.x * 0.62 * out, 0.0, TAU, 72, Color(PHOSPHOR, 0.22 * (1.0 - _ring) / (i + 1)), 2.0, true)
 
 
 ## [text, colour] rows for the tube: the page on show.
