@@ -70,7 +70,7 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Cartes qui se confondent : balances, trois chaises, mouchoir, tapis.
 - [x] Matière pour l'interface : noyer ciré et laiton (`wood.gdshader`, `UIKit.wood()`).
 - [x] Bulle géante au-dessus de la main dès que la phrase passait à la ligne.
-- [ ] La pousse du Minitel gagne un peu la table et la pièce.
+- [x] Le Minitel pousse sur la table : racines, mousse, champignons jusqu'aux livres et à la bougie.
 - [x] Les mains : peau moins rose, articulations, terre sous les ongles.
 
 ### 3. Équilibrage
@@ -82,14 +82,13 @@ débutant 46 %.
 - [x] Le débutant simulé ne posait rien contre le Lion et le Bélier : ses chiffres
       parlaient de deux signes, pas du jeu.
 
-- [x] Neuf rares et trois peu communes refaites, deux marques de build ajoutées (le fil
-      pour un seul élément, la roue pour en changer). Au niveau 3, sur 80 soirées
-      chacune (±10) : paquet mince 82 %, roue 78, ouverture et fermeture 76, un seul
-      élément 72, pioche et énergie 71, cartes chères 62, gros chiffres au hasard 52. 
-      Courbe finale, 195 soirées : joueur qui calcule 82 % (76 avant), débutant 50 %
-      (40 avant), niveau 3 47 %, niveau 5 19 %.
-
-- [ ] Le build « cartes chères » reste le plus faible (62 %).
+- [x] Neuf rares et trois peu communes refaites, trois cartes à deux énergies renforcées,
+      deux marques de build ajoutées (le fil pour un seul élément, la roue pour en changer).
+      Mesures finales. Joueur qui calcule 74 %, débutant 42 % (195 soirées, niveau 0).
+      Par façon de bâtir son paquet, au niveau 3, 80 soirées chacune (±10) : ouverture et
+      fermeture 82 %, meilleures cartes 80, cartes chères 79, roue 76, paquet mince 75, un
+      seul élément 72, pioche et énergie 65, gros chiffres 36. Avec le paquet de départ, les
+      voyantes vont de 46 à 80 %.
 
 ## Fait
 
