@@ -28,6 +28,35 @@ func _sit_down() -> void:
 	run.take_pick(0)
 	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
 
+## FIVE ENERGY stay on their side of the hand on a phone: the fifth was under a card.
+func _test_the_energy_is_beside_the_hand_on_a_phone() -> void:
+	var shape: Node = root.get_node("Shape")
+	var run: Node = root.get_node("Run")
+	var was := root.size
+	root.size = Vector2i(844, 390)
+	shape.by_touch = true
+	await process_frame
+	run.state = run.fresh("seals")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	run.state["f"]["energy"] = 5
+	while run.state["f"]["hand"].size() > 6: run.state["f"]["draw"].append(run.state["f"]["hand"].pop_back())
+	while run.state["f"]["hand"].size() < 6: run.state["f"]["hand"].append(run.state["f"]["draw"].pop_back())
+	var page: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(page)
+	for i in 30: await process_frame
+	var row: Control = page.find_child("Energy", true, false).get_child(1)
+	var last: Control = row.get_child(row.get_child_count() - 1)
+	check(row.get_child_count() == 5, "five seals, %d" % row.get_child_count())
+	check(last.get_global_rect().end.x < root.get_visible_rect().size.x * 0.175, "the last seal should end before the hand, ends at %.0f of %.0f" % [last.get_global_rect().end.x, root.get_visible_rect().size.x])
+	page.queue_free()
+	root.size = was
+	shape.by_touch = false
+	await process_frame
+	done()
+
+
 
 func _test_which_windows_are_a_phone() -> void:
 	for row in [[Vector2(844, 390), true], [Vector2(932, 430), true], [Vector2(667, 375), true],

@@ -264,8 +264,9 @@ func _the_energy(f: Dictionary) -> Control:
 	var have := int(f["energy"])
 	var had := int(f.get("_prevEnergy", have))
 	var most := maxi(int(f["energyMax"]), have)
-	# Smaller past five, so that they stay on their side of the hand.
-	var d := minf(40.0, 184.0 / float(maxi(1, most))) * UIKit.text_scale
+	# Smaller past five, so that they stay on their side of the hand; on a phone past three,
+	# where the hand begins sooner and the fifth was under a card.
+	var d := minf(40.0, (122.0 if Shape.low() else 184.0) / float(maxi(1, most))) * UIKit.text_scale
 	for i in most:
 		var wax := UIKit.wax(d, i < have)
 		row.add_child(wax)
