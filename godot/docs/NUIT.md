@@ -82,9 +82,12 @@ débutant 46 %.
       parlaient de deux signes, pas du jeu.
 
 - [x] Neuf rares et trois peu communes refaites, deux marques de build ajoutées (le fil
-      pour un seul élément, la roue pour en changer). Au niveau 3, six façons de bâtir son
-      paquet finissent entre 79 et 87 %. Joueur qui calcule 78 % (76 avant), débutant 51 %
+      pour un seul élément, la roue pour en changer). Au niveau 3, sur 80 soirées
+      chacune (±10) : paquet mince 82 %, roue 78, ouverture et fermeture 76, un seul
+      élément 72, pioche et énergie 71, cartes chères 62, gros chiffres au hasard 52. Joueur qui calcule 78 % (76 avant), débutant 51 %
       (40 avant), niveau 3 50 %, niveau 5 21 %.
+
+- [ ] Le build « cartes chères » reste le plus faible (62 %).
 
 ## Fait
 
