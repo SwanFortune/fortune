@@ -382,7 +382,7 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 			continue
 		delivered[id] = true
 		var img := Image.new()
-		if img.load(path) != OK:
+		if img.load(ProjectSettings.globalize_path(path)) != OK:
 			check(false, "%s could not be read as an image — the spec asks for PNG" % path)
 			continue
 		var kind := str(wanted[id].get("kind", ""))

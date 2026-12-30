@@ -1146,7 +1146,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/guillaume": {
       "display": "Guillaume · THE POSTMAN",
@@ -1156,7 +1156,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mathis-aubert": {
       "display": "Mathis Aubert · THE ELECTRICIAN",
@@ -1166,7 +1166,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "they",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mayor-havel": {
       "boss": true,
@@ -1177,7 +1177,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mme-perrot": {
       "display": "Mme Perrot · THE LAUNDRESS",
@@ -1197,7 +1197,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/old-marceau": {
       "display": "Old Marceau · THE GRAVEDIGGER",
@@ -1207,7 +1207,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/pere-renaud": {
       "display": "Père Renaud · THE PRIEST",
@@ -1217,7 +1217,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/therese": {
       "display": "Thérèse · SHE WILL NOT MARRY HIM",
@@ -1227,7 +1227,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "ui/card-back": {
       "display": "The back of every card",
