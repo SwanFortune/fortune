@@ -61,7 +61,35 @@ func _ready() -> void:
 ## (RunHeader), so the rules a player reads mid-reading cannot drift from the
 ## ones on the menu — they are the same function.
 static func build_into(v: VBoxContainer) -> void:
-	render_sections(v, sections())
+	# FIVE SENTENCES, and the rest folded under its headings, one open at a time. It was
+	# eleven hundred words in one roll, which is what nobody reads before playing.
+	for line in _in_short():
+		v.add_child(UIKit.block(line, 17, UIKit.INK))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	v.add_child(gap)
+	var bodies: Array[Control] = []
+	for section in sections():
+		var body := UIKit.vbox(6)
+		body.visible = false
+		render_sections(body, [["", section[1]]])
+		var heading := UIKit.button(str(section[0]), func():
+			for other in bodies:
+				other.visible = other == body and not body.visible)
+		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(heading)
+		v.add_child(body)
+		bodies.append(body)
+
+
+static func _in_short() -> Array[String]:
+	return [
+		I18n.t("Somebody sits down. Fill their composure before your readings with them run out."),
+		I18n.t("Lay cards from left to right, spending energy, then READ IT."),
+		I18n.t("The order counts: most cards look at what was said before them."),
+		I18n.t("Their sign and their work each change one rule. Read those two first."),
+		I18n.t("One who leaves as they came is the end of the run."),
+	]
 
 
 ## Renders [heading, [lines]] pairs. Shared with the credits screen, which is
@@ -70,8 +98,11 @@ static func render_sections(v: VBoxContainer, list: Array) -> void:
 	for section in list:
 		var sp := Control.new()
 		sp.custom_minimum_size.y = 10
-		v.add_child(sp)
-		v.add_child(UIKit.block(str(section[0]), 13, UIKit.GOLD))
+		if str(section[0]) != "":
+			v.add_child(sp)
+			v.add_child(UIKit.block(str(section[0]), 13, UIKit.GOLD))
+		else:
+			sp.free()
 		for line in section[1]:
 			v.add_child(UIKit.block(str(line), 13, UIKit.INK if str(line).begins_with("·") else UIKit.DIM))
 
