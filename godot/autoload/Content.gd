@@ -109,9 +109,17 @@ func _ready() -> void:
 	reload()
 
 
+static func wants_examples(from_source: bool, work: bool) -> bool:
+	return from_source or work
+
+
 func reload() -> void:
 	var loader := MOD_LOADER.new()
-	loader.load_example_mods = bool(Settings.get_value("load_example_mods"))
+	# THE EXAMPLE PACK IS THE WORKSHOP'S. In a build it stood among the readers a player
+	# chooses from, undrawn, with a letter for a face.
+	var mode := get_node_or_null("/root/Mode")
+	loader.load_example_mods = bool(Settings.get_value("load_example_mods")) \
+		and wants_examples(OS.has_feature("editor"), mode != null and mode.is_work())
 	loader.disabled_ids = Array(Settings.get_value("disabled_mods"))
 	registries = loader.build_registries()
 	load_errors = loader.errors

@@ -48,6 +48,9 @@ func _ready() -> void:
 	elif from_source and not chosen:
 		work = true
 	_build_tag()
+	# Content is read before this is; a build opened on the workshop wants its pack too.
+	if is_work() and not from_source:
+		Content.reload()
 
 
 ## THE ONE QUESTION every screen asks.

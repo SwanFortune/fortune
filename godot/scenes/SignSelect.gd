@@ -121,6 +121,11 @@ func _medallion(i: int) -> Control:
 	var size := _medal()
 	col.add_child(_likeness(r, size, locked))
 	var name_ := UIKit.label(I18n.reader_field(r, "name"), 11 if Shape.low() else 13, UIKit.DIM if locked else UIKit.INK)
+	# A long name is set smaller rather than cut: "Le Serpentai…" on a phone.
+	var px := name_.get_theme_font_size("font_size")
+	while px > 8 and name_.get_theme_font("font").get_string_size(name_.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x:
+		px -= 1
+	name_.add_theme_font_size_override("font_size", px)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_.custom_minimum_size.x = size.x

@@ -46,6 +46,14 @@ func teardown() -> void:
 	mode._save()
 
 
+## THE EXAMPLE PACK is for whoever makes the game: its reader stood among a player's.
+func _test_the_example_pack_is_the_workshops() -> void:
+	var content: GDScript = load("res://autoload/Content.gd")
+	check(not content.wants_examples(false, false), "a player's build should not read the example pack")
+	check(content.wants_examples(false, true) and content.wants_examples(true, false), "and the workshop should")
+	done()
+
+
 func _test_no_screen_a_player_reaches_talks_about_the_workshop() -> void:
 	mode.unlocked = true
 	mode.work = false
