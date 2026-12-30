@@ -162,7 +162,13 @@ func _next() -> String:
 	var beam: Array = [{"cross": f["cross"], "left": f["hand"], "energy": int(f["energy"]), "v": base, "first": ""}]
 	var best := {"v": base + 0.01, "first": ""}
 	var probe := f.duplicate()
-	for depth in (1 if policy == "greedy" else 6):
+	for depth in 6:
+		# A BEGINNER LAYS ONE CARD AT A TIME, but can read the rule in front of them:
+		# where a first card is worth nothing by itself (Aries, Leo), they lay the next
+		# ones too. Without this they sat there with a full hand and said nothing, and
+		# every figure about beginners was a figure about two signs.
+		if policy == "greedy" and depth > 0 and (str(best["first"]) != "" or depth + f["cross"].size() >= 3):
+			break
 		var next: Array = []
 		for b in beam:
 			var tried := {}

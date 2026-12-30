@@ -59,7 +59,12 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 
 ### 3. Équilibrage
 
-(audit en cours)
+13 000 soirées jouées par la machine. Quelqu'un qui calcule tout en finit 74 %, un
+débutant 46 %.
+
+- [x] Une marque offerte sur quatre ne faisait rien (effet déjà possédé) : écartées.
+- [x] Le débutant simulé ne posait rien contre le Lion et le Bélier : ses chiffres
+      parlaient de deux signes, pas du jeu.
 
 ## Fait
 
@@ -71,9 +76,21 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 
 - Les marques « une carte de plus » en donnent trois : corriger le texte ou l'effet ?
 - Le Bateleur « compte comme tous les éléments » mais prend celui du client : vrai joker ?
-- Deux marques au même effet ne s'additionnent pas : voulu ?
 - PERCE doit-il ignorer tous les signes, ou seulement les murs ?
 - Style des visages : assumer le santon de bois ou de terre cuite ?
 - Annoncer en main ce que la carte rapportera vraiment (moins de calcul mental) ?
 - « Soirée » veut dire une nuit, une partie et une pause : quel vocabulaire ?
 - Le Diable et La Force ont des yeux lumineux : à garder ?
+
+Équilibrage, avec les chiffres (ordre conseillé) :
+
+- « Brûler une carte » choisit seul, et détruit presque toujours une des meilleures.
+  Conseil : laisser choisir la carte.
+- Le Maire, dernier visiteur, n'a jamais battu personne (0 sur 1 377). Conseil : 140 de
+  contenance au lieu de 50 ; il gagnerait alors environ 6 fois sur 100.
+- L'Ermite rend tout le jeu 30 % plus fort à lui seul. Conseil : une seule fois par visite.
+- Prendre toutes les pauses finit 96 % des soirées en évitant 15 visiteurs sur 24.
+  Conseil : deux pauses par nuit au plus.
+- Les cartes rares sont les plus faibles : 9 sur 10 affaiblissent le paquet.
+- Difficulté : le niveau 2 ne change rien, le niveau 4 est plus facile que le 3.
+- Les centimes s'entassent (200 en fin de partie) : plusieurs achats par visite ?

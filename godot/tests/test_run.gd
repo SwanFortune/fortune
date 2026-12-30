@@ -387,3 +387,27 @@ func _test_the_ledger_and_the_ending() -> void:
 		check(str(ledger[0].get("said", "")) != "", "the ledger should carry their own closing line")
 	done()
 
+
+## NOTHING OFFERED IS A RING THAT DOES NOTHING. An effect worn once is worn; only an
+## element's marks add up (Run._that_add()).
+func _test_a_mark_offered_does_something() -> void:
+	var content: Node = root.get_node("Content")
+	var the_run: Node = root.get_node("Run")
+	var the_rules: Node = root.get_node("Rules")
+	the_run.state = the_run.fresh("marks")
+	the_run.pick_reader(0)
+	for from: Array in [content.marks, content.relics]:
+		the_run.state["marks"] = []
+		for i in from.size() * 3:
+			var m = the_run.roll_mark() if from == content.marks else the_run.roll_relic()
+			if m == null:
+				break
+			var ctx := {"reader": the_run.state["reader"], "marks": the_run.state["marks"]}
+			var adds := func(x): return str(x.get("fx", "")) == "el" or not the_rules.has(ctx, str(x.get("fx", "")))
+			var left := from.filter(func(x): return not the_run._wears(x) and adds.call(x))
+			check(adds.call(m) or left.is_empty(), "%s was offered to somebody who already has %s" % [m["n"], m.get("fx", "")])
+			the_run.state["marks"].append(m)
+	# And with every effect worn there is still something to hand over.
+	the_run.state["marks"] = content.relics.slice(1)
+	check(the_run.roll_relic() != null, "the last relic is never given")
+	done()

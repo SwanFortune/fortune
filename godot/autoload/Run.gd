@@ -397,14 +397,24 @@ func elite_of(s: Dictionary, elite: bool) -> Dictionary:
 func roll_relic():
 	var pool: Array = []
 	for r in Content.relics:
-		var already := false
-		for m in state["marks"]:
-			if m["n"] == r["n"]:
-				already = true
-				break
-		if not already:
+		if not _wears(r):
 			pool.append(r)
-	return pick_rand(pool) if not pool.is_empty() else null
+	return pick_rand(_that_add(pool)) if not pool.is_empty() else null
+
+
+func _wears(m: Dictionary) -> bool:
+	return state["marks"].any(func(x): return x["n"] == m["n"])
+
+
+## Of these marks, the ones that would DO something. Rules.has() answers yes or no, so
+## a second ring of the same effect is a ring that does nothing: nearly one mark in
+## four was, over thirteen thousand evenings, and the apothecary charged for them. Only
+## an element's marks add up. When nothing is left that would, any of them: an
+## empty hand after a hard caller is worse than an ornament.
+func _that_add(pool: Array) -> Array:
+	var ctx := {"reader": state.get("reader", {}), "marks": state["marks"]}
+	var useful := pool.filter(func(m): return str(m.get("fx", "")) == "el" or not Rules.has(ctx, str(m.get("fx", ""))))
+	return useful if not useful.is_empty() else pool
 
 
 func choose(i: int) -> void:
@@ -914,14 +924,9 @@ func roll_mark(kind: String = ""):
 	for m in Content.marks:
 		if kind != "" and kind != "ANY" and m["kind"] != kind:
 			continue
-		var already := false
-		for x in state["marks"]:
-			if x["n"] == m["n"]:
-				already = true
-				break
-		if not already:
+		if not _wears(m):
 			pool.append(m)
-	return pick_rand(pool) if not pool.is_empty() else null
+	return pick_rand(_that_add(pool)) if not pool.is_empty() else null
 
 
 func weighted(pool: Array):

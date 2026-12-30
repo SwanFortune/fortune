@@ -392,7 +392,10 @@ func _test_the_directory_is_what_was_found() -> void:
 	screen._fill_tube()
 	await process_frame
 	check(_tube_text(screen).contains("METEO") and _tube_text(screen).contains("LOTO"), "the glass lists them: %s" % _tube_text(screen))
-	var keys: Array = screen._found().find_children("*", "Button", true, false).map(func(b): return b.text)
+	# Built for the asking and hung nowhere, so it is this test's to free.
+	var found: Node = screen._found()
+	var keys: Array = found.find_children("*", "Button", true, false).map(func(b): return b.text)
+	found.free()
 	check(keys == ["METEO"], "what is not tried yet has a key: %s" % [keys])
 	screen.queue_free()
 	await process_frame
