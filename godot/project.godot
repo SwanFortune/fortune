@@ -122,6 +122,7 @@ parlour_marks={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.043, 0.027, 0.024, 1)
 ; Linear with mipmaps: every drawing in the game is shown far smaller than it is
 ; made (see Art.load_texture()).
 textures/canvas_textures/default_texture_filter=2
