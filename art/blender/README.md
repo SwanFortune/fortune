@@ -15,6 +15,7 @@ ven/bin/python art/blender/cards.py the-moon --draft
 | `room.py [table\|door\|wall]` | the three views, one picture per light, and `layout.json` |
 | `sprites.py` | the cup as it empties, and what cards leave on the table. After `room.py`: it adds to `layout.json` |
 | `minitel.py` | the Minitel face on, what shines on it, and where its glass is. After `room.py` too |
+| `tube.py [name …]` | the pictures the Minitel can show |
 | `cards.py [slug …]` | the cards |
 | `readers.py`, `sitters.py [slug …]` | the medallions, the portraits (three moods each) |
 | `back.py`, `paper.py`, `seal.py` | what a card is made of |

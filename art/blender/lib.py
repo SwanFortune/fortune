@@ -440,7 +440,7 @@ def grown(size, at=(0, 0, 0), m=None, n=5.0, rough=.006, grain=(1, 1, .25), cuts
 def bark():
     """Bark, with moss wherever it faces up."""
     if "bark" in MATS: return MATS["bark"]
-    m = mat("bark", "#4a3528", .82, bump=.8, vary=.6, scale=70, stretch=(1, 1, .22)); nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    m = mat("bark", "#241a16", .50, bump=1.0, vary=.7, coat=.25, scale=70, stretch=(1, 1, .22)); nt = m.node_tree; b = nt.nodes["Principled BSDF"]
     base = b.inputs["Base Color"].links[0].from_socket
     g = nt.nodes.new("ShaderNodeNewGeometry"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(g.outputs["Normal"], sp.inputs[0])
     nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 38; nz.inputs["Detail"].default_value = 5
@@ -448,22 +448,22 @@ def bark():
     r = nt.nodes.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].position = .93; r.color_ramp.elements[1].position = 1.0; nt.links.new(ad.outputs[0], r.inputs[0])
     r.color_ramp.elements[0].color = (0, 0, 0, 1); r.color_ramp.elements[1].color = (1, 1, 1, 1)
     sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = .72; nt.links.new(ad.outputs[0], sc.inputs[0]); nt.links.new(sc.outputs[0], r.inputs[0])
-    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(r.outputs[0], mx.inputs[0]); nt.links.new(base, mx.inputs[6]); mx.inputs[7].default_value = (*srgb("#3a4420"), 1)
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(r.outputs[0], mx.inputs[0]); nt.links.new(base, mx.inputs[6]); mx.inputs[7].default_value = (*srgb("#1d2614"), 1)
     nt.links.new(mx.outputs[2], b.inputs["Base Color"])
     return m
 
 
-root_ = lambda: mat("root", "#4d3524", .62, bump=.6, vary=.5, scale=60, stretch=(1, 1, 1))
-moss = lambda: mat("moss", "#46522a", .95, sheen=.35, bump=.9, vary=.5, scale=260)
+root_ = lambda: mat("root", "#2b1e18", .42, bump=.8, vary=.6, coat=.3, scale=60, stretch=(1, 1, 1))
+moss = lambda: mat("moss", "#232d18", .95, sheen=.25, bump=.9, vary=.5, scale=260)
 # What runs in it. Two of them so that the game can move the light: see EMITTERS.
 sap = lambda: mat("sap", "#5fe0b0", .3, emit="#22c98c", power=2.2)
-capglow = lambda: mat("capglow", "#6fb8a8", .4, sss=.6, emit="#1fa08c", power=.7)
+capglow = lambda: mat("capglow", "#2f5650", .35, sss=.6, coat=.3, emit="#14806e", power=.5)
 
 
 def toadstool(at, h, r, lean=(0, 0), m=None):
     """One of the small lit ones: a stem, a cap, and the light under it."""
     x, y, z = at; top = (x + lean[0], y + lean[1], z + h)
-    tube([at, (x + lean[0] * .3, y + lean[1] * .3, z + h * .5), top], r * .20, mat("stem", "#9c8a6c", .6, sss=.3, bump=.2), taper=[1.3, .9, .8])
+    tube([at, (x + lean[0] * .3, y + lean[1] * .3, z + h * .5), top], r * .20, mat("stem", "#5b5044", .6, sss=.3, bump=.2), taper=[1.3, .9, .8])
     lathe([(0, r * .72), (r * .45, r * .64), (r * .82, r * .36), (r, 0), (r * .92, -r * .10), (r * .3, r * .06), (0, r * .08)], top, m or capglow(), (lean[1] * -500, lean[0] * 500, 0), 32, "cap")
 
 
@@ -473,7 +473,7 @@ def fiddlehead(at, h, r, side=1, turns=1.7):
     for i in range(22):
         t = i / 21; a = math.pi - t * turns * 2 * math.pi; k = r * (1 - t * .82)
         pts.append((x + side * (r + k * math.cos(a)), y - .002 * t, z + h + k * math.sin(a)))
-    tube(pts, r * .20, mat("fern", "#44562c", .6, bump=.3, vary=.3, scale=90, sss=.2), taper=[1.2, 1.1, 1] + [1 - .6 * i / 21 for i in range(22)])
+    tube(pts, r * .20, mat("fern", "#26331d", .6, bump=.3, vary=.3, scale=90, sss=.2), taper=[1.2, 1.1, 1] + [1 - .6 * i / 21 for i in range(22)])
 
 
 @made
@@ -485,7 +485,12 @@ def minitel(on=True):
     from mathutils.bvhtree import BVHTree
     rnd = random.Random(4); b = bark(); rt = root_(); CZ = .163
     face = lambda q: .3 if q.y < -.09 and abs(q.x) < .118 and abs(q.z - .013) < .096 else 1
-    body = grown((.268, .235, .238), (0, .05, .150), b, 5.5, .0055, name="minitel_body", calm=face)
+    body = grown((.268, .235, .238), (0, .05, .150), b, 4.2, .0085, name="minitel_body", calm=face)
+    for v in body.data.vertices:  # it leans, swells at the foot and has a shoulder
+        p = v.co; k = face(p); up = (p.z + .119) / .238
+        p.x += (k - .3) / .7 * (.010 * math.sin(p.z * 22 + 1) + (.020 * (1 - up) ** 2 + .012 * max(0, p.x) / .134 * up) * (1 if p.x > 0 else -1))
+        p.z += (k - .3) / .7 * (.012 * math.sin(p.x * 17 + .8) * max(0, up))
+    trunk = lambda x, z: bvh.ray_cast(Vector((x, -.4, z)), Vector((0, 1, 0)))[0]
     grown((.21, .13, .16), (0, .19, .142), b, 3.0, .007, name="hump", seed=9, cuts=40)
     # the roots it stands on
     for x, y, dx, dy in ((-.112, -.045, -.026, -.026), (.112, -.045, .028, -.024), (-.12, .08, -.03, .02), (.12, .09, .03, .03), (-.05, -.055, -.02, -.022), (.055, -.055, .025, -.02)):
@@ -497,7 +502,7 @@ def minitel(on=True):
         # once round a rounded rectangle, t in 0..1
         a = 2 * math.pi * t; c, s_ = math.cos(a), math.sin(a); n = 6; k = (abs(c) ** n + abs(s_) ** n) ** (-1 / n)
         return c * k * (W_ + off), s_ * k * (H_ + off)
-    plaits = [rt, mat("root2", "#5f452b", .6, bump=.5, vary=.45, scale=70), mat("root3", "#3a2a22", .65, bump=.5, vary=.4, scale=70)]
+    plaits = [rt, mat("root2", "#3a2a20", .42, coat=.3, bump=.7, vary=.45, scale=70), mat("root3", "#1c1513", .42, coat=.3, bump=.7, vary=.4, scale=70)]
     for j in range(3):
         pts = []; tp = []
         for i in range(168):
@@ -523,8 +528,23 @@ def minitel(on=True):
         if len(pts) > 2: tube(pts, r, sap(), "sap", taper=[1 - .75 * i / (len(pts) - 1) for i in range(len(pts))])
     for i in range(20):
         t = (i + rnd.uniform(.2, .8)) / 20; x, z = rim(t, .0045); vein(x, z + CZ, math.atan2(z * 1.3, x), .00095, 11)
+    # THE ROOTS THAT HOLD IT, up over the shoulders and round the sides, forking
+    def climb(x, z, a, rad, left, turn):
+        pts = []
+        for i in range(left):
+            h = trunk(x, z); pts.append((x, (h.y if h and h.y < .06 else .02) - rad * .45, z))
+            a += turn + rnd.uniform(-.22, .22); x += .0125 * math.cos(a); z += .0125 * math.sin(a)
+            if abs(x) < .117 and abs(z - CZ) < .098: x = math.copysign(.117, x) if abs(x) / .117 > abs(z - CZ) / .098 else x; z = z if abs(x) >= .117 else CZ + math.copysign(.098, z - CZ)
+            if i > 2 and rad > .003 and rnd.random() < .22: climb(x, z, a + rnd.choice((-1, 1)) * .7, rad * .6, left - i, -turn)
+        if len(pts) > 3: tube(pts, rad, rnd.choice(plaits), "climber", taper=[1.15 - .95 * i / (len(pts) - 1) for i in range(len(pts))])
+    for x, a, rad, n, turn in ((-.140, 1.5, .0085, 20, -.02), (-.126, 1.7, .0055, 17, -.03), (.142, 1.6, .0095, 19, .02), (.128, 1.4, .0050, 18, .03), (-.060, 2.6, .0060, 12, -.05), (.040, .5, .0060, 13, .05)): climb(x, .030, a, rad, n, turn)
+    for i in range(13):  # and what hangs from the top: threads, not teeth
+        x = rnd.uniform(-.118, .118); z = .262 + rnd.uniform(-.004, .002); n = rnd.uniform(.012, .034) * (1.6 if abs(x) > .10 else .7)
+        tube([(x, -.076, z), (x + rnd.uniform(-.003, .003), -.087, z - n * .4), (x + rnd.uniform(-.005, .005), -.089, z - n)], .0010, moss(), "thread", taper=[1.4, 1, .3])
+    for x, z, w in ((-.139, .196, .024), (-.143, .180, .017), (.146, .222, .020), (-.137, .092, .015)):  # shelves of bracket fungus
+        lathe([(0, .0035), (w * .6, .0030), (w, 0), (w * .92, -.0025), (0, -.0045)], (x, -.030, z), mat("bracket", "#4a3a30", .5, bump=.6, vary=.6, scale=120, coat=.2), (12, 8 if x < 0 else -8, 0), 32, "bracket", (1, .8, 1))
     # moss in cushions, along the top and in the corners
-    for i in range(110):
+    for i in range(150):
         x = rnd.uniform(-.122, .122); ball(rnd.uniform(.003, .009), (x, rnd.uniform(-.050, .12), .2675 + rnd.uniform(-.004, .001) - (abs(x) / .125) ** 4 * .014), moss(), (1, 1, .5), seg=12, name="moss")
     for i in range(34): ball(rnd.uniform(.002, .0055), (rnd.choice((-1, 1)) * rnd.uniform(.104, .126), -.066, rnd.choice((.058, .256)) + rnd.uniform(-.012, .010)), moss(), (1, .7, .8), seg=10, name="moss")
     # what lives on it
@@ -534,7 +554,7 @@ def minitel(on=True):
     tube([(.0115 * math.cos(t), -.0885, CZ + H_ + .0115 + .0115 * math.sin(t)) for t in np.linspace(math.radians(150), math.radians(390), 24)], .0030, gold(), "moon", taper=[.12 + .88 * math.sin(math.pi * i / 23) for i in range(24)])
     ball(.0027, (0, -.0895, CZ + H_ + .0150), sap(), name="sap")
     # A PHIAL OF THE SAP, tapped in at the side: brass at both ends, a root to feed it.
-    px, py = .1465, -.040
+    px, py = .1660, -.052
     lathe([(.0075, 0), (.0092, .004), (.0092, .044), (.0062, .052), (.0046, .058)], (px, py, .105), mat("phial", "#cfeee0", .04, trans=1.0), name="phial")
     lathe([(0, 0), (.0070, .0005), (.0080, .004), (.0080, .029), (0, .029)], (px, py, .1055), sap(), name="sap")
     for z0 in (.101, .160): lathe([(0, 0), (.0100, 0), (.0104, .003), (.0100, .006), (0, .006)], (px, py, z0), brass(), name="collar")
@@ -543,15 +563,20 @@ def minitel(on=True):
     tube([(.112 + .0062 * math.cos(a), -.0790, .0610 + .0062 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 14)[:-1]], .0013, brass(), closed=True)
     ball(.0046, (.112, -.0785, .0610), mat("led", "#c06a1c", .3, emit="#ff7a14", power=3), (1, .8, 1.15))
     # the keyboard: a slice of the same wood, and stones
-    grown((.282, .136, .026), (0, -.152, .016), b, 5, .0030, (.3, 1, 1), 46, "minitel_kb", 5)
-    stone = [mat("stone%d" % i, c, .3, bump=.15, vary=.25, scale=90, coat=.35) for i, c in enumerate(("#8d8069", "#776d5f", "#9c9078", "#6a645c"))]; fn = mat("stonefn", "#24463a", .24, bump=.1, vary=.3, scale=70, coat=.6)
+    grown((.282, .136, .026), (0, -.152, .016), b, 3.6, .0062, (.3, 1, 1), 60, "minitel_kb", 5, lambda q: .15 if q.z > .004 and abs(q.x) < .122 and abs(q.y) < .056 else 1)
+    stone = [mat("stone%d" % i, c, .3, bump=.15, vary=.25, scale=90, coat=.35) for i, c in enumerate(("#4a443c", "#393531", "#5a5247", "#2d2b2a"))]; fn = mat("stonefn", "#142b25", .24, bump=.1, vary=.3, scale=70, coat=.6)
     from glyphs import ZODIAC
     for r_ in range(5):
         for c in range(11):
             k = rnd.uniform(.92, 1.06); x = -.1035 + c * .0207 + rnd.uniform(-.0007, .0007); y = -.192 + r_ * .0205 + rnd.uniform(-.0007, .0007); z = .0315 + r_ * .0011
-            ball(.0092 * k, (x, y, z), fn if c > 8 else rnd.choice(stone), (rnd.uniform(.96, 1.06), rnd.uniform(.90, 1.0), .50), (3, 0, rnd.uniform(0, 180) if c < 9 else 0), "key", 24)
+            ball((.0092 if c > 8 else .0094 * rnd.uniform(.82, 1.05)) * k, (x, y, z), fn if c > 8 else rnd.choice(stone), (rnd.uniform(.96, 1.06), rnd.uniform(.90, 1.0), .50), (3, 0, rnd.uniform(0, 180) if c < 9 else 0), "key", 24)
             if c > 8:  # ten of the twelve signs, cut into the green ones
                 for ln in ZODIAC[(c - 9) * 5 + r_]: tube([(x + u * .0046, y - .001 - v * .0060, z + .0050 * k) for u, v in ln], .00040, sap(), "sap", poly=True)
+    for i in range(9):  # roots along its edge, holding the slab together
+        x0 = -.155 + i * .034 + rnd.uniform(-.008, .008); n = rnd.uniform(.05, .10); y0 = -.214 - rnd.uniform(0, .007)
+        tube([(x0, y0 + .012, .024), (x0 + n * .25, y0 - .002, .022 + rnd.uniform(-.006, .004)), (x0 + n * .6, y0 - .003, .012 + rnd.uniform(-.006, .006)), (x0 + n, y0 + .003, rnd.uniform(.002, .010))], rnd.uniform(.0028, .0055), rnd.choice(plaits), "climber", taper=[.5, 1, .8, .2])
+    for sgn in (-1, 1):
+        tube([(sgn * .140, -.09, .012), (sgn * .148, -.13, .020), (sgn * .143, -.18, .022), (sgn * .128, -.215, .010), (sgn * .09, -.224, .004)], .0058, plaits[1], "climber", taper=[.8, 1.1, 1, .8, .2])
     for sgn in (-1, 1):  # what joins the two
         tube([(sgn * .10, -.06, .035), (sgn * .118, -.080, .022), (sgn * .125, -.10, .024), (sgn * .12, -.13, .026)], .0065, rt, taper=[1.2, 1, .8, .3])
 

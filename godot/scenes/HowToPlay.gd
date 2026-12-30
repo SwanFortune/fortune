@@ -81,7 +81,7 @@ static func render_sections(v: VBoxContainer, list: Array) -> void:
 static func sections() -> Array:
 	return [
 		[I18n.t("THE NIGHT"), [
-			I18n.t("Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole."),
+			I18n.t("Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole. One who leaves as they came is the end of the run."),
 			I18n.t("Eight knocks a night, three nights. The last one on the third night is the mayor, and he is not like the others."),
 			I18n.t("Between knocks you take a road: another sitter, the apothecary, or whatever the evening puts in front of you."),
 			I18n.t("The evening runs on a clock, and the whole of it is on the left of the map: half-hourly from eight until half past eleven, with who has already been, who is at the door now, and the shape of what is still to come. Plan against it — the mayor is always the last half-hour of the third night."),
@@ -95,9 +95,9 @@ static func sections() -> Array:
 		]],
 		[I18n.t("THE WHEEL"), _wheel_lines()],
 		[I18n.t("WHAT THEY WILL NOT SAY"), [
-			I18n.t("Every sitter carries their sign's denial — one named thing it does to every reading you give them. Some of them hold off the first points of anything you say, like a wall; some cut a reading in half; some refuse to hear the same sign twice."),
+			I18n.t("Every sitter carries their sign's denial — one named thing it does to every reading you give them. Some of them hold off the first points of anything you say, like a wall; some cut a card in half; some refuse to hear the same element twice."),
 			I18n.t("It is written under their name before you start. Read it first: it is usually the difference between a good deck and a good night."),
-			I18n.t("A card that PIERCES ignores denial entirely."),
+			I18n.t("A card that PIERCES goes straight through a wall. Every other denial still works on it."),
 		]],
 		[I18n.t("THE WORDS ON A CARD"), _glossary_lines()],
 		[I18n.t("THE FOUR ELEMENTS"), _element_lines()],

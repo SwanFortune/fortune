@@ -18,8 +18,55 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 
 ## À faire
 
-(premier tour en cours)
+### 1. Erreurs nettes (UX, texte)
+
+- [x] Le décompte « VOUS LISEZ À VOIX HAUTE » est en partie en anglais : notes et
+      liens de `Rules.gd` à découper sur « · » et à traduire ; ne pas dire FLAT.
+- [x] Sans énergie, le focus saute sur JEU au lieu de LIRE (`Reading.gd`, repli).
+- [x] R joue le tour même quand le paquet ou les règles sont ouverts par-dessus.
+- [x] La carte de la soirée annonce un nombre de lectures sans l'effet du métier,
+      et « déni N » à tous alors que seuls Taureau et Poissons ont un mur.
+- [x] PERCE « ignore complètement le déni » : faux, il traverse le mur.
+- [x] « Seize coups à la porte » : il y en a vingt-quatre.
+- [x] Rien n'annonce qu'un seul départ termine la partie.
+- [x] Sept marques annoncent un mauvais chiffre (anglais compris). Le code fait foi
+      pour l'instant ; voir « À décider ».
+- [x] Relecture du français : `docs/nuit/texte.json` (89 clés, actuel → proposé).
+- [x] Fin de partie qui dépasse en 720p, « Apaisés » dit deux fois.
+- [x] Menu : la confirmation de COMMENCER déplace la sélection sur REPRENDRE.
+- [x] Paquet et règles ouverts en jeu : pas de règle de carte ni de défilement sans souris.
+
+### 2. Défauts visuels (graphiste)
+
+- [x] Sprites de table abîmés : manteau déchiré, soucoupe fantôme
+      (`art/blender/sprites.py`, seuil d'opacité et capteur d'ombre).
+- [x] La carte levée au bord d'une main de 7 est coupée (`_fit_headroom()`).
+- [x] Article trop cher translucide.
+- [x] Titre du menu sur des cadres dorés.
+- [x] Cartes neutres violettes, émaux des signes trop primaires.
+- [x] Le portrait ne vit pas : respiration lente, lumière de la lampe.
+- [x] Cartes qui se confondent : balances, trois chaises, mouchoir, tapis.
+- [ ] Matière pour l'interface : bois, parchemin, laiton au lieu d'aplats gris.
+- [ ] La pousse du Minitel gagne un peu la table et la pièce ; bougie allumée.
+- [x] Les mains : peau moins rose, articulations, terre sous les ongles.
+
+### 3. Équilibrage
+
+(audit en cours)
 
 ## Fait
 
+- Minitel plus sombre et plus organique, images sur son écran, codes de deux à
+  douze lettres, annuaire caché qui se remplit de papiers trouvés en jouant.
+  Cinq services de plus.
+
 ## À décider
+
+- Les marques « une carte de plus » en donnent trois : corriger le texte ou l'effet ?
+- Le Bateleur « compte comme tous les éléments » mais prend celui du client : vrai joker ?
+- Deux marques au même effet ne s'additionnent pas : voulu ?
+- PERCE doit-il ignorer tous les signes, ou seulement les murs ?
+- Style des visages : assumer le santon de bois ou de terre cuite ?
+- Annoncer en main ce que la carte rapportera vraiment (moins de calcul mental) ?
+- « Soirée » veut dire une nuit, une partie et une pause : quel vocabulaire ?
+- Le Diable et La Force ont des yeux lumineux : à garder ?

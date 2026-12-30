@@ -234,7 +234,7 @@ the game wrongly is worse than none.
 
 ## The Minitel
 
-Main menu → MINITEL. Dial **3615**, four letters, ENVOI. It is the game's
+Main menu → MINITEL. Dial **3615**, a code, ENVOI. It is the game's
 secret-code channel and the only meta-progression that is not a run — a code
 can arm an event the map otherwise never offers, bump a profile stat, or gate a
 reader behind having dialled it. Codes are data, so a mod ships its own.

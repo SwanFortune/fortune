@@ -99,7 +99,7 @@
       "name": "The Scales",
       "fx": "switch2",
       "line": "You never let them linger on something for too long. You might have trouble picking.",
-      "rule": "Air restores +1, and changing element restores +3.",
+      "rule": "Air restores +1, and going on to the next element of the wheel restores +3.",
       "unlock": null,
       "deck": [
         "Name The Feeling",
@@ -114,7 +114,7 @@
       "name": "The Scorpion",
       "fx": "pierce",
       "line": "You can take it without flinching. That's the whole trick and it took years.",
-      "rule": "Water restores +1, first 4 cards pierce straight through their denial — and restore +3 more when there is no denial left to pierce.",
+      "rule": "Water restores +1. Every reading pierces 4 of a wall; if it is 4 or less, the first card restores +3.",
       "unlock": null,
       "deck": [
         "Sit In The Silence",

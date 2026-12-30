@@ -432,3 +432,29 @@ func _test_no_raw_sentence_reaches_a_label() -> void:
 				raw.append("%s: \"%s\"" % [path.get_file(), m.get_string(2)])
 	check(raw.is_empty(), "%d sentence(s) go to the screen without I18n.t(): %s" % [raw.size(), ", ".join(raw)])
 	done()
+
+
+## EVERY WORD THE LEDGER READS OUT. They are made in Rules.gd, one or several to a
+## card, and the screen looked the whole string up: "opens · past denial" is in no
+## locale, so the screen that explains the score was half in English.
+func _test_the_ledger_has_words() -> void:
+	var content: Node = root.get_node("Content")
+	var run: Node = root.get_node("Run")
+	var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))["locale_fr"]
+	var said := {}
+	run.state = run.fresh()
+	run.pick_reader(0)
+	var pool: Array = content.cards_basics + content.cards_chroma + content.cards_minor
+	for quirk in content.signs:
+		run.start_fight({"sitter": content.sitters[0], "quirk": quirk, "kind": "normal"})
+		var f: Dictionary = run.state["f"]
+		for i in range(0, pool.size() - 3, 2):
+			f["cross"] = pool.slice(i, i + 4)
+			for row in root.get_node("Rules").simulate(run.run_ctx(), f)["rows"]:
+				for word in [str(row["link"])] + Array(str(row["note"]).split(" · ")):
+					if word not in ["", "flat"]:
+						said[word] = true
+	check(said.size() >= 9, "the hands tried should say most of them, said %s" % [said.keys()])
+	for word in said:
+		check(str(fr.get("ui/" + word, "")) != "", "'%s' is read out and has no French" % word)
+	done()

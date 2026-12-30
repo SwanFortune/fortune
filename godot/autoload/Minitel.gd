@@ -1,4 +1,4 @@
-## Autoload. The Minitel: dial 3615, type a four-letter code, press ENVOI.
+## Autoload. The Minitel: dial 3615, type a code, press ENVOI.
 ##
 ## This is the game's secret-code channel. What lives here is validation,
 ## persistence, and the levers a code can pull; the services themselves are data,
@@ -15,6 +15,13 @@
 ##   arms    <event title> makes a `secret: true` event eligible on the map
 ##   opens   "work_view" opens the workshop on this machine (Mode.gd)
 ##
+## HOW A PLAYER COMES BY A CODE is data too: a record's `found` names where it
+## turns up, once (somebody going home whole, an event, a sign, another service),
+## and `note` what it is written on. This watches Run for it, keeps what has been
+## found in the `codes_heard` profile stat, and says so with `heard`, which
+## autoload/Slips.gd shows. The directory is what has been found or dialled, and
+## until something has there is no directory.
+##
 ## Four levers, all data, all checkable. A general effect language would be
 ## more than anyone has asked for and impossible to validate; an unknown stat
 ## or a missing event is reported here rather than silently doing nothing —
@@ -27,10 +34,16 @@ extends Node
 ## inlined so a mod-facing change stays a one-line change.
 const PREFIX := "3615"
 
-## Codes are exactly four letters. A Minitel service code was a short word you
-## read off a magazine ad or a TV corner, and four letters is both period-true
-## and long enough that guessing is not a strategy (456,976 combinations).
-const CODE_LENGTH := 4
+## A code is a word: two letters to twelve. They were exactly four, which cut
+## HOROSCOPE to HORO and meant every one had to be explained.
+const CODE_SHORTEST := 2
+const CODE_LONGEST := 12
+
+## How many services a page of the directory holds.
+const DIRECTORY_PAGE := 12
+
+## A code has just been found.
+signal heard(code: String)
 
 ## Result kinds from submit(), so callers switch on a value rather than
 ## sniffing the text.
@@ -55,17 +68,17 @@ const BAD_FORMAT := "bad_format"
 ## line is between the game talking to the player and the machine talking to
 ## the player. Codes supply their own `screen` text and, being content, remain
 ## translatable (a mod set in another country may want its own terminal).
-const SAY_FORMAT := "COMPOSEZ 3615 PUIS QUATRE LETTRES."
+const SAY_FORMAT := "COMPOSEZ 3615 PUIS UN CODE."
 const SAY_UNKNOWN := "SERVICE NON DISPONIBLE."
 const SAY_ALREADY := "DEJA CONNECTE A CE SERVICE."
 const SAY_CONNECTED := "CONNEXION ETABLIE."
-const SAY_IDLE := "ANNUAIRE ELECTRONIQUE"
-const SAY_LISTED := "EN CE MOMENT SUR 3615 :"
+const SAY_IDLE := "LIGNE OUVERTE."
+const SAY_DIRECTORY := "ANNUAIRE ELECTRONIQUE"
 
 
 ## Normalises what the player typed into a canonical code, or "" if it cannot
 ## be one. Uppercases, strips accents (a Minitel keyboard had no way to enter
-## them into a service code) and rejects anything that is not four letters.
+## them into a service code) and rejects anything that is not a word.
 func normalise(raw: String) -> String:
 	var out := ""
 	for ch in raw.strip_edges().to_upper():
@@ -74,7 +87,7 @@ func normalise(raw: String) -> String:
 			out += c
 		elif c != " " and c != "-":
 			return ""   # a digit or symbol means this was never a code
-	return out if out.length() == CODE_LENGTH else ""
+	return out if out.length() >= CODE_SHORTEST and out.length() <= CODE_LONGEST else ""
 
 
 func _deaccent(ch: String) -> String:
@@ -85,23 +98,109 @@ func _deaccent(ch: String) -> String:
 
 
 func known(code: String) -> bool:
-	return Content.minitel_codes.has(normalise(code))
+	return Content.minitel_codes.has(resolve(normalise(code)))
 
 
-## The words the directory advertises: every service with a `listed` one, in the
-## order they are written. Asked of the content, so a pack that adds a service is
-## in it and one that removes a service is not sent people to nothing.
-func listed() -> Array[String]:
-	var out: Array[String] = []
-	for code in Content.minitel_codes:
-		var word := str(Content.minitel_codes[code].get("listed", ""))
-		if word != "":
-			out.append(word)
+## The service `code` reaches: itself, or the one that lists it under `also`.
+## Unchanged when nothing answers to it.
+func resolve(code: String) -> String:
+	if code == "" or Content.minitel_codes.has(code):
+		return code
+	for c in Content.minitel_codes:
+		if Content.minitel_codes[c].get("also", []).has(code):
+			return c
+	return code
+
+
+## Every code dialled, by the name it has now: one remembered from when it was
+## four letters is the same service.
+func entered() -> Array:
+	return _by_name("codes_entered")
+
+
+## Every code found, dialled or not, oldest first.
+func heard_of() -> Array:
+	return _by_name("codes_heard")
+
+
+func _by_name(stat: String) -> Array:
+	var out: Array = []
+	for c in Profile.get_stat(stat):
+		var now := resolve(str(c))
+		if not out.has(now):
+			out.append(now)
 	return out
 
 
-func entered() -> Array:
-	return Array(Profile.get_stat("codes_entered"))
+## THE DIRECTORY: what has been found, then what was dialled without having been.
+## A tool (`opens`) is not a service and is not in it, nor is a code whose pack
+## has gone.
+func directory() -> Array[String]:
+	var out: Array[String] = []
+	for c in heard_of() + entered():
+		var rec: Dictionary = Content.minitel_codes.get(c, {})
+		if not rec.is_empty() and not rec.has("opens") and not out.has(c):
+			out.append(c)
+	return out
+
+
+## What a found code was written on, in the player's language.
+func note(code: String) -> String:
+	return I18n.content("minitel/" + code, "note", str(Content.minitel_codes.get(code, {}).get("note", "")))
+
+
+# ── finding them ────────────────────────────────────────────────────────
+
+func _ready() -> void:
+	Run.state_changed.connect(_look_around)
+
+
+## What has just happened in the run, in the words `found` uses, or {}.
+static func occasion(st: Dictionary) -> Dictionary:
+	if str(st.get("res", {}).get("kind", "")) == "win":
+		return {"sitter": str(st["res"].get("sitter", {}).get("name", "")), "sign": str(st.get("f", {}).get("quirk", {}).get("k", ""))}
+	var log: Array = st.get("log", [])
+	var step := int(st.get("step", 0))
+	if str(st.get("screen", "")) == "pick" and step < log.size() and str(log[step].get("kind", "")) == "break":
+		return {"shop": true} if log[step].get("shop", false) else {"event": str(log[step].get("title", ""))}
+	return {}
+
+
+## ONE AN HOUR. An hour that could give two (their name has one, and so does their
+## sign) gives the first and keeps the other for next time. Marked on the run, so a
+## redraw, or a save opened on the same page, does not find a second.
+func _look_around() -> void:
+	var st: Dictionary = Run.state
+	var now := occasion(st)
+	if now.is_empty():
+		return
+	var hour := "%s/%s" % [st.get("night", 0), st.get("step", 0)]
+	if str(st.get("found_at", "")) == hour:
+		return
+	st["found_at"] = hour
+	for key in now:
+		if _find(key, now[key]):
+			return
+
+
+## Finds the first code not yet known that turns up at `key`: `value`.
+func _find(key: String, value: Variant) -> bool:
+	var known_already := heard_of() + entered()
+	for c in Content.minitel_codes:
+		var where: Dictionary = Content.minitel_codes[c].get("found", {})
+		if where.has(key) and where[key] == value and not known_already.has(c):
+			hear(c)
+			return true
+	return false
+
+
+func hear(code: String) -> void:
+	var all := heard_of()
+	if all.has(code):
+		return
+	all.append(code)
+	Profile.set_stat("codes_heard", all)
+	heard.emit(code)
 
 
 ## Dials `prefix` and submits `raw`. Returns
@@ -109,11 +208,11 @@ func entered() -> Array:
 ## to show, and is never empty so the screen always says something; `pages` is
 ## every page of it when the service has more than one (see pages()).
 ##
-## Everything is refused politely: a wrong prefix, a code that is not four
-## letters, a code nobody wrote. A terminal that goes blank on bad input is
+## Everything is refused politely: a wrong prefix, something that is not a
+## word, a code nobody wrote. A terminal that goes blank on bad input is
 ## indistinguishable from a broken one.
 func submit(prefix: String, raw: String) -> Dictionary:
-	var code := normalise(raw)
+	var code := resolve(normalise(raw))
 	if prefix.strip_edges() != PREFIX or code == "":
 		return {"kind": BAD_FORMAT, "code": code, "lines": [SAY_FORMAT], "pages": [[SAY_FORMAT]]}
 
@@ -132,13 +231,15 @@ func submit(prefix: String, raw: String) -> Dictionary:
 		seen.append(code)
 		Profile.set_stat("codes_entered", seen)
 	_apply(code, rec)
+	_find("code", code)
 	var shown := pages(code, rec)
 	return {"kind": OK, "code": code, "lines": shown[0], "pages": shown}
 
 
 ## EVERY PAGE a service prints, in order, each a list of lines. The first is the
 ## record's `screen`; any after it are its `pages`, turned with SUITE and
-## RETOUR the way a Minitel's were. Never empty, and no page is empty.
+## RETOUR the way a Minitel's were. Never empty, and no page is empty (one
+## that is only a picture has no lines; see pictures()).
 ##
 ## Translated line by line, as _lines() explains: the first page keeps the
 ## keys it always had (minitel/<CODE>/screen<i>), and page p after it uses
@@ -149,13 +250,34 @@ func pages(code: String, rec: Dictionary) -> Array:
 	if not (more is Array):
 		return out
 	for p in more.size():
-		if not (more[p] is Array) or more[p].is_empty():
+		var said: Array = lines_of(more[p])
+		if said.is_empty() and picture_of(more[p]) == "":
 			continue
 		var page: Array = []
-		for i in more[p].size():
-			page.append(I18n.content("minitel/" + code, "p%d_%d" % [p + 1, i], str(more[p][i])))
+		for i in said.size():
+			page.append(I18n.content("minitel/" + code, "p%d_%d" % [p + 1, i], str(said[i])))
 		out.append(page)
 	return out
+
+
+## The picture on each page, by the same count as pages(): an art id, or "".
+func pictures(code: String) -> Array[String]:
+	var rec: Dictionary = Content.minitel_codes.get(code, {})
+	var out: Array[String] = [str(rec.get("image", ""))]
+	for page in rec.get("pages", []):
+		if not lines_of(page).is_empty() or picture_of(page) != "":
+			out.append(picture_of(page))
+	return out
+
+
+## A page is a list of lines, or {image, lines}.
+static func lines_of(page: Variant) -> Array:
+	var said: Variant = page.get("lines", []) if page is Dictionary else page
+	return said if said is Array else []
+
+
+static func picture_of(page: Variant) -> String:
+	return str(page.get("image", "")) if page is Dictionary else ""
 
 
 ## How fast the tube prints, in characters a second: `terminal.cps` in

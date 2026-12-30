@@ -140,11 +140,12 @@ func _ready() -> void:
 	var focus_on := _fill_the_hand(f, hand_label, held)
 	held.add_child(_the_say())
 
-	# The hand, falling back to the whole screen. The fallback is load-bearing:
+	# The hand, falling back to READ IT. The fallback is load-bearing:
 	# once the energy is spent every card is disabled and a full fan holds no
 	# focusable control, so without it nothing on the screen takes focus and a
 	# player without a mouse cannot reach READ IT to end the turn.
-	UIKit.focus_first(focus_on, self)
+	var say_it: Control = held.get_node("Say")
+	UIKit.focus_first(focus_on, say_it if Run.can_read() else self)
 	_deal_in()
 	# Last, so they are over the page's containers: the things on the table.
 	_the_room_to_touch(root)
@@ -593,6 +594,12 @@ func _fit_headroom(fan: Control, headroom: MarginContainer, scroll: Control) -> 
 	if tallest <= 0.0:
 		return
 	var head := int(ceil(tallest * (CARD_LIFT - 1.0)))
+	# And half as much of its width on either side: a card grows both ways, and the
+	# first and last of a full hand lost an edge to the clip.
+	var side := int(ceil(UIKit.card_face_size().x * (CARD_LIFT - 1.0) * 0.5)) + 2
+	if headroom.get_theme_constant("margin_left") != side:
+		headroom.add_theme_constant_override("margin_left", side)
+		headroom.add_theme_constant_override("margin_right", side)
 	if headroom.get_theme_constant("margin_top") != head:
 		headroom.add_theme_constant_override("margin_top", head)
 	if int(scroll.offset_top) != -head:
@@ -1256,11 +1263,12 @@ func _reveal() -> void:
 		# only place in the game the player is shown WHY a card scored what it
 		# scored while they are looking at the card that did it.
 		var link := str(row.get("link", ""))
-		if link != "":
+		if link not in ["", "flat"]:
 			line.add_child(UIKit.label(I18n.t(link).to_upper(), 11, UIKit.el_color(str(row.get("el", "")))))
 		var note := str(row.get("note", ""))
 		if note != "":
-			line.add_child(UIKit.label("· " + I18n.t(note), 11, UIKit.DIM))
+			# One phrase at a time: "opens · past denial" is two, and no locale has the pair.
+			line.add_child(UIKit.label("· " + " · ".join(Array(note.split(" · ")).map(func(n): return I18n.t(n))), 11, UIKit.DIM))
 		var pts := UIKit.label("+%s" % row.get("total", 0), 15, UIKit.GREEN)
 		pts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1326,9 +1334,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_finish_read()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("parlour_read"):
-		_read_it()
+	# The header first: it swallows everything while the deck or the rules are open
+	# over this screen, and R asked first read the hand out from behind them.
+	if RunHeader.handle_shortcut(event, self):
 		get_viewport().set_input_as_handled()
 		return
-	if RunHeader.handle_shortcut(event, self):
+	if event.is_action_pressed("parlour_read"):
+		_read_it()
 		get_viewport().set_input_as_handled()

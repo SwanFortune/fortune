@@ -1,10 +1,10 @@
 # The Minitel
 
-A beige terminal on the sideboard. You dial **3615**, type **four letters**,
-press **ENVOI**, and the tube answers. It is the game's secret-code channel and
+A terminal that took root on the sideboard. You dial **3615**, type a **code**,
+press **ENVOI**, and the glass answers. It is the game's secret-code channel and
 its only meta-progression surface that is not a run.
 
-Not in the source prototype — added during the port. See
+Not in the source prototype; added during the port. See
 `docs/PORTING_NOTES.md` for the entry.
 
 ## For a player
@@ -12,14 +12,20 @@ Not in the source prototype — added during the port. See
 Main menu → MINITEL, or the Minitel itself, on the table during a reading:
 point at it and its screen lights, press it and you turn to the terminal, and
 BACK returns to the reading exactly as it was. Type `3615` in the left field,
-four letters in the right, press ENVOI (or Enter). The screen prints what the
-service has to say — at the machine's own speed, a character at a time (any key
-finishes the page). A service of several pages says so in the corner of the
-tube; SUITE and RETOUR (or Page Down and Page Up) turn them, and SOMMAIRE goes
-back to the directory. Codes
-you have reached are listed underneath; there is no counter of ones you have
-not, deliberately — a "3 of 8" line turns a secret into a chore, and once a mod
-can add its own there is no honest total to print anyway.
+the code in the right (two letters to twelve), press ENVOI (or Enter). The screen
+prints what the service has to say, at the machine's own speed (any key finishes
+the page). A service of several pages says so in the corner of the glass; SUITE
+and RETOUR (or Page Down and Page Up) turn them, and SOMMAIRE goes back to the
+start.
+
+**Codes are found.** Somebody goes home whole and leaves a scrap of paper; one is
+folded under a chair leg, on a receipt, at the bottom of another service's page.
+A slip slides in with the number and what it was written on
+(`autoload/Slips.gd`), and the number is kept in the directory. Until one has been
+found there is no directory. The codes found and not yet tried are keys beside the
+machine, so a pad can dial them. There is no counter of the ones still out there,
+deliberately: a "3 of 8" line turns a secret into a chore, and once a mod can add
+its own there is no honest total to print anyway.
 
 Codes survive between runs. They live in the profile, not the save file, so
 starting a new run does not spend them.
@@ -33,12 +39,22 @@ there to be read. `OEIL` and `SOUS` are marked DEMONSTRATOR in their own `_note`
 fields: they exist so the tests exercise the levers on real records. Replace
 them.
 
-`listed` is the word the directory's first page advertises a service under. The
-field keeps four letters, so somebody typing METEO or HOROSCOPE dials METE or
-HORO without being told; the word therefore has to begin with its code, which
-`tests/test_minitel.gd` checks. A service with no `listed` is one to be found
-(try `MAVI`). Every page has to fit the glass, which is about eight lines of
-thirty-odd characters, and that is checked too.
+`found` says where a code turns up and `note` what it is written on
+(`Minitel.occasion()` is the list of moments it looks at). One an hour at most: a
+visitor whose name has one and whose sign has another gives the first, and keeps
+the second for next time. A code with no `found` answers anybody who guesses it;
+`ATEL`, the workshop's, is one, and tools are never in the directory. `also` holds
+other spellings: codes were four letters once, and METE still reaches METEO.
+
+**A page can show a picture**: `image` beside `screen`, or a page written
+`{"image": id, "lines": [...]}`. The id is any picture's (`minitel/bernard`,
+`card/the-moon`), and the glass draws it in squares of its own light
+(`assets/shaders/videotex.gdshader`), so a drawing needs no preparation: high
+contrast on black reads best. The ones here come from `art/blender/tube.py`.
+
+`tests/test_minitel.gd` checks that every place exists and gives its code, that
+every picture is there, and that every page fits the glass: eight lines of
+thirty-odd characters, or a picture and two.
 
 The schema and the three levers are documented in `docs/MODDING.md` under
 **Minitel codes**. In short:
@@ -117,6 +133,7 @@ somewhere other than 1980s France will want its own terminal.
 | `autoload/Minitel.gd` | validation, persistence, the three levers |
 | `data/base/minitel.json` | the services |
 | `scenes/MinitelScreen.gd` | the terminal UI — a thin shell, no rules: pages, keys, the line's speed |
+| `autoload/Slips.gd` | the scrap of paper a found code comes on |
 | `scenes/Reading.gd` | the machine on the table, one of room.json's `touch` things |
 | `tests/test_minitel.gd` | the codes, the levers, the pages and the speed, including the secret-event guard |
 | `autoload/Profile.gd` | `codes_entered`, and `meets()` reading it |

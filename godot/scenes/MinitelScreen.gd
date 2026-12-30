@@ -1,4 +1,4 @@
-## The Minitel terminal. Dial 3615, type four letters, press ENVOI.
+## The Minitel terminal. Dial 3615, type a code, press ENVOI.
 ##
 ## The screen is a thin shell over autoload/Minitel.gd — it composes what the
 ## player typed, hands it to submit(), and prints what comes back. It holds no
@@ -34,11 +34,16 @@ const GLOW_FULL := 0.46
 ## How many times brighter it is as a page comes in.
 const GLOW_BUSY := 1.7
 const SPORES := 10
+## How tall a picture is on the glass, and the squares it is made of.
+const PICTURE_HEIGHT := 170.0
+const PICTURE_CELL := 3.0
 const GLASS_PAD := 20.0
 ## How round the roots make the corners of the glass.
 const GLASS_ROUND := 46.0
 ## What there is to press, beside the machine rather than under it.
 const PANEL_WIDTH := 430
+## The last few found are keys; older ones are in the directory.
+const UNTRIED_SHOWN := 6
 
 var _return_scene: String = "res://scenes/MainMenu.tscn"
 
@@ -83,9 +88,17 @@ func _build() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	m.add_child(row)
+	# As wide as the panel leaves it. A picture wider than that goes off to the left,
+	# branches first: it pushed the keys off the right of the window instead.
 	var machine := _terminal()
-	machine.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(machine)
+	var berth := Control.new()
+	berth.custom_minimum_size = Vector2(minf(machine.custom_minimum_size.x,
+		float(ProjectSettings.get_setting("display/window/size/viewport_width")) - 64.0 - 36.0 - PANEL_WIDTH), machine.custom_minimum_size.y)
+	berth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	berth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	machine.position.x = berth.custom_minimum_size.x - machine.custom_minimum_size.x
+	berth.add_child(machine)
+	row.add_child(berth)
 
 	var plate := UIKit.plate()
 	plate.custom_minimum_size.x = PANEL_WIDTH
@@ -100,14 +113,16 @@ func _build() -> void:
 		12, UIKit.DIM))
 	outer.add_child(_composer())
 	outer.add_child(_function_keys())
-	outer.add_child(_log())
+	var found := _found()
+	if found != null:
+		outer.add_child(found)
 
 	var actions := UIKit.hbox(10)
 	actions.add_child(UIKit.button(I18n.t("HANG UP"), _back))
 	outer.add_child(actions)
 
 	# The PREFIX field, not the code and not the first button. The player came
-	# here to type, and the gesture is "dial 3615, then four letters" — landing
+	# here to type, and the gesture is "dial 3615, then the code" — landing
 	# on the second half of it means typing a code and being refused for a
 	# prefix you were never put in front of.
 	if _prefix_field != null:
@@ -256,6 +271,9 @@ func _fill_tube() -> void:
 	for c in _lines_box.get_children():
 		c.queue_free()
 	var printed: Array[Label] = []
+	var shown := _picture()
+	if shown != null:
+		_lines_box.add_child(shown)
 	for line in _screen_lines():
 		# An empty line in a service's text is a deliberate blank row, and a
 		# Label with no text collapses to nothing — so it becomes a spacer of
@@ -352,15 +370,17 @@ func _draw_glass(c: Control) -> void:
 ## [text, colour] rows for the tube: the page on show.
 func _screen_lines() -> Array:
 	if _last.is_empty():
-		var page := [
-			[Minitel.SAY_IDLE, PHOSPHOR],
-			["", PHOSPHOR],
-			[Minitel.SAY_FORMAT, PHOSPHOR_DIM],
-		]
-		var on_offer := Minitel.listed()
-		if not on_offer.is_empty():
-			page.append_array([["", PHOSPHOR], [Minitel.SAY_LISTED, PHOSPHOR], [", ".join(on_offer) + ".", PHOSPHOR_DIM]])
-		return page
+		var all := Minitel.directory()
+		if all.is_empty():
+			return [[Minitel.SAY_IDLE, PHOSPHOR], ["", PHOSPHOR], [Minitel.SAY_FORMAT, PHOSPHOR_DIM]]
+		# What has not been tried yet is lit; the rest is there to go back to.
+		var dialled := Minitel.entered()
+		var here := all.slice(_page * Minitel.DIRECTORY_PAGE, (_page + 1) * Minitel.DIRECTORY_PAGE)
+		var out := [[Minitel.SAY_DIRECTORY, PHOSPHOR], ["", PHOSPHOR]]
+		for part in [here.filter(func(c): return not dialled.has(c)), here.filter(func(c): return dialled.has(c))]:
+			if not part.is_empty():
+				out.append([", ".join(part) + ".", PHOSPHOR if not dialled.has(part[0]) else PHOSPHOR_DIM])
+		return out
 	var colour: Color = PHOSPHOR
 	if _last["kind"] == Minitel.UNKNOWN or _last["kind"] == Minitel.BAD_FORMAT:
 		colour = PHOSPHOR_WARN
@@ -372,7 +392,40 @@ func _screen_lines() -> Array:
 
 
 func _page_count() -> int:
-	return 1 if _last.is_empty() else maxi(1, _last.get("pages", [[]]).size())
+	if _last.is_empty():
+		return maxi(1, ceili(Minitel.directory().size() / float(Minitel.DIRECTORY_PAGE)))
+	return maxi(1, _last.get("pages", [[]]).size())
+
+
+## The picture on this page, as the tube draws one: in cells, in its own light,
+## from the top down as it comes in. Null when the page has none, or when the id
+## leads to nothing.
+func _picture() -> Control:
+	if not _last.get("kind", "") in [Minitel.OK, Minitel.ALREADY]:
+		return null
+	var ids := Minitel.pictures(str(_last.get("code", "")))
+	if _page >= ids.size() or ids[_page] == "":
+		return null
+	var tex := Art.load_texture(Art.path_of(ids[_page]))
+	if tex == null:
+		return null
+	var r := TextureRect.new()
+	r.name = "Picture"
+	r.texture = tex
+	r.custom_minimum_size.y = PICTURE_HEIGHT
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/videotex.gdshader")
+	mat.set_shader_parameter("light", PHOSPHOR)
+	mat.set_shader_parameter("cell_size", PICTURE_CELL)
+	mat.set_shader_parameter("height", PICTURE_HEIGHT)
+	r.material = mat
+	if _arriving and not UIKit.motion_off():
+		mat.set_shader_parameter("shown", 0.0)
+		UIKit.bound_tween(r).tween_property(mat, "shader_parameter/shown", 1.0, UIKit.dur(1.4))
+	return r
 
 
 # ── the function keys ───────────────────────────────────────────────────
@@ -444,7 +497,8 @@ func _composer() -> Control:
 	)
 	row.add_child(_prefix_field)
 
-	_code_field = _field(Minitel.CODE_LENGTH, "ABCD")
+	_code_field = _field(Minitel.CODE_LONGEST, "CODE")
+	_code_field.custom_minimum_size.x = 170
 	_code_field.text_changed.connect(func(t: String): _clean(_code_field, t, true))
 	# Enter sends, because on a Minitel the ENVOI key was the whole interface.
 	_code_field.text_submitted.connect(func(_t: String): _send())
@@ -502,26 +556,35 @@ func _send() -> void:
 		_code_field.text = code
 		_code_field.caret_column = code.length()
 	_prefix_field.text = prefix
-	# The number is dialled; what the next call needs is its four letters.
+	# The number is dialled; what the next call needs is its code.
 	if prefix == Minitel.PREFIX:
 		_code_field.call_deferred("grab_focus")
 
 
-# ── what has been dialled ───────────────────────────────────────────────
+# ── what has been found ─────────────────────────────────────────────────
 
-## The player's own history. No hints and no counter of undiscovered codes:
-## "3 of 8 found" turns a secret into a chore, and there is no honest total to
-## print anyway once a mod can add its own.
-func _log() -> Control:
-	var v := UIKit.vbox(4)
-	var seen: Array = Minitel.entered()
-	if seen.is_empty():
-		v.add_child(UIKit.block(I18n.t("You have not dialled anything yet."), 11, UIKit.DIM))
-		return v
-	v.add_child(UIKit.block(I18n.t("SERVICES YOU HAVE REACHED"), 12, UIKit.GOLD))
-	# One paragraph, not a line each: there are enough services now to push
-	# HANG UP off the bottom of the screen.
-	v.add_child(UIKit.block("  ·  ".join(seen), 12, UIKit.DIM))
+## The codes found and not yet tried, each a key that dials it: a pad has no
+## letters. No counter of the ones still out there: "3 of 8 found" turns a secret
+## into a chore, and there is no honest total once a mod can add its own.
+func _found() -> Control:
+	var dialled := Minitel.entered()
+	var untried := Minitel.directory().filter(func(c): return not dialled.has(c))
+	if untried.is_empty():
+		return null
+	var v := UIKit.vbox(6)
+	v.add_child(UIKit.block(I18n.t("FOUND, NOT TRIED YET"), 12, UIKit.GOLD))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	v.add_child(row)
+	untried.reverse()
+	for code in untried.slice(0, UNTRIED_SHOWN):
+		var b := UIKit.button(code, func():
+			_prefix_field.text = Minitel.PREFIX
+			_code_field.text = code
+			_send())
+		b.tooltip_text = Minitel.note(code)
+		row.add_child(b)
 	return v
 
 

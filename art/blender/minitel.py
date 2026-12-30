@@ -12,15 +12,15 @@ from lib import *
 from PIL import Image
 from bpy_extras.object_utils import world_to_camera_view
 DRAFT = "--draft" in sys.argv
-W0, H0 = (580, 520) if DRAFT else (1160, 1040)
-SHINES = {"sap": 2.2, "capglow": .7}
+W0, H0 = (680, 520) if DRAFT else (1360, 1040)
+SHINES = {"sap": 2.2, "capglow": .5}
 reset(W0, H0, 24 if DRAFT else 110, True); minitel(False, rot=(0, 0, 0))
 node = lambda n: MATS[n].node_tree.nodes["Principled BSDF"]
 for l in list(MATS["screen"].node_tree.links):
     if l.to_socket.name in ("Base Color", "Emission Color"): MATS["screen"].node_tree.links.remove(l)
 b = node("screen"); b.inputs["Emission Strength"].default_value = 0; b.inputs["Base Color"].default_value = (.003, .012, .010, 1); b.inputs["Specular IOR Level"].default_value = 0; b.inputs["Roughness"].default_value = 1  # no lamp seen in it: the game prints there
-camera((0, -1.75, .42), (0, -.05, .148), 13.6)
-lamps = [light("AREA", (-.7, -.9, 1.1), 30, srgb("#ffd2a0"), .25, (0, 0, .1)), light("AREA", (.9, -.2, .5), 16, srgb("#7fa8e8"), .4, (0, 0, .15)), light("AREA", (0, -1.6, .2), 5.0, srgb("#ffb27c"), .8, (0, 0, .1)), light("AREA", (0, -.42, .30), .30, srgb("#46f0a0"), .12, (0, -.14, 0))]
+camera((0, -1.75, .42), (0, -.05, .148), 15.92)
+lamps = [light("AREA", (-.7, -.9, 1.1), 30, srgb("#ffc48c"), .18, (0, 0, .1)), light("AREA", (.9, -.2, .5), 6, srgb("#6f9ae0"), .4, (0, 0, .15)), light("AREA", (0, -1.6, .2), 3.0, srgb("#ffb27c"), .8, (0, 0, .1)), light("AREA", (0, -.42, .30), .30, srgb("#46f0a0"), .12, (0, -.14, 0))]
 tone = lambda c: np.clip((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0, 1) ** (1 / 2.2)
 room = os.path.join(OUT, "room") if not DRAFT else TMP; os.makedirs(room, exist_ok=True)
 

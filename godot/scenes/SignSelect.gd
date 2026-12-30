@@ -102,7 +102,7 @@ var _level := 0
 func _before_you_start() -> Control:
 	var box := UIKit.vbox(8)
 
-	# THE LADDER. A run is three nights and sixteen knocks, and once you have
+	# THE LADDER. A run is three nights and twenty-four knocks, and once you have
 	# finished it there is nothing further to reach for — the shortage every
 	# roguelike solves the same way. Levels are cumulative and unlock by runs
 	# FINISHED, won or lost, because losing a run teaches you as much.

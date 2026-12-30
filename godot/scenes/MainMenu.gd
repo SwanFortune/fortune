@@ -32,7 +32,7 @@ func _ready() -> void:
 func _build() -> void:
 	if _root != null:
 		_root.queue_free()
-	_root = UIKit.root_control(Table.VIEW_DOOR, -0.06)
+	_root = UIKit.root_control(Table.VIEW_DOOR, 0.17)
 	add_child(_root)
 	# The menu is a COLUMN down the left, not a stack of buttons stretched from
 	# one side of the window to the other. Two reasons, and the second is the
@@ -110,7 +110,7 @@ func _build() -> void:
 	v.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
 	# Always shown, never teased. A hidden entry that appears once you already
 	# know a code is a worse secret than an ordinary-looking machine that
-	# happens to answer to four letters.
+	# happens to answer to codes.
 	v.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
 	# THE WORKSHOP'S DOORS, in the work view only (Mode.gd): the studio, the
 	# card editor, the mod packs.
@@ -137,12 +137,14 @@ func _build() -> void:
 	if not Content.load_errors.is_empty() and Mode.is_work():
 		v.add_child(UIKit.block(
 			"%d %s" % [Content.load_errors.size(), I18n.t("content warning(s) — see MODS.")], 12, UIKit.RED))
-	UIKit.focus_first(self)
+	# Asked to confirm, the player is still on the button that asked. The first
+	# thing on the screen is CONTINUE, and a second press resumed the old run.
+	UIKit.focus_first(begin if _begin_armed else self)
 
 
 func _begin_label() -> String:
 	if _begin_armed:
-		return I18n.t("THIS ENDS THE RUN IN PROGRESS — BEGIN ANYWAY")
+		return I18n.t("END THE RUN IN PROGRESS?")
 	return I18n.t("BEGIN A READING")
 
 

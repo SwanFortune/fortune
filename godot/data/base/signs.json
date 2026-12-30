@@ -42,7 +42,7 @@
       "n": "VIRGO",
       "el": "earth",
       "dn": "THE CORRECTION",
-      "rule": "A sign already spoken in this reading restores nothing the second time.",
+      "rule": "An element already spoken in this reading restores nothing more.",
       "fl": "{S} correct{es} you back into shape.",
       "fx": "norepeat"
     },
@@ -70,7 +70,7 @@
       "n": "LIBRA",
       "el": "air",
       "dn": "THE OTHER HAND",
-      "rule": "Cards of {p} own sign restore half.",
+      "rule": "Cards of {p} sign's element restore half.",
       "fl": "{S} weigh{es} both sides of everything.",
       "fx": "halfown"
     },

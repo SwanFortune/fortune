@@ -28,6 +28,7 @@ Icons="*res://autoload/Icons.gd"
 CardEdits="*res://autoload/CardEdits.gd"
 Nav="*res://autoload/Nav.gd"
 Tips="*res://autoload/Tips.gd"
+Slips="*res://autoload/Slips.gd"
 
 [display]
 

@@ -492,6 +492,15 @@ func build_event(e: Dictionary) -> Dictionary:
 
 # ── the reading itself ──────────────────────────────────────────────────
 
+## How many readings `s` will sit for. The map prints it before they sit down, and
+## printed their own number once, without what their job and your rings do to it:
+## seven on the card, six at the table.
+func readings_for(s: Dictionary) -> int:
+	var job := str(Content.get_job(str(s.get("role", ""))).get("fx", ""))
+	return int(s["turns"]) + (Rules.trait_amount("turn", 1) if has("turn") else 0) \
+		+ (1 if job == "slow" else 0) - (1 if job == "rush" else 0)
+
+
 func start_fight(o: Dictionary) -> void:
 	# A reading, a new turn and a new sitter all end the window in which the
 	# last card can be taken back.
@@ -506,7 +515,7 @@ func start_fight(o: Dictionary) -> void:
 		"el": q["el"], "max": s["max"], "hp": 0,
 		"denial": wall, "denialUp": int(denial_shield.get(q.get("fx", ""), 0)) * int(s.get("shieldMul", 1)),
 		"turn": 1,
-		"turns": int(s["turns"]) + (Rules.trait_amount("turn", 1) if has("turn") else 0) + (1 if job.get("fx", "") == "slow" else 0) - (1 if job.get("fx", "") == "rush" else 0),
+		"turns": readings_for(s),
 		"energyMax": cfg_energy() + (Rules.trait_amount("energy", 1) if has("energy") else 0) + (1 if job.get("fx", "") == "energy1" else 0) - (1 if q.get("fx", "") == "energydown" else 0),
 		"handMax": maxi(1, cfg_hand() - int(level_fx().get("hand_sub", 0))) + (Rules.trait_amount("hand", 1) if has("hand") else 0) + (1 if job.get("fx", "") == "deal1" else 0) + int(s.get("twist", {}).get("hand", 0)) - (1 if job.get("fx", "") == "tax2" else 0),
 		"readerEl": state["reader"]["el"], "hand": [], "draw": shuffle(state["deck"].duplicate(true)), "disc": [],

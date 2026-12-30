@@ -14,8 +14,8 @@ uniform float sleeve_r = 40.0;
 uniform vec2 quad = vec2(100.0);
 uniform float unit = 100.0;
 uniform vec3 lamp = vec3(0.4, -0.7, 0.6);
-uniform vec3 skin : source_color = vec3(0.80, 0.58, 0.45);
-uniform vec3 cloth : source_color = vec3(0.17, 0.12, 0.17);
+uniform vec3 skin : source_color = vec3(0.74, 0.555, 0.43);
+uniform vec3 cloth : source_color = vec3(0.23, 0.17, 0.15);
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -42,7 +42,7 @@ vec2 solid(vec2 p) {
 	for (int i = 0; i < 10; i++) {
 		vec2 v = p - crease[i].xy; vec2 along = crease[i].zw;
 		float u = dot(v, along); float w = dot(v, vec2(-along.y, along.x));
-		top -= unit * 0.006 * exp(-w * w / (unit * unit * 0.0011)) * (0.5 + 0.5 * cos(u / unit * 150.0)) * exp(-u * u / (unit * unit * 0.00035));
+		top -= unit * 0.009 * exp(-w * w / (unit * unit * 0.0011)) * (0.5 + 0.5 * cos(u / unit * 150.0)) * exp(-u * u / (unit * unit * 0.00035));
 	}
 	return vec2(d, top);
 }
@@ -50,7 +50,7 @@ vec2 solid(vec2 p) {
 float fold(vec2 p, vec2 up) {
 	vec2 v = p - sleeve.xy; float u = dot(v, up); float w = dot(v, vec2(-up.y, up.x));
 	float round_ = sqrt(max(1.0 - (w * w) / (sleeve_r * sleeve_r), 0.0)) * sleeve_r;
-	return round_ + unit * 0.018 * (noise(vec2(w / unit * 9.0, u / unit * 4.0)) + 0.6 * sin(u / unit * 26.0 + w / unit * 7.0));
+	return round_ + unit * 0.018 * (0.35 * abs(sin(w / unit * 62.0)) * abs(sin(u / unit * 48.0 + 0.9 * sin(w / unit * 62.0))) + noise(vec2(w / unit * 9.0, u / unit * 4.0)) + 0.6 * sin(u / unit * 26.0 + w / unit * 7.0));
 }
 
 vec3 lit(vec3 n, vec3 base, float gloss, float soft) {
@@ -58,7 +58,7 @@ vec3 lit(vec3 n, vec3 base, float gloss, float soft) {
 	float w = dot(n, L);
 	// Light goes a little way into skin and comes out red at the edge of shadow.
 	vec3 key = vec3(1.0, 0.80, 0.58) * 1.55 * smoothstep(vec3(-0.42, -0.20, -0.14) * soft - vec3(0.02), vec3(1.0), vec3(w));
-	vec3 sky = vec3(0.10, 0.13, 0.19) * (0.5 + 0.5 * dot(n, normalize(vec3(-lamp.x, 0.4, 0.4))));
+	vec3 sky = vec3(0.09, 0.14, 0.18) * (0.5 + 0.5 * dot(n, normalize(vec3(-lamp.x, 0.4, 0.4))));
 	vec3 back = vec3(0.16, 0.10, 0.06) * (0.6 + 0.4 * n.z);
 	float s = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 26.0) * gloss;
 	return base * (key + sky + back) + vec3(1.0, 0.86, 0.68) * s;
@@ -92,11 +92,16 @@ void fragment() {
 			rim = max(rim, smoothstep(0.72, 0.98, a) * (1.0 - smoothstep(0.98, 1.16, a)));
 		}
 		for (int i = 0; i < 10; i++) { vec2 v = p - crease[i].xy; warm += 0.55 * exp(-dot(v, v) / (unit * unit * 0.0016)); }
-		base = mix(base, base * vec3(1.05, 0.70, 0.62), clamp(warm * 0.75, 0.0, 0.85));
+		base = mix(base, base * vec3(0.98, 0.70, 0.60), clamp(warm * 0.7, 0.0, 0.8));
+		// Hands that have been in the garden and the ash: the joints and round the
+		// nails keep some of it, and the skin is not one colour.
+		float grime = clamp(warm * 0.45, 0.0, 0.6) * smoothstep(0.35, 0.75, noise(p / unit * 24.0 + 7.0));
+		base *= mix(vec3(1.0), vec3(0.52, 0.46, 0.38), grime);
+		base *= 0.86 + 0.24 * noise(p / unit * 9.0);
 		base *= 0.95 + 0.10 * noise(p / unit * 38.0);
 		vec3 col = lit(n, base, 0.10, 1.0);
 		col = mix(col, lit(normalize(n + vec3(0.0, 0.0, 0.4)), pow(vec3(0.90, 0.70, 0.60), vec3(2.2)), 0.42, 0.5), nl * 0.8);
-		col *= 1.0 - 0.38 * rim;
+		col *= 1.0 - 0.55 * rim;
 		// Where two parts meet, less of the room gets in.
 		col *= mix(0.50, 1.0, smoothstep(-unit * 0.004, -unit * 0.030, s.x));
 		col *= mix(1.0, 0.35, 1.0 - smoothstep(0.0, unit * 0.10, -hem));

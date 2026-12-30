@@ -630,7 +630,7 @@
       "display": "The Magician",
       "element": "air",
       "file": "",
-      "flavor": "Follows anything, and anything follows it.",
+      "flavor": "It becomes what the other one is waiting for.",
       "kind": "card",
       "notes": "",
       "pool": "cards_arcana",
@@ -742,7 +742,7 @@
     "mark/a-borrowed-ring": {
       "display": "A Borrowed Ring",
       "file": "",
-      "flavor": "One more reading with everyone.",
+      "flavor": "Three more readings with everyone.",
       "kind": "mark",
       "mark_kind": "RING",
       "notes": "",
@@ -752,7 +752,7 @@
     "mark/a-dead-mans-signet": {
       "display": "A Dead Man's Signet",
       "file": "",
-      "flavor": "One more card in hand.",
+      "flavor": "Three more cards in hand.",
       "kind": "mark",
       "mark_kind": "RING",
       "notes": "",
@@ -782,7 +782,7 @@
     "mark/a-glass-of-water": {
       "display": "A Glass Of Water",
       "file": "",
-      "flavor": "Draw one more every reading.",
+      "flavor": "Draw three more every reading.",
       "kind": "mark",
       "mark_kind": "BOON",
       "notes": "",
@@ -792,7 +792,7 @@
     "mark/a-long-white-line": {
       "display": "A Long White Line",
       "file": "",
-      "flavor": "Whatever you speak first restores +2.",
+      "flavor": "Whatever you speak first restores +1.",
       "kind": "mark",
       "mark_kind": "SCAR",
       "notes": "",
@@ -812,7 +812,7 @@
     "mark/a-split-knuckle": {
       "display": "A Split Knuckle",
       "file": "",
-      "flavor": "Cards with no sign restore +3.",
+      "flavor": "The first card with no element in a reading restores +2.",
       "kind": "mark",
       "mark_kind": "SCAR",
       "notes": "",
@@ -822,7 +822,7 @@
     "mark/a-steady-voice": {
       "display": "A Steady Voice",
       "file": "",
-      "flavor": "The first 4 of every reading ignores denial.",
+      "flavor": "Every reading pierces 4 of a wall. If it is 4 or less, the first card restores +3.",
       "kind": "mark",
       "mark_kind": "BOON",
       "notes": "",
@@ -832,7 +832,7 @@
     "mark/a-thumb-ring": {
       "display": "A Thumb Ring",
       "file": "",
-      "flavor": "One more card in hand.",
+      "flavor": "Three more cards in hand.",
       "kind": "mark",
       "mark_kind": "RING",
       "notes": "",
@@ -852,7 +852,7 @@
     "mark/a-twelve-point-star": {
       "display": "A Twelve-Point Star",
       "file": "",
-      "flavor": "Whatever you speak last restores +3.",
+      "flavor": "Whatever you speak last restores +2.",
       "kind": "mark",
       "mark_kind": "TATTOO",
       "notes": "",
@@ -892,7 +892,7 @@
     "mark/the-sergeants-thumb-ring": {
       "display": "The Sergeant's Thumb Ring",
       "file": "",
-      "flavor": "One more card in hand every reading.",
+      "flavor": "Three more cards in hand every reading.",
       "kind": "mark",
       "mark_kind": "RING",
       "notes": "",
@@ -912,7 +912,7 @@
     "mark/usury": {
       "display": "Usury",
       "file": "",
-      "flavor": "Every reading that restores someone pays 5 centimes.",
+      "flavor": "Everyone you restore pays 5 centimes more.",
       "kind": "mark",
       "mark_kind": "BOON",
       "notes": "",

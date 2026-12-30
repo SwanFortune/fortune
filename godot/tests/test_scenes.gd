@@ -414,6 +414,13 @@ func _test_the_overlays_are_modal() -> void:
 	if not RunHeaderScript.handle_shortcut(read, instance):
 		check(false, "READ IT was not swallowed while an overlay was open")
 
+	# And through the screen itself, which once asked R before asking the header.
+	var turn: int = run.state["f"]["turn"]
+	run.state["f"]["cross"] = [run.state["f"]["hand"][0]]
+	instance._unhandled_input(read)
+	check(not instance._revealing and run.state["f"]["turn"] == turn, "R read the hand out from behind the deck")
+	run.state["f"]["cross"] = []
+
 	# A second press closes rather than stacking, and puts focus back.
 	RunHeaderScript.handle_shortcut(deck, instance)
 	await process_frame
@@ -2949,3 +2956,85 @@ func _visit(label: String, setup: Callable) -> void:
 	instance.queue_free()
 	await process_frame
 	print("--- END ", label, " (", scene_path, ") ---")
+
+
+## WHERE A PAD IS LEFT when nothing in the hand can be paid for: on READ IT. It was
+## the first button on the screen, so Confirm opened the deck.
+func _test_out_of_energy_is_on_read_it() -> void:
+	run.state = run.fresh()
+	run.pick_reader(0)
+	run.start_fight({"sitter": content.sitters[0], "quirk": content.signs[3], "kind": "normal"})
+	var f: Dictionary = run.state["f"]
+	f["cross"] = [f["hand"].pop_back()]
+	f["energy"] = 0
+	for c in f["hand"]:
+		c["cost"] = 1
+	# Whatever screen the test before left closing has let go by then.
+	for i in 3:
+		await process_frame
+	var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	await process_frame
+	var on: Control = reading.get_viewport().gui_get_focus_owner()
+	check(on is Button and on.text == root.get_node("I18n").t("READ IT"), "with no energy left the highlight is on %s" % (on.text if on is Button else on))
+	reading.queue_free()
+	await process_frame
+	done()
+
+
+## WHAT THE ROAD PROMISES IS WHAT THE TABLE GIVES: readings counted once, job and
+## rings included, and a wall announced only by somebody who puts one up.
+func _test_the_road_tells_the_truth() -> void:
+	run.state = run.fresh()
+	run.pick_reader(0)
+	for s in content.sitters:
+		for quirk in content.signs:
+			run.start_fight({"sitter": s, "quirk": quirk, "kind": "normal"})
+			check(run.readings_for(s) == run.state["f"]["turns"], "%s: %d on the road, %d at the table" % [s["name"], run.readings_for(s), run.state["f"]["turns"]])
+	var map: Node = load("res://scenes/Map.gd").new()
+	for quirk in content.signs:
+		var row: Control = map._opt_button({"kind": "sitter", "sitter": content.sitters[0], "quirk": quirk}, 0)
+		var text: String = " ".join(row.find_children("*", "Label", true, false).map(func(l): return l.text))
+		check(("wall " in text.get_slice("readings", 1).left(14)) == (quirk["fx"] in ["shield", "tide"]), "%s: %s" % [quirk["k"], text])
+		row.free()
+	map.free()
+	done()
+
+
+## Asked twice, on the same button. The question put the highlight on CONTINUE, and
+## the second press went back into the evening it was asked to end.
+func _test_the_question_stays_under_the_finger() -> void:
+	run.state = run.fresh()
+	run.pick_reader(0)
+	root.get_node("Save").flush()
+	var menu: Node = load("res://scenes/MainMenu.tscn").instantiate()
+	root.add_child(menu)
+	await process_frame
+	menu._begin()
+	await process_frame
+	await process_frame
+	var on: Control = menu.get_viewport().gui_get_focus_owner()
+	check(on is Button and on.text == menu._begin_label(), "asked to end the run, the highlight is on %s" % (on.text if on is Button else on))
+	menu.queue_free()
+	root.get_node("Save").clear()
+	await process_frame
+	done()
+
+
+## They breathe, and with animations off they are a picture again.
+func _test_the_sitter_breathes() -> void:
+	var speed = settings_value("animation_scale")
+	var picture := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+	for scale: float in [1.0, 0.0]:
+		root.get_node("Settings").set_value("animation_scale", scale)
+		var port: Control = load("res://scenes/UIKit.gd").sitter_portrait_art("fire", 0.5, picture)
+		var mat: ShaderMaterial = (port.get_child(0) as TextureRect).material
+		check(mat != null and mat.get_shader_parameter("alive") == scale, "at animation speed %s they should be %s" % [scale, "alive" if scale > 0.0 else "still"])
+		port.free()
+	root.get_node("Settings").set_value("animation_scale", speed)
+	done()
+
+
+func settings_value(key: String) -> Variant:
+	return root.get_node("Settings").get_value(key)

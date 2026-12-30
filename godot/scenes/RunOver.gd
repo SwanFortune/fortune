@@ -49,15 +49,24 @@ func _ready() -> void:
 		var mine := UIKit.block(I18n.t(reader), 13, UIKit.INK)
 		v.add_child(mine)
 
+	# Two to a line: five lines of one word and one number pushed THE MENU off the
+	# bottom of a 720p window. How many went home whole is in the paragraph above
+	# and in the list beside.
+	var figures := GridContainer.new()
+	figures.columns = 2
+	figures.add_theme_constant_override("h_separation", 24)
+	v.add_child(figures)
 	for line in over.get("lines", []):
-		var row := UIKit.hbox(12)
+		if str(line["left"]) == "Restored" and not over.get("ledger", []).is_empty():
+			continue
+		var row := UIKit.hbox(8)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(UIKit.label(UIKit.tr_line(line["left"]), 13, UIKit.DIM))
 		var right := UIKit.label(_right_text(line), 13, UIKit.GOLD)
 		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(right)
-		v.add_child(row)
+		figures.add_child(row)
 
 	var again := UIKit.button(I18n.t("BEGIN AGAIN"), _restart)
 	UIKit.style_primary(again)
@@ -97,7 +106,6 @@ func _the_ledger(ledger: Array) -> Control:
 	var sheet := UIKit.on_plate(col)
 	col.add_child(UIKit.block(I18n.t("WHO SAT DOWN"), 11, UIKit.GOLD))
 	var scroll := UIKit.scroll()
-	scroll.custom_minimum_size.y = 430
 	col.add_child(scroll)
 	var list := UIKit.vbox(10)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -125,6 +133,14 @@ func _the_ledger(ledger: Array) -> Control:
 			I18n.content("sitter/" + Art.slug(str(entry.get("name", ""))),
 				"win" if mended else "fail", str(entry.get("said", ""))),
 			11, UIKit.GREEN if mended else UIKit.RED))
+	# As tall as what is in it, up to a window's worth: three people on a sheet
+	# made for nine was mostly sheet.
+	var fit := func() -> void:
+		var want := minf(list.get_combined_minimum_size().y, 430.0)
+		if absf(scroll.custom_minimum_size.y - want) > 0.5:
+			scroll.custom_minimum_size.y = want
+	list.minimum_size_changed.connect(fit)
+	fit.call()
 	return sheet
 
 

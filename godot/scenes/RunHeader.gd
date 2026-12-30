@@ -126,6 +126,7 @@ static func handle_shortcut(event: InputEvent, host: Node) -> bool:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("parlour_deck") \
 				or event.is_action_pressed("parlour_marks"):
 			_close(open)
+		_scroll_by_key(open, event)
 		# Swallowed either way: an in-run shortcut must not reach the screen
 		# behind a modal. Focus navigation (ui_left, Tab, ...) is routed by the
 		# viewport before _unhandled_input and is unaffected.
@@ -137,6 +138,23 @@ static func handle_shortcut(event: InputEvent, host: Node) -> bool:
 		_show_marks(host)
 		return true
 	return false
+
+
+## The rules are a page with nothing on it to focus, so the arrows turn it. Focus
+## movement takes them first wherever there is something to move to.
+static func _scroll_by_key(layer: Node, event: InputEvent) -> void:
+	var pages := layer.find_children("*", "ScrollContainer", true, false)
+	if pages.is_empty():
+		return
+	var page: ScrollContainer = pages[0]
+	if event.is_action_pressed("ui_down", true):
+		page.scroll_vertical += 60
+	elif event.is_action_pressed("ui_up", true):
+		page.scroll_vertical -= 60
+	elif event.is_action_pressed("ui_page_down", true):
+		page.scroll_vertical += int(page.size.y * 0.9)
+	elif event.is_action_pressed("ui_page_up", true):
+		page.scroll_vertical -= int(page.size.y * 0.9)
 
 
 ## Nodes in this group are the modal layers built by _overlay(). A group rather
@@ -263,15 +281,21 @@ static func _show_deck(host: Node) -> void:
 		fan.add_theme_constant_override("h_separation", 8)
 		fan.add_theme_constant_override("v_separation", 8)
 		scroll.add_child(fan)
+		var rule := UIKit.block(I18n.t("Point at a card to read what it does."), 14, UIKit.INK)
+		rule.custom_minimum_size.y = 24 * UIKit.text_scale
 		var names: Array = counts.keys()
 		names.sort()
 		for n in names:
 			var box := UIKit.vbox(2)
-			# Shown, not pressable. These were focusable and did nothing when
-			# pressed, so a keyboard player paging through a ten-card deck met
-			# ten dead stops before reaching CLOSE — which is now what focus
-			# lands on when the overlay opens.
-			box.add_child(UIKit.card_face(first[n], Callable(), true, false))
+			# Pointed at or reached, a card says what it does on the line below. They
+			# were pictures once, with the rule nowhere: "ONCE +3" and no more.
+			var face := UIKit.card_face(first[n], func(): pass, true)
+			var text := str(face.get_meta("line", "")).replace("\n", " ")
+			for said: String in ["mouse_entered", "focus_entered"]:
+				face.connect(said, func():
+					if is_instance_valid(rule):
+						rule.text = text)
+			box.add_child(face)
 			# Only when there is more than one: ten of "×1" is ten things to read
 			# that say nothing.
 			if counts[n] > 1:
@@ -279,6 +303,7 @@ static func _show_deck(host: Node) -> void:
 				count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				box.add_child(count_l)
 			fan.add_child(box)
+		v.add_child(rule)
 	)
 
 

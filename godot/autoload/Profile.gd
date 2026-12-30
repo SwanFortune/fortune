@@ -33,6 +33,8 @@ const STATS := {
 	# with {stat: "codes_entered", includes: "OEIL"} — which is why the Minitel
 	# needed no progression store of its own. See autoload/Minitel.gd.
 	"codes_entered": [],
+	# And the ones found on the way, dialled or not: what the directory lists.
+	"codes_heard": [],
 
 	# ── the tallies the records screen reads ─────────────────────────────
 	# runs_finished above counts every run that ended; this counts the ones

@@ -1,5 +1,5 @@
 {
-  "_comment": "The Minitel's secret codes: dial 3615, type four letters, press ENVOI. NOT from the source prototype — added during the port as the meta-progression channel; see docs/MINITEL.md. OEIL and SOUS are DEMONSTRATORS of the levers, meant to be replaced by the author's own. The rest are the services everybody remembers, or remembers the advertisement for: they pull no lever and are there to be read. 'listed' is the word the directory's own page advertises a service under; the field takes four letters, so METEO typed out is METE. A code without it is for somebody to find. A code may pull three levers, all optional: 'grants' bumps a numeric profile stat ({stat, add}); 'arms' names a `secret: true` event in events.json, making it eligible on the map; and simply having entered it is recorded in the codes_entered profile stat, which any reader's `unlock` condition can already test with {stat: codes_entered, includes: CODE}. 'screen' is what the terminal prints — translatable like any other content prose, under the id minitel/<CODE>. 'repeatable' lets a code be dialled more than once (default false). 'pages' are further screens after the first, each a list of lines, turned with SUITE and RETOUR (translated under minitel/<CODE>/p<page>_<line>). `terminal.cps` is how fast the tube prints, in characters a second: 120 is a real Minitel's 1200 bauds.",
+  "_comment": "The Minitel's codes: dial 3615, type a word, press ENVOI. NOT from the source prototype; see docs/MINITEL.md. A code is 2 to 12 capital letters. HOW A PLAYER COMES BY ONE: 'found' names where it turns up, once: {sitter: name} when that person goes home whole, {sign: key} when anybody of that sign does, {event: title} on walking into it, {shop: true}, or {code: CODE} on dialling another. 'note' is what the scrap of paper is, and is translated (minitel/<CODE>/note). The directory lists what has been found or dialled, and does not exist before that. A code with no 'found' answers all the same: it is for somebody to guess. 'also' lists other spellings that reach it. 'screen' is the first page, 'pages' the ones after it, turned with SUITE and RETOUR: each a list of lines, or {image, lines}; 'image' beside 'screen' is the first page's. An image is any picture's id (minitel/bernard, card/the-moon), drawn by the tube in its own light. Levers, all optional: 'grants' bumps a numeric profile stat ({stat, add}); 'arms' names a `secret: true` event in events.json; having been dialled is recorded in codes_entered, which any `unlock` can test. 'repeatable' lets it be dialled more than once (default false). OEIL and SOUS are DEMONSTRATORS of the levers. `terminal.cps` is how fast the tube prints: 120 characters a second is a real Minitel's 1200 bauds.",
   "terminal": {
     "cps": 120
   },
@@ -31,7 +31,11 @@
           "LES ABSENTS NE DECROCHENT PAS.",
           "ILS ECOUTENT."
         ]
-      ]
+      ],
+      "found": {
+        "event": "A woman two villages over"
+      },
+      "note": "On her door, where the name should be."
     },
     "SOUS": {
       "_note": "DEMONSTRATOR. Shows the `grants` lever, writing to a numeric profile stat.",
@@ -44,10 +48,13 @@
       "grants": {
         "stat": "best_faith",
         "add": 0
-      }
+      },
+      "found": {
+        "sign": "virgo"
+      },
+      "note": "Under the rug, perfectly flat."
     },
-    "METE": {
-      "listed": "METEO",
+    "METEO": {
       "screen": [
         "3615 METEO",
         "",
@@ -67,12 +74,25 @@
           "SUD : IL FAIT BEAU, ILS EXAGERENT.",
           "",
           "EMPORTEZ UNE PETITE LAINE."
-        ]
+        ],
+        {
+          "image": "minitel/pluie",
+          "lines": [
+            "VUE DE LA FENETRE.",
+            "EN DIRECT. HELAS."
+          ]
+        }
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "METE"
+      ],
+      "found": {
+        "sitter": "Mme Perrot"
+      },
+      "note": "Pinned to a shirt tail."
     },
-    "HORO": {
-      "listed": "HOROSCOPE",
+    "HOROSCOPE": {
       "screen": [
         "3615 HOROSCOPE",
         "",
@@ -105,10 +125,16 @@
           "ET ELLE SERT LE THE."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "HORO"
+      ],
+      "found": {
+        "sign": "libra"
+      },
+      "note": "On one side of the paper. The other side says the opposite."
     },
     "SNCF": {
-      "listed": "SNCF",
       "screen": [
         "3615 SNCF",
         "",
@@ -126,10 +152,13 @@
           "VOIR UNE VOYANTE."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sitter": "Odile Vasseur"
+      },
+      "note": "Engraved inside a watch, four minutes fast."
     },
     "ULLA": {
-      "listed": "ULLA",
       "screen": [
         "3615 ULLA",
         "",
@@ -139,6 +168,11 @@
         "",
         "(APPUYEZ SUR SUITE, GRAND FOU)"
       ],
+      "repeatable": true,
+      "found": {
+        "sign": "scorpio"
+      },
+      "note": "Inside a book of matches.",
       "pages": [
         [
           "3615 ULLA - EN PRIVE",
@@ -157,12 +191,17 @@
           "",
           "MONTANT DE LA COMMUNICATION :",
           "NE REGARDEZ PAS."
-        ]
-      ],
-      "repeatable": true
+        ],
+        {
+          "image": "minitel/bernard",
+          "lines": [
+            "BERNARD, PHOTO JOINTE.",
+            "IL A MIS SA CHEMISE."
+          ]
+        }
+      ]
     },
     "NOEL": {
-      "listed": "NOEL",
       "screen": [
         "3615 PERE NOEL",
         "",
@@ -184,10 +223,13 @@
           "REMPLACE PAR : DES CHAUSSETTES."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sitter": "Guillaume"
+      },
+      "note": "On an envelope with no address."
     },
     "LOTO": {
-      "listed": "LOTO",
       "screen": [
         "3615 LOTO",
         "",
@@ -208,10 +250,13 @@
           "ELLE LE SAVAIT."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "event": "The same card, four evenings running"
+      },
+      "note": "In the corner of the card. It was there yesterday too."
     },
-    "CUIS": {
-      "listed": "CUISINE",
+    "CUISINE": {
       "screen": [
         "3615 CUISINE",
         "",
@@ -222,10 +267,16 @@
         "",
         "TEMPS DE LECTURE : 4 F 12."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "CUIS"
+      ],
+      "found": {
+        "sitter": "Ambroise Marchand"
+      },
+      "note": "On the paper the meat came in."
     },
-    "BOUR": {
-      "listed": "BOURSE",
+    "BOURSE": {
       "screen": [
         "3615 BOURSE",
         "",
@@ -236,10 +287,16 @@
         "",
         "CONSEIL : VENDEZ LES REGRETS."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "BOUR"
+      ],
+      "found": {
+        "shop": true
+      },
+      "note": "On the back of the receipt."
     },
     "JEUX": {
-      "listed": "JEUX",
       "screen": [
         "3615 JEUX - LE PENDU",
         "",
@@ -250,9 +307,13 @@
         "PERDU. C'ETAIT \"LES PONTS\".",
         "VOUS AVIEZ L'ESPRIT AILLEURS."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sitter": "Colette Fabre"
+      },
+      "note": "On a note taken off a pupil."
     },
-    "VOYA": {
+    "VOYANCE": {
       "screen": [
         "3615 VOYANCE",
         "",
@@ -275,9 +336,16 @@
           "ON NE PARLE PAS DE LUI ICI."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "VOYA"
+      ],
+      "found": {
+        "event": "A card came out of the deck wrong"
+      },
+      "note": "On the back of the card that was wrong."
     },
-    "MAVI": {
+    "MAVIE": {
       "screen": [
         "3615 MA VIE",
         "",
@@ -287,7 +355,14 @@
         "NOUS ECOUTONS QUAND MEME.",
         "C'EST LE METIER."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "MAVI"
+      ],
+      "found": {
+        "code": "PSYCHO"
+      },
+      "note": "At the bottom of the bill."
     },
     "ALLO": {
       "screen": [
@@ -299,7 +374,11 @@
         "",
         "NON, AVEC LA MAIN."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sign": "gemini"
+      },
+      "note": "Written twice, in two different hands."
     },
     "CHAT": {
       "screen": [
@@ -312,9 +391,22 @@
         "",
         "IL A COMMANDE UN CANAPE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "event": "The carpenter brings a box"
+      },
+      "note": "Scratched into the bottom of the box.",
+      "pages": [
+        {
+          "image": "minitel/chat",
+          "lines": [
+            "LE CANAPE EST ARRIVE.",
+            "IL PREFERE LE CARTON."
+          ]
+        }
+      ]
     },
-    "AMOU": {
+    "AMOUR": {
       "screen": [
         "3615 AMOUR",
         "",
@@ -323,9 +415,16 @@
         "LES 29% RESTANTS SONT",
         "LA VAISSELLE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "AMOU"
+      ],
+      "found": {
+        "sitter": "Thérèse"
+      },
+      "note": "On the back of a wedding invitation."
     },
-    "IMPO": {
+    "IMPOTS": {
       "screen": [
         "3615 IMPOTS",
         "",
@@ -334,10 +433,16 @@
         "",
         "NOUS AUSSI, C'EST UN DON."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "IMPO"
+      ],
+      "found": {
+        "sitter": "Mayor Havel"
+      },
+      "note": "In the margin of the ledger."
     },
     "TELE": {
-      "listed": "TELE",
       "screen": [
         "3615 TELE - CE SOIR",
         "",
@@ -348,10 +453,13 @@
         "",
         "LA MIRE EST RECOMMANDEE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sitter": "Mathis Aubert"
+      },
+      "note": "On a twist of red tape, round a wire."
     },
-    "SPOR": {
-      "listed": "SPORT",
+    "SPORT": {
       "screen": [
         "3615 SPORT",
         "",
@@ -369,10 +477,16 @@
           "ON N'A PAS REVU LE METRE."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "SPOR"
+      ],
+      "found": {
+        "event": "The cold has got into the joints"
+      },
+      "note": "On the label of the liniment."
     },
-    "REGI": {
-      "listed": "REGIME",
+    "REGIME": {
       "screen": [
         "3615 REGIME",
         "",
@@ -382,10 +496,16 @@
         "",
         "FELICITATIONS. VOUS AVEZ TENU."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "REGI"
+      ],
+      "found": {
+        "sign": "taurus"
+      },
+      "note": "In a biscuit tin, under the biscuits."
     },
     "AUTO": {
-      "listed": "AUTO",
       "screen": [
         "3615 AUTO - OCCASIONS",
         "",
@@ -395,10 +515,22 @@
         "LE CHIEN EST COMPRIS",
         "DANS LE PRIX."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "event": "Nobody is getting through tonight"
+      },
+      "note": "Under the wiper of a car that gave up.",
+      "pages": [
+        {
+          "image": "minitel/voiture",
+          "lines": [
+            "PHOTO NON CONTRACTUELLE.",
+            "LE CHIEN NON PLUS."
+          ]
+        }
+      ]
     },
-    "BANQ": {
-      "listed": "BANQUE",
+    "BANQUE": {
       "screen": [
         "3615 BANQUE",
         "",
@@ -417,9 +549,16 @@
           "ASSEYEZ-VOUS MIEUX."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "BANQ"
+      ],
+      "found": {
+        "event": "He waits at the gate until you come out"
+      },
+      "note": "At the bottom of what you owe."
     },
-    "PSYC": {
+    "PSYCHO": {
       "screen": [
         "3615 PSYCHO",
         "",
@@ -430,7 +569,14 @@
         "",
         "ON S'ARRETE LA. 60 F."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "PSYC"
+      ],
+      "found": {
+        "sign": "cancer"
+      },
+      "note": "On a handkerchief, still damp."
     },
     "DIEU": {
       "screen": [
@@ -453,9 +599,13 @@
           "VOUS EN AVEZ DOUZE."
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sitter": "Père Renaud"
+      },
+      "note": "Marking the page in a missal."
     },
-    "MAMI": {
+    "MAMIE": {
       "screen": [
         "3615 MAMIE",
         "",
@@ -476,9 +626,16 @@
           "ALLO ?"
         ]
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "MAMI"
+      ],
+      "found": {
+        "event": "A girl on the stairs, no money"
+      },
+      "note": "Left on the third stair."
     },
-    "PIZZ": {
+    "PIZZA": {
       "screen": [
         "3615 PIZZA",
         "",
@@ -488,7 +645,23 @@
         "ELLE EST ARRIVEE.",
         "PAS CHEZ VOUS."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "PIZZ"
+      ],
+      "found": {
+        "sign": "aries"
+      },
+      "note": "On a flyer nobody waited to hand you.",
+      "pages": [
+        {
+          "image": "minitel/pizza",
+          "lines": [
+            "VOICI LA VOTRE.",
+            "ELLE ETAIT TRES BONNE."
+          ]
+        }
+      ]
     },
     "WIFI": {
       "screen": [
@@ -498,9 +671,13 @@
         "",
         "REESSAYEZ DANS VINGT ANS."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "sign": "aquarius"
+      },
+      "note": "On a paper dated twenty years from now."
     },
-    "FANT": {
+    "FANTOMES": {
       "screen": [
         "3615 FANTOMES",
         "",
@@ -508,9 +685,25 @@
         "",
         "CE N'EST PAS VOUS."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "FANT"
+      ],
+      "found": {
+        "sitter": "Old Marceau"
+      },
+      "note": "In chalk, on the blade of a spade.",
+      "pages": [
+        {
+          "image": "minitel/fantome",
+          "lines": [
+            "1 PERSONNE CONNECTEE.",
+            "ELLE VOUS FAIT COUCOU."
+          ]
+        }
+      ]
     },
-    "MAIR": {
+    "MAIRIE": {
       "screen": [
         "3615 MAIRIE",
         "",
@@ -520,9 +713,16 @@
         "IL VIENT POUR UN AMI.",
         "C'EST TOUJOURS POUR UN AMI."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "MAIR"
+      ],
+      "found": {
+        "event": "They want the cards at the house"
+      },
+      "note": "On a poster, on the way there."
     },
-    "MINI": {
+    "MINITEL": {
       "screen": [
         "3615 MINITEL",
         "",
@@ -531,7 +731,14 @@
         "IL Y FAIT TIEDE.",
         "ON ENTEND LA PLUIE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "MINI"
+      ],
+      "found": {
+        "sign": "sagittarius"
+      },
+      "note": "In the middle of a story about something else."
     },
     "AIDE": {
       "screen": [
@@ -540,9 +747,13 @@
         "POUR OBTENIR DE L'AIDE,",
         "COMPOSEZ LE 3615 AIDE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "code": "MINITEL"
+      },
+      "note": "It came up on the glass, and went."
     },
-    "VERI": {
+    "VERITE": {
       "screen": [
         "3615 VERITE",
         "",
@@ -552,7 +763,14 @@
         "C'EST TOUT CE QU'ON A LE DROIT",
         "DE VOUS DIRE."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "also": [
+        "VERI"
+      ],
+      "found": {
+        "event": "The gendarme's wife, twice this week"
+      },
+      "note": "Torn from a gendarme's notebook."
     },
     "RIEN": {
       "screen": [
@@ -563,7 +781,174 @@
         "",
         "MERCI. CA FAIT 74 CENTIMES."
       ],
-      "repeatable": true
+      "repeatable": true,
+      "found": {
+        "event": "Your own chair, for once"
+      },
+      "note": "Folded under a chair leg, to stop it rocking."
+    },
+    "TROUVES": {
+      "screen": [
+        "3615 OBJETS TROUVES",
+        "",
+        "UN GANT GAUCHE.",
+        "UN GANT GAUCHE.",
+        "UN GANT GAUCHE.",
+        "",
+        "NOUS CHERCHONS UN MONSIEUR",
+        "TRES PRECIS."
+      ],
+      "pages": [
+        [
+          "3615 OBJETS TROUVES - BIJOUX",
+          "",
+          "UNE ALLIANCE, GRAVEE",
+          "\"POUR TOUJOURS\".",
+          "",
+          "RAPPORTEE TROIS FOIS.",
+          "JAMAIS RECLAMEE."
+        ],
+        {
+          "image": "minitel/gants",
+          "lines": [
+            "LES VOICI.",
+            "LEQUEL EST LE VOTRE ?"
+          ]
+        }
+      ],
+      "repeatable": true,
+      "found": {
+        "sitter": "Guillaume"
+      },
+      "note": "Undeliverable, unclaimed, unsigned. Try this number. — G."
+    },
+    "HORLOGE": {
+      "screen": [
+        "3615 HORLOGE PARLANTE",
+        "",
+        "AU QUATRIEME TOP, IL SERA",
+        "EXACTEMENT 22H00.",
+        "",
+        "TOP. TOP. TOP.",
+        "",
+        "(ELLE MENAGE SES EFFETS.)"
+      ],
+      "pages": [
+        [
+          "3615 HORLOGE - RECLAMATIONS",
+          "",
+          "CHEZ MME VASSEUR : 22H04.",
+          "PARTOUT AILLEURS : 22H00.",
+          "",
+          "MME VASSEUR PORTE PLAINTE",
+          "CONTRE PARTOUT AILLEURS."
+        ],
+        {
+          "image": "minitel/pendule",
+          "lines": [
+            "CHEZ MME VASSEUR.",
+            "ELLE NE VEUT RIEN SAVOIR."
+          ]
+        }
+      ],
+      "repeatable": true,
+      "found": {
+        "sitter": "Odile Vasseur"
+      },
+      "note": "This number is wrong. I have written to them. Twice. — O. V."
+    },
+    "GENDARME": {
+      "screen": [
+        "3615 GENDARMERIE",
+        "",
+        "POUR SIGNALER UN VOL, TAPEZ 1.",
+        "POUR SIGNALER UN VOISIN,",
+        "TAPEZ 2.",
+        "",
+        "LA TOUCHE 1 EST COMME NEUVE."
+      ],
+      "pages": [
+        [
+          "3615 GENDARMERIE - VOTRE DOSSIER",
+          "",
+          "VOTRE VOISIN A TAPE 2.",
+          "MOTIF : MINITEL ALLUME TARD.",
+          "",
+          "LA FEMME DU GENDARME",
+          "VOUS PASSE LE BONJOUR.",
+          "ELLE REPASSE JEUDI."
+        ]
+      ],
+      "repeatable": true,
+      "found": {
+        "event": "The gendarme's wife, twice this week"
+      },
+      "note": "If my husband asks, I was never here. If he does not:"
+    },
+    "LOUP": {
+      "screen": [
+        "3615 LOUP - AUTO-DIAGNOSTIC",
+        "",
+        "VOUS MANGEZ SAIGNANT ? TAPEZ 1.",
+        "VOUS GROGNEZ LE MATIN ? TAPEZ 2.",
+        "VOUS PERDEZ VOS POILS",
+        "SUR LE CANAPE ? TAPEZ 3."
+      ],
+      "pages": [
+        [
+          "3615 LOUP - RESULTAT",
+          "",
+          "VOUS N'ETES PAS UN LOUP.",
+          "VOUS AVEZ 52 ANS.",
+          "",
+          "LES SYMPTOMES SONT PROCHES."
+        ],
+        {
+          "image": "minitel/loup",
+          "lines": [
+            "VOTRE OMBRE, HIER SOIR.",
+            "JOLIES PANTOUFLES."
+          ]
+        }
+      ],
+      "repeatable": true,
+      "found": {
+        "sitter": "Ambroise Marchand"
+      },
+      "note": "Two chops, one kidney. And ring this, just to be sure."
+    },
+    "TREIZE": {
+      "screen": [
+        "3615 TREIZE",
+        "",
+        "LE TREIZIEME SIGNE",
+        "N'EXISTE PAS.",
+        "",
+        "VOTRE HOROSCOPE DU JOUR :",
+        "VOUS NON PLUS."
+      ],
+      "pages": [
+        [
+          "3615 TREIZE - EN DETAIL",
+          "",
+          "AMOUR : QUI CA ?",
+          "TRAVAIL : QUI CA ?",
+          "ARGENT : LES IMPOTS, EUX,",
+          "VOUS ONT TROUVE."
+        ],
+        {
+          "image": "minitel/treize",
+          "lines": [
+            "VOUS VOYEZ LA CASE VIDE ?",
+            "NON ? BIEN."
+          ]
+        }
+      ],
+      "repeatable": true,
+      "found": {
+        "code": "DIEU"
+      },
+      "note": "Twelve, He says. Count again."
     }
   }
 }

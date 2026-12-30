@@ -1,9 +1,9 @@
-## Headless test for the Minitel — the 3615 + four-letter secret-code channel.
+## Headless test for the Minitel — the 3615 code channel.
 ##   godot --headless --path godot -s tests/test_minitel.gd
 ##
 ## The guarantees under test:
 ##   - what the player types is normalised the way a Minitel keyboard would
-##     have forced it (uppercase, unaccented, exactly four letters), and
+##     have forced it (uppercase, unaccented, a word), and
 ##     anything else is refused with a line rather than silence;
 ##   - every refusal is a distinct `kind`, so the screen can colour a typo
 ##     differently from a service that does not exist;
@@ -57,9 +57,11 @@ func _test_normalise() -> void:
 	# Accents: a service code was four unaccented letters, and a French
 	# keyboard makes typing É easy by accident.
 	check(minitel.normalise("éûiî") == "EUII", "accents should reduce to their letters, got '%s'" % minitel.normalise("éûiî"))
-	# Wrong lengths and non-letters are not codes at all.
-	for raw in ["", "OEI", "OEILS", "3615", "OE1L", "OEI!"]:
-		check(minitel.normalise(raw) == "", "'%s' is not a four-letter code" % raw)
+	# As long as a word is, and no longer; and non-letters are not codes at all.
+	for raw in ["OK", "METEO", "HOROSCOPE", "ABCDEFGHIJKL"]:
+		check(minitel.normalise(raw) == raw, "'%s' is a code" % raw)
+	for raw in ["", "O", "ABCDEFGHIJKLM", "3615", "OE1L", "OEI!"]:
+		check(minitel.normalise(raw) == "", "'%s' is not a code" % raw)
 	done()
 
 
@@ -68,8 +70,8 @@ func _test_refusals() -> void:
 	var wrong_prefix: Dictionary = minitel.submit("3614", "OEIL")
 	check(wrong_prefix["kind"] == minitel.BAD_FORMAT, "a wrong prefix is a format refusal, got '%s'" % wrong_prefix["kind"])
 
-	var short_code: Dictionary = minitel.submit("3615", "OEI")
-	check(short_code["kind"] == minitel.BAD_FORMAT, "a three-letter code is a format refusal, got '%s'" % short_code["kind"])
+	var short_code: Dictionary = minitel.submit("3615", "O")
+	check(short_code["kind"] == minitel.BAD_FORMAT, "a one-letter code is a format refusal, got '%s'" % short_code["kind"])
 
 	var no_such: Dictionary = minitel.submit("3615", "ZZZZ")
 	check(no_such["kind"] == minitel.UNKNOWN, "a well-formed code nobody wrote is UNKNOWN, got '%s'" % no_such["kind"])
@@ -305,7 +307,7 @@ func _test_the_screen_turns_pages_at_the_lines_speed() -> void:
 		screen._home()
 		await process_frame
 		screen.finish_printing()
-		check(_tube_text(screen).contains(minitel.SAY_IDLE), "SOMMAIRE should go back to the directory: %s" % _tube_text(screen))
+		check(_tube_text(screen).contains(minitel.SAY_DIRECTORY), "SOMMAIRE should go back to the directory: %s" % _tube_text(screen))
 		screen.queue_free()
 		await process_frame
 	settings.set_value("animation_scale", speed_before)
@@ -356,6 +358,8 @@ func _test_every_page_fits_the_glass() -> void:
 	root.add_child(screen)
 	await process_frame
 	var glass: Control = screen._lines_box.get_parent()
+	# And the directory with everything in it, page after page.
+	profile.set_stat("codes_heard", content.minitel_codes.keys())
 	var codes: Array = [""] + content.minitel_codes.keys()
 	for code in codes:
 		screen._last = {} if code == "" else {"kind": minitel.OK, "code": code, "pages": minitel.pages(code, content.minitel_codes[code]), "lines": []}
@@ -372,14 +376,152 @@ func _test_every_page_fits_the_glass() -> void:
 	done()
 
 
-## What the directory advertises is reached by typing it: the field keeps four
-## letters, and those four are the code.
-func _test_the_directory_advertises_what_answers() -> void:
-	check(minitel.listed().size() >= 5, "the directory should have something to offer, has %s" % [minitel.listed()])
+## THERE IS NO DIRECTORY until something has been found; then it is what was found
+## and what was dialled, and nothing else.
+func _test_the_directory_is_what_was_found() -> void:
+	var screen: Node = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(screen)
+	await process_frame
+	check(minitel.directory().is_empty(), "a new player has no directory, has %s" % [minitel.directory()])
+	check(not _tube_text(screen).contains(minitel.SAY_DIRECTORY), "and the glass does not speak of one: %s" % _tube_text(screen))
+	check(screen._found() == null, "nor does the panel")
+	minitel.hear("METEO")
+	minitel.submit("3615", "LOTO")
+	minitel.submit("3615", "ATEL")
+	check(minitel.directory() == (["METEO", "LOTO"] as Array[String]), "found then dialled, and no tools: %s" % [minitel.directory()])
+	screen._fill_tube()
+	await process_frame
+	check(_tube_text(screen).contains("METEO") and _tube_text(screen).contains("LOTO"), "the glass lists them: %s" % _tube_text(screen))
+	var keys: Array = screen._found().find_children("*", "Button", true, false).map(func(b): return b.text)
+	check(keys == ["METEO"], "what is not tried yet has a key: %s" % [keys])
+	screen.queue_free()
+	await process_frame
+	root.get_node("Mode").unlocked = false
+	root.get_node("Mode").work = false
+	done()
+
+
+## EVERY `found` NAMES SOMETHING THAT EXISTS, and playing through it gives the code,
+## with a note in both languages. One an hour, whatever that hour could give.
+func _test_codes_turn_up_where_they_say() -> void:
+	var names := {"sitter": content.sitters.map(func(s): return s["name"]) + [content.boss["name"]],
+		"sign": content.signs.map(func(s): return s["k"]), "event": run.ordinary_events().map(func(e): return e["title"]),
+		"code": content.minitel_codes.keys(), "shop": [true]}
+	var found := 0
 	for code in content.minitel_codes:
-		var word := str(content.minitel_codes[code].get("listed", ""))
-		if word != "":
-			check(word.left(minitel.CODE_LENGTH) == code, "'%s' is advertised and typing it dials %s, not %s" % [word, word.left(minitel.CODE_LENGTH), code])
+		var rec: Dictionary = content.minitel_codes[code]
+		check(minitel.normalise(code) == code, "%s cannot be typed" % code)
+		for other in rec.get("also", []):
+			check(minitel.resolve(other) == code, "%s should reach %s" % [other, code])
+		var where: Dictionary = rec.get("found", {})
+		if where.is_empty():
+			continue
+		found += 1
+		check(str(rec.get("note", "")) != "", "%s is found on nothing in particular" % code)
+		var key: String = where.keys()[0]
+		check(where.size() == 1 and names.has(key) and names[key].has(where[key]), "%s is found at %s, which is nowhere" % [code, where])
+		profile.reset()
+		if key == "code":
+			minitel.submit("3615", where[key])
+		else:
+			run.state = run.fresh()
+			run.state["night"] = 0
+			run.state["step"] = 0
+			match key:
+				"sitter": run.state["res"] = {"kind": "win", "sitter": {"name": where[key]}}
+				"sign":
+					run.state["res"] = {"kind": "win", "sitter": {"name": "nobody"}}
+					run.state["f"] = {"quirk": {"k": where[key]}}
+				_:
+					run.state["screen"] = "pick"
+					run.state["log"] = [{"kind": "break", "shop": key == "shop", "title": str(where[key])}]
+			run.state_changed.emit()
+			run.state_changed.emit()
+			check(minitel.heard_of().size() == 1, "%s: one an hour, even drawn twice: %s" % [where, minitel.heard_of()])
+			# A place with more than one gives the next on another visit.
+			for hour in range(1, 5):
+				run.state["step"] = hour
+				run.state["log"] = run.state["log"] + run.state["log"].slice(0, 1) if key in ["event", "shop"] else []
+				run.state_changed.emit()
+		check(minitel.heard_of().has(code), "%s should turn up at %s: %s" % [code, where, minitel.heard_of()])
+	check(found > 20, "most services should be there to find, %d are" % found)
+	done()
+
+
+## The keys are in the window, whatever shape the picture beside them is.
+func _test_the_panel_is_in_the_window() -> void:
+	root.size = Vector2i(1280, 720)
+	var screen: Node = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(screen)
+	await process_frame
+	await process_frame
+	for b in screen.find_children("*", "PanelContainer", true, false):
+		check(b.get_global_rect().end.x <= 1280.0 and b.get_global_rect().end.y <= 720.0, "%s is out of the window: %s" % [b.name, b.get_global_rect()])
+	var tube: Control = screen.find_child("Glass", true, false)
+	check(tube.get_global_rect().position.x >= 0.0, "and so is the glass: %s" % tube.get_global_rect())
+	screen.queue_free()
+	await process_frame
+	done()
+
+
+## A real reading, played to its end, hands over a real slip.
+func _test_somebody_going_home_whole_leaves_one() -> void:
+	run.state = run.fresh()
+	run.pick_reader(0)
+	var who: Dictionary = content.sitters[0]
+	run.start_fight({"sitter": who, "quirk": content.signs[0], "kind": "normal"})
+	check(minitel.heard_of().is_empty(), "nothing is found by somebody sitting down")
+	run.win(run.state["f"])
+	check(minitel.heard_of().size() == 1, "one is found when they go home whole: %s" % [minitel.heard_of()])
+	await process_frame
+	await process_frame
+	var slip: Control = root.get_node("Slips").showing()
+	check(slip != null, "and it is shown on a slip of paper")
+	if slip != null:
+		var said: String = " ".join(slip.find_children("*", "Label", true, false).map(func(l): return l.text))
+		check(said.contains(minitel.heard_of()[0]), "with the number on it: %s" % said)
+	root.get_node("Slips").clear()
+	profile.reset()
+	run.lose(run.state["f"], "test")
+	check(minitel.heard_of().is_empty(), "nobody who leaves as they came leaves one")
+	done()
+
+
+## A code remembered from when there were only four letters is the same service.
+func _test_an_old_code_is_still_known() -> void:
+	profile.set_stat("codes_entered", ["METE", "METEO", "HORO"])
+	check(minitel.entered() == ["METEO", "HOROSCOPE"], "by the name it has now, once: %s" % [minitel.entered()])
+	check(minitel.submit("3615", "mete")["code"] == "METEO", "and the old spelling still answers")
+	done()
+
+
+## EVERY PICTURE A PAGE NAMES IS THERE, and is on the page that names it.
+func _test_pictures_come_up() -> void:
+	var art: Node = root.get_node("Art")
+	var settings: Node = root.get_node("Settings")
+	var speed_before = settings.get_value("animation_scale")
+	settings.set_value("animation_scale", 0.0)
+	var screen: Node = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(screen)
+	await process_frame
+	var seen := 0
+	for code in content.minitel_codes:
+		var ids: Array = minitel.pictures(code)
+		var pages: Array = minitel.pages(code, content.minitel_codes[code])
+		check(ids.size() == pages.size(), "%s has %d pages and %d places for a picture" % [code, pages.size(), ids.size()])
+		for p in ids.size():
+			screen._last = {"kind": minitel.OK, "code": code, "pages": pages}
+			screen._page = p
+			var on: Control = screen._picture()
+			check((on != null) == (ids[p] != ""), "%s page %d should%s have a picture" % [code, p + 1, "" if ids[p] != "" else " not"])
+			if on != null:
+				seen += 1
+				check(art.load_texture(art.path_of(ids[p])) != null, "%s names a picture that is not there: %s" % [code, ids[p]])
+				on.free()
+	check(seen > 0, "some service should have a picture")
+	screen.queue_free()
+	await process_frame
+	settings.set_value("animation_scale", speed_before)
 	done()
 
 

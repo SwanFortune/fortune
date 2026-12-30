@@ -90,11 +90,11 @@ const KEYS := {
 	"energy": "ENERGY — what a single reading can pay for. It comes back in full every reading.",
 	"draw": "DRAW — take that many more cards into your hand, straight away.",
 	"discard": "DISCARD — every reading, whatever is left in your hand goes. You draw a fresh one.",
-	"denial": "DENIAL — their sign. One named thing it does to every reading you give them.",
+	"denial": "WALL — it holds off the first points of a reading, and what it holds off wears it away.",
 	"composure": "COMPOSURE — what you are filling. Fill it before they leave and they go home whole.",
 	"faith": "FAITH — your score, and what the village says about you afterwards.",
 	"centimes": "CENTIMES — money. It buys cards and ink from the apothecary.",
-	"follows": "FOLLOWS — it only pays if the card said before it carried that sign.",
+	"follows": "FOLLOWS — it only pays if the last card with an element said before it carried that one. Cards with none do not break the thread.",
 	"first": "FIRST — it only pays if it opens the sentence.",
 	"last": "LAST — it only pays if it closes the sentence.",
 }
@@ -813,7 +813,7 @@ static func panel_button(lines: Array, on_pressed: Callable, enabled: bool = tru
 	if accent.a > 0.0:
 		edge = Color(accent, 0.6 if enabled else 0.2)
 	var style := surface(
-		Color(warm(PANEL, 0.05), 0.90) if enabled else Color(PANEL, 0.72),
+		Color(warm(PANEL, 0.05), 0.90) if enabled else Color(PANEL, 0.93),
 		edge, 1, 12, 1.0 if enabled else 0.0)
 	wrap.add_theme_stylebox_override("panel", style)
 
@@ -1542,6 +1542,11 @@ static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was
 	port.custom_minimum_size = PORTRAIT_SLOT
 	var flush := clampf(hp_ratio, 0.0, 1.0)
 	var glow := el_color(el)
+	# They breathe, and the lamp is on them (sitter.gdshader).
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/sitter.gdshader")
+	mat.set_shader_parameter("alive", 0.0 if motion_off() else 1.0)
+	mat.set_shader_parameter("phase", float(hash(art.resource_path) % 628) / 100.0)
 
 	var show := func(texture: Texture2D) -> TextureRect:
 		var tex := TextureRect.new()
@@ -1550,6 +1555,7 @@ static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tex.material = mat
 		port.add_child(tex)
 		return tex
 	# Their face CHANGES in front of you: what the last reading did to them, a
@@ -1559,6 +1565,9 @@ static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was
 		var now: TextureRect = show.call(art)
 		now.modulate.a = 0.0
 		bound_tween(now).tween_property(now, "modulate:a", 1.0, dur(0.9)).set_delay(dur(0.35)).set_trans(Tween.TRANS_SINE)
+		var sigh := bound_tween(port)
+		sigh.tween_method(func(k: float): mat.set_shader_parameter("sigh", k), 0.0, 1.0, dur(0.8)).set_delay(dur(0.35))
+		sigh.tween_method(func(k: float): mat.set_shader_parameter("sigh", k), 1.0, 0.0, dur(2.6))
 	else:
 		show.call(art)
 	# A frame: the portrait is a picture on the plate, not a hole in it.

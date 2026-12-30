@@ -279,7 +279,12 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			var pronoun := str(s.get("p", "they"))
 			lines.append(["%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK])
 			var job := UIKit.job_note(s)
-			var facts := I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]]
+			var facts := I18n.t("composure %s · %s readings") % [s["max"], Run.readings_for(s)]
+			# Two signs in twelve put up a wall. "Denial 5" beside the other ten was a
+			# number that did nothing. One is up from the start, the other comes in.
+			match str(q.get("fx", "")):
+				"shield": facts += " " + I18n.t("· wall %s") % s["denial"]
+				"tide": facts += " · " + I18n.t("wall up to %s") % s["denial"]
 			lines.append([facts if job != null else "%s · %s" % [I18n.sitter_field(s, "role"), facts], 12, UIKit.DIM])
 			# WHAT THEY BRING TO THE TABLE, set the way the reading sets it: the
 			# sign, the job, and an elite's twist. The mechanic is on the row and

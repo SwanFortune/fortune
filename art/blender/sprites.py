@@ -83,7 +83,14 @@ def main():
     want = sys.argv[1:] or list(jobs)
     W, H = s.render.resolution_x, s.render.resolution_y
     for name in want:
-        make, base, half_w, tall = jobs[name]; before = set(bpy.data.objects); make(); bx, by = to_safe(base)
+        make, base, half_w, tall = jobs[name]
+        # What catches this one's shadow. The saucer is the cup's alone: it was left
+        # in for all of them and drew itself across the coins and the cloth. A coat on
+        # a dark wall needs none, and taking the dark out afterwards took half the coat.
+        for o in room_:
+            if o.name.startswith("saucer"): o.hide_render = not name.startswith("cup_")
+            if o.name.startswith("cloth"): o.visible_camera = name not in HUNG
+        before = set(bpy.data.objects); make(); bx, by = to_safe(base)
         l, _ = to_safe((base[0] - half_w, base[1], base[2])); r, _ = to_safe((base[0] + half_w, base[1], base[2]))
         if name in HUNG: t = by - .02; b = to_safe((base[0], base[1], base[2] - tall))[1]
         else: t = to_safe((base[0], base[1], base[2] + tall))[1]; b = to_safe((base[0], base[1] - half_w * 1.0, base[2]))[1] + .012
@@ -91,7 +98,6 @@ def main():
         s.render.border_min_x, s.render.border_max_y = full(l, t); s.render.border_max_x, s.render.border_min_y = full(r, b)
         png = render(os.path.join(TMP, name + ".png")); im = Image.open(png).convert("RGBA"); a = np.asarray(im, float) / 255
         c = a[..., :3] ** 2.2; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); a[..., :3] = np.clip(c, 0, 1) ** (1 / 2.2)
-        if name in HUNG: a[..., 3] *= np.where(a[..., :3].max(-1) < .04, .1, 1)  # its shadow on a wall that is already dark
         im = clean(Image.fromarray((a * 255).astype("uint8"))); d = "room" if name.startswith("cup_") else "prop"; os.makedirs(os.path.join(OUT, d), exist_ok=True)
         im.save(os.path.join(OUT, d, name.replace("their_", "their-") + ".webp"), quality=92, method=6)
         lay["sprites"][name] = [round(l - bx, 4), round(t - by, 4), round(r - l, 4), round(b - t, 4)]; print("wrote", name, im.size, flush=True)

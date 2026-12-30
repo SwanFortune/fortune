@@ -215,9 +215,11 @@ func _collect_sources() -> Dictionary:
 		# And every page after the first (Minitel.pages()).
 		var more = content.minitel_codes[code].get("pages", [])
 		for p in (more if more is Array else []).size():
-			if more[p] is Array:
-				for li in more[p].size():
-					_put(src, "minitel/%s/p%d_%d" % [code, p + 1, li], more[p][li])
+			var said: Array = more[p].get("lines", []) if more[p] is Dictionary else more[p]
+			for li in said.size():
+				_put(src, "minitel/%s/p%d_%d" % [code, p + 1, li], said[li])
+		if str(content.minitel_codes[code].get("note", "")) != "":
+			_put(src, "minitel/%s/note" % code, content.minitel_codes[code]["note"])
 	# The card archetypes' one-line descriptions — the source's own words for
 	# what each family of card is for. Shown in a card's tooltip.
 	# WHAT BECOMES OF THE VILLAGE. Four endings, three paragraphs each, and the
@@ -445,16 +447,19 @@ func _ui_strings() -> Array[String]:
 		"Counts as your current element", "No element (basic decency)",
 		# what a card is when it is not of one element (UIKit.KINDS)
 		"NEUTRAL", "SHIFTING", "EVERY ELEMENT",
+		# what the ledger says of a card as it is read out (Rules.gd)
+		"open", "same", "turn", "back", "break", "opens", "closes", "follows well",
+		"past denial", "into your faith", "taken back inside",
 		# keyword glossary (UIKit.KEYS)
 		"ONCE — it can be said one time a sitter, then it is spoken for good.",
 		"ENERGY — what a single reading can pay for. It comes back in full every reading.",
 		"DRAW — take that many more cards into your hand, straight away.",
 		"DISCARD — every reading, whatever is left in your hand goes. You draw a fresh one.",
-		"DENIAL — their sign. One named thing it does to every reading you give them.",
+		"WALL — it holds off the first points of a reading, and what it holds off wears it away.",
 		"COMPOSURE — what you are filling. Fill it before they leave and they go home whole.",
 		"FAITH — your score, and what the village says about you afterwards.",
 		"CENTIMES — money. It buys cards and ink from the apothecary.",
-		"FOLLOWS — it only pays if the card said before it carried that sign.",
+		"FOLLOWS — it only pays if the last card with an element said before it carried that one. Cards with none do not break the thread.",
 		"FIRST — it only pays if it opens the sentence.",
 		"LAST — it only pays if it closes the sentence.",
 	] as Array[String])

@@ -22,7 +22,7 @@ var _raw := {}
 
 ## Words that are the same in both languages, or belong to neither: what a
 ## player types, the machine's own French, names, and numbers with a unit.
-const NEITHER := ["PARLOUR", "Parlour", "MINITEL", "Minitel", "Godot", "ENVOI", "ABCD", "Alegreya", "Fell", "SIL", "Font",
+const NEITHER := ["PARLOUR", "Parlour", "MINITEL", "Minitel", "Godot", "ENVOI", "CODE", "Alegreya", "Fell", "SIL", "Font",
 	"License", "VT323", "Engine", "godotengine", "FPS", "Français", "English", "VIII", "XVII", "XVIII", "Back", "Start",
 	"leaks", "ANNUAIRE", "ELECTRONIQUE", "COMPOSEZ", "PUIS", "QUATRE", "LETTRES"]
 
@@ -40,6 +40,12 @@ func setup() -> void:
 	root.get_node("Mode").unlocked = false
 	root.get_node("Mode").work = false
 	root.size = Vector2i(1280, 720)
+	# Nobody's evening but this one: a run left by another file put its seed on the
+	# menu. With something found, so that the directory is read too.
+	root.get_node("Save").clear()
+	root.get_node("Profile").reset()
+	root.get_node("Minitel").hear("METEO")
+	root.get_node("Minitel").hear("FANTOMES")
 
 
 func teardown() -> void:
@@ -150,7 +156,10 @@ func _judge(line: String, name: String) -> void:
 		return
 	# The Minitel's own words, French in every language (see Minitel.gd).
 	var machine: Node = root.get_node("Minitel")
-	if line == machine.SAY_LISTED or line == ", ".join(machine.listed()) + ".":
+	if line in [machine.SAY_IDLE, machine.SAY_DIRECTORY, machine.SAY_FORMAT]:
+		return
+	# And its codes, which are what is dialled, in any language.
+	if Array(line.trim_suffix(".").split(", ")).all(func(w): return content.minitel_codes.has(w)):
 		return
 	# AN ELEMENT IS SAID BY ITS NAME. The specification's shapes went on being
 	# printed beside the drawn icons, so one element had two signs. A pad's own

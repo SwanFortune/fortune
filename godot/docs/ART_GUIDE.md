@@ -339,20 +339,24 @@ read: a prettier wall that makes a sentence hard to read is a bad trade.
 
 ### The Minitel, face on
 
-What the 3615 screen shows is two pictures, 882 × 995, one over the other:
+What the 3615 screen shows is two pictures, the same size, one over the other:
 
 | File | What it is |
 |---|---|
 | `room/minitel_front` | the machine under the lamp, on nothing, its glass left dark: the game prints there |
 | `room/minitel_glow` | only what shines on it (the sap, the caps), on black. The game adds it over the first and makes it breathe |
 
-It is a Minitel that grew: bark, moss, roots plaited round the glass, river
-stones for keys, a phial of sap at the side. No teeth and no eyes; it is a kind
+It is a Minitel that grew: dark wet bark, moss, roots plaited round the glass,
+branches, river stones for keys, a phial of sap at the side. No teeth and no eyes; it is a kind
 thing. Paint `minitel_front.png` and the rendered glow is left out rather than
 laid on a drawing it does not follow; paint `minitel_glow.png` too and yours
 breathes. If the glass moves, say where it is in `layout.json`
 (`minitel_front.glass`: left, top, width, height, as fractions of the picture,
 and `size`). The same machine stands on the table in the `table` view.
+
+Its glass can show pictures: `assets/art/minitel/<name>`, about 2 to 1, high
+contrast on black. Draw them any way you like; the game turns them into squares of
+green light.
 
 ### The hands
 

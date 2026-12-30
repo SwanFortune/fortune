@@ -288,15 +288,18 @@ uses this; whether one should is the game author's call.
 
 ### Minitel codes
 
-`minitel_codes` is the secret-code channel: the player dials 3615 and four
-letters on the Minitel in the parlour. Your pack adds a code by adding a key —
-four capital letters, no accents, since that is all the terminal accepts:
+`minitel_codes` is the secret-code channel: the player dials 3615 and a
+code on the Minitel in the parlour. Your pack adds a code by adding a key: two to
+twelve capital letters, no accents, since that is all the terminal accepts:
 
 ```json
 { "minitel_codes": { "LUNE": {
   "screen": ["SERVICE LUNE — METEO DU CIEL", "", "IL FERA NOIR."],
   "grants": { "stat": "total_mended", "add": 1 },
   "arms": "The night the moon was wrong",
+  "found": { "sitter": "Mme Perrot" },
+  "note": "Sewn into a hem.",
+  "image": "card/the-moon",
   "repeatable": false
 } } }
 ```
@@ -312,9 +315,15 @@ four capital letters, no accents, since that is all the terminal accepts:
 - `arms` — the `title` of an event carrying `"secret": true`. A secret event is
   held out of the ordinary map pool entirely, so it can only ever be met by a
   player who dialled the code that arms it.
-- `listed` — the word the directory's first page advertises the service under
-  (METEO for `METE`). It has to begin with the code. Leave it out for a service
-  to be found.
+- `found` — where the code turns up, once, as one of `{"sitter": name}` or
+  `{"sign": key}` (that person, or anybody of that sign, goes home whole),
+  `{"event": title}`, `{"shop": true}`, `{"code": CODE}` (dialling another). Leave
+  it out for a service to be guessed.
+- `note` — what the scrap of paper is. Translatable: `minitel/LUNE/note`.
+- `image` — a picture on the first page, by its art id. A later page has one by
+  being `{"image": id, "lines": [...]}` instead of a list. The tube redraws it in
+  its own light.
+- `also` — other spellings that reach it.
 - `repeatable` — `false` (the default) makes it a one-shot: dialling again
   re-prints the screen and says so, without applying anything twice.
 
