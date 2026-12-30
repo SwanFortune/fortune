@@ -5,10 +5,9 @@
 ## rules of its own on purpose: the tests drive Minitel directly, so anything
 ## that lived here would be untested by construction.
 ##
-## The player types the PREFIX too, rather than it being printed on the case as
-## decoration. Minitel.submit() refuses a wrong prefix with its own line, and a
-## refusal nobody can trigger is not worth having; more to the point, dialling
-## 3615 is the half of the gesture people remember.
+## The PREFIX is a field and not decoration on the case, so that another number can be
+## tried and refused; it is dialled already, because what a player came to type is the
+## code, and four digits before every one of them was a toll.
 extends Control
 
 ## Loaded by path, not by `class_name` — see autoload/Content.gd's header.
@@ -131,13 +130,8 @@ func _build() -> void:
 	actions.add_child(UIKit.button(I18n.t("HANG UP"), _back))
 	outer.add_child(actions)
 
-	# The PREFIX field, not the code and not the first button. The player came
-	# here to type, and the gesture is "dial 3615, then the code" — landing
-	# on the second half of it means typing a code and being refused for a
-	# prefix you were never put in front of.
-	if _prefix_field != null:
-		_prefix_field.call_deferred("grab_focus")
-	elif _code_field != null:
+	# The CODE: the number before it is dialled already.
+	if _code_field != null:
 		_code_field.call_deferred("grab_focus")
 	else:
 		UIKit.focus_first(self)
@@ -496,7 +490,8 @@ func _home() -> void:
 func _composer() -> Control:
 	var row := UIKit.hbox(10)
 
-	_prefix_field = _field(4, "3615")
+	_prefix_field = _field(4, Minitel.PREFIX)
+	_prefix_field.text = Minitel.PREFIX
 	# Digits only, and no accidental letters in the tariff prefix: it is a
 	# number you dialled, not a word.
 	_prefix_field.text_changed.connect(func(t: String): _clean(_prefix_field, t, false))

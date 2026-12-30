@@ -183,14 +183,11 @@ func _test_minitel_screen_dials() -> void:
 	await process_frame
 	await process_frame
 
-	# TYPING STARTS AT THE PREFIX. The gesture is "dial 3615, then four
-	# letters", and both halves are typed — Minitel.submit() refuses a wrong
-	# prefix. Landing on the code field means a player types four letters,
-	# presses ENVOI, and is turned away over a field they were never shown.
-	var focused: Control = instance.get_viewport().gui_get_focus_owner()
-	if focused != instance._prefix_field:
-		check(false, "the minitel opens with focus on %s, not the 3615 field — the code is the second half of the gesture"
-			% ("nothing" if focused == null else str(focused)))
+	# TYPING STARTS AT THE CODE, with the number before it already dialled: a player who
+	# lands there and types four letters must not be refused over the field beside it.
+	check(instance.get_viewport().gui_get_focus_owner() == instance._code_field and instance._prefix_field.text == minitel.PREFIX,
+		"the minitel should open on the code with 3615 dialled")
+	instance._prefix_field.grab_focus()
 	# And Enter on the prefix carries on to the code rather than doing nothing.
 	instance._prefix_field.text_submitted.emit("3615")
 	await process_frame
@@ -3039,6 +3036,31 @@ func _test_the_result_has_the_bar_of_a_run_and_one_way_on() -> void:
 	var words: Array = page.find_children("*", "Button", true, false).map(func(b): return b.text)
 	check(words.has("MENU") and not words.has("THE MENU") and words.size() == 4, "DECK, MARKS, MENU and the way on, found %s" % [words])
 	page.queue_free()
+	await process_frame
+	done()
+
+
+## A MARK FOR SALE is shown on a hand, and the Minitel is ready for the code.
+func _test_a_mark_is_shown_worn_and_the_number_is_dialled() -> void:
+	run.state = run.fresh("worn")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.state["pick"] = {"kind": "x", "opts": content.marks.slice(0, 3).map(func(m): return {"kind": "RING", "mark": m})}
+	run.state["screen"] = "pick"
+	var page: Node = load("res://scenes/PickScreen.tscn").instantiate()
+	root.add_child(page)
+	await process_frame
+	var shown: Array = page.find_children("OnAHand", "Control", true, false)
+	check(shown.size() == 3, "three marks, three hands, found %d" % shown.size())
+	for i in shown.size():
+		check(shown[i].get_child(0).marks[0]["n"] == content.marks[i]["n"], "each hand should wear its own mark")
+	page.queue_free()
+	var tube: Node = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(tube)
+	await process_frame
+	await process_frame
+	check(tube._prefix_field.text == "3615" and root.gui_get_focus_owner() == tube._code_field, "the number should be dialled and the code waiting")
+	tube.queue_free()
 	await process_frame
 	done()
 

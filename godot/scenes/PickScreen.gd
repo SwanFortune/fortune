@@ -7,6 +7,7 @@ extends Control
 ## Loaded by path, not by `class_name` — a bare name does not resolve on a fresh
 ## clone. See autoload/Content.gd's header for why, and never change these back.
 const RunHeader := preload("res://scenes/RunHeader.gd")
+const Table := preload("res://scenes/Table.gd")
 const UIKit := preload("res://scenes/UIKit.gd")
 
 
@@ -103,6 +104,24 @@ func _picture(tex: Texture2D) -> Control:
 	return pic
 
 
+## A mark nobody has painted, where it will be worn: your hand with that and nothing else
+## on it. The tile was a paragraph on a plank.
+func _on_a_hand(mk: Dictionary) -> Control:
+	var tall := 170.0 * (0.62 if Shape.low() else 1.0)
+	var box := Control.new()
+	box.name = "OnAHand"
+	box.clip_contents = true
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(tall * 1.05, tall)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var hands: Control = Table.hands([mk])
+	# Wide enough for the other one to stand outside the box.
+	hands.size = Vector2(tall * 3.2, tall)
+	hands.position.x = box.custom_minimum_size.x * 0.5 - Table.hand_bases(hands.size, Callable(), 1.0)[0].x
+	box.add_child(hands)
+	return box
+
+
 func _press(i: int) -> void:
 	if _go == null or not Shape.by_touch:
 		_take(i)
@@ -185,6 +204,8 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "n", str(mk.get("n",""))), 16, UIKit.INK])
 		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))), 14, UIKit.INK])
 		top = _picture(Art.mark_texture(str(mk.get("n", ""))))
+		if top == null:
+			top = _on_a_hand(mk)
 	else:
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		lines.append([_opt_said(o, i, "name"), 20, UIKit.INK])
