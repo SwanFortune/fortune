@@ -252,6 +252,11 @@ func _the_energy(f: Dictionary) -> Control:
 	piles.self_modulate.a = 0.0 if Shape.low() else 1.0
 	piles.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.8))
 	piles.add_theme_constant_override("outline_size", 4)
+	piles.mouse_filter = Control.MOUSE_FILTER_STOP if not Shape.low() else Control.MOUSE_FILTER_IGNORE
+	piles.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	piles.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			RunHeader._show_deck(self))
 	v.add_child(piles)
 	var row := UIKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

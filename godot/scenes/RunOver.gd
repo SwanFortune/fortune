@@ -21,10 +21,17 @@ func _ready() -> void:
 	root.add_child(UIKit.side_scrim(COLUMN * UIKit.text_scale * 1.6))
 	var m := UIKit.margin(28)
 	root.add_child(m)
+	var foot: Container = null
 	var row_wrap := UIKit.hbox(16 if Shape.low() else 28)
 	if Shape.low():
+		# The way on is under the page, not at the end of it: it was below the fold.
+		var whole := UIKit.vbox(8)
+		m.add_child(whole)
 		var page := UIKit.scroll()
-		m.add_child(page)
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		whole.add_child(page)
+		foot = UIKit.hbox(12)
+		whole.add_child(foot)
 		page.add_child(row_wrap)
 	else:
 		m.add_child(row_wrap)
@@ -75,7 +82,7 @@ func _ready() -> void:
 
 	var again := UIKit.button(I18n.t("BEGIN AGAIN"), _restart)
 	UIKit.style_primary(again)
-	v.add_child(again)
+	(foot if foot != null else v).add_child(again)
 	# And a way out that is not another run. This screen offered exactly one
 	# move, straight back into a fresh evening, which made the ending the last
 	# thing a player could do deliberately: no Library, no Minitel, no QUIT.
@@ -87,7 +94,9 @@ func _ready() -> void:
 		Nav.goto_main_menu()
 	)
 	way_out.add_to_group(UIKit.WAY_OUT)
-	v.add_child(way_out)
+	(foot if foot != null else v).add_child(way_out)
+	for b: Button in [again, way_out]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_wrap.add_child(_the_ledger(over.get("ledger", [])))
 	UIKit.focus_first(self)
 

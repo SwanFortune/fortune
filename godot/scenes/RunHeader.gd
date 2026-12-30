@@ -257,47 +257,66 @@ static func _close(layer: Node) -> void:
 static func _show_deck(host: Node) -> void:
 	_overlay(host, I18n.t("YOUR DECK"), func(v: VBoxContainer):
 		var deck: Array = Run.state.get("deck", [])
-		var counts := {}
-		var first := {}
-		for c in deck:
-			var n: String = c.get("n", "?")
-			counts[n] = int(counts.get(n, 0)) + 1
-			if not first.has(n):
-				first[n] = c
-		v.add_child(UIKit.block(
-			"%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
 		var scroll := UIKit.scroll()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
-		var fan := HFlowContainer.new()
-		fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fan.add_theme_constant_override("h_separation", 8)
-		fan.add_theme_constant_override("v_separation", 8)
-		scroll.add_child(fan)
-		var rule := UIKit.block(I18n.t("Point at a card to read what it does."), 14, UIKit.INK)
+		var all := UIKit.vbox(10)
+		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(all)
+		var rule := UIKit.block(I18n.t("Touch a card to read what it does.") if Shape.by_touch else I18n.t("Point at a card to read what it does."), 14, UIKit.INK)
+		rule.name = "Rule"
 		rule.custom_minimum_size.y = 24 * UIKit.text_scale
-		var names: Array = counts.keys()
-		names.sort()
-		for n in names:
-			var box := UIKit.vbox(2)
-			# Pointed at or reached, a card says what it does on the line below. They
-			# were pictures once, with the rule nowhere: "ONCE +3" and no more.
-			var face := UIKit.card_face(first[n], func(): pass, true)
-			var text := str(face.get_meta("line", "")).replace("\n", " ")
-			for said: String in ["mouse_entered", "focus_entered"]:
-				face.connect(said, func():
-					if is_instance_valid(rule):
-						rule.text = text)
-			box.add_child(face)
-			# Only when there is more than one: ten of "×1" is ten things to read
-			# that say nothing.
-			if counts[n] > 1:
-				var count_l := UIKit.label("×%d" % counts[n], 13, UIKit.GOLD)
-				count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				box.add_child(count_l)
-			fan.add_child(box)
+		# WHERE EACH OF THEM IS, during a reading: what may still come is what a line is
+		# planned on, and it was a number. By name, so that it does not say what is next.
+		var f: Dictionary = Run.state.get("f", {})
+		if str(Run.state.get("screen", "")) == "read" and not f.is_empty():
+			for part in [[I18n.t("Left to draw"), f["draw"]], [I18n.t("In your hand"), f["hand"] + f["cross"]], [I18n.t("Set aside"), f["disc"]]]:
+				if not part[1].is_empty():
+					all.add_child(UIKit.block("%s · %d" % [part[0], part[1].size()], 13, UIKit.GOLD))
+					all.add_child(_fan_of(part[1], rule))
+		else:
+			all.add_child(UIKit.block("%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
+			all.add_child(_fan_of(deck, rule))
 		v.add_child(rule)
 	)
+
+
+## `cards` side by side by name, each once with how many there are. Pointed at or
+## reached, one says what it does in `rule`.
+static func _fan_of(cards: Array, rule: Label) -> Control:
+	var counts := {}
+	var first := {}
+	for c in cards:
+		var n: String = c.get("n", "?")
+		counts[n] = int(counts.get(n, 0)) + 1
+		if not first.has(n):
+			first[n] = c
+	var fan := HFlowContainer.new()
+	fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fan.add_theme_constant_override("h_separation", 8)
+	fan.add_theme_constant_override("v_separation", 8)
+	var names: Array = counts.keys()
+	names.sort()
+	for n in names:
+		var box := UIKit.vbox(2)
+		var face := UIKit.card_face(first[n], func(): pass, true)
+		_says_in(face, str(face.get_meta("line", "")).replace("\n", " "), rule)
+		box.add_child(face)
+		# Only when there is more than one: ten of "×1" is ten things to read
+		# that say nothing.
+		if counts[n] > 1:
+			var count_l := UIKit.label("×%d" % counts[n], 13, UIKit.GOLD)
+			count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(count_l)
+		fan.add_child(box)
+	return fan
+
+
+static func _says_in(thing: Control, text: String, rule: Label) -> void:
+	for said: String in ["mouse_entered", "focus_entered"]:
+		thing.connect(said, func():
+			if is_instance_valid(rule):
+				rule.text = text)
 
 
 ## The same rules the HOW TO PLAY screen shows, from the same function — so
@@ -328,18 +347,32 @@ static func _show_marks(host: Node) -> void:
 		if marks.is_empty():
 			v.add_child(UIKit.block(I18n.t("Nothing on your hands yet. Rings and marks come from elites, events and the apothecary."), 13, UIKit.DIM))
 			return
+		# Their names, and the rule of the one you are on. A full-width row each showed
+		# six of nineteen.
 		var scroll := UIKit.scroll()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
-		var list := UIKit.vbox(6)
-		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(list)
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(grid)
+		var rule := UIKit.block("", 16, UIKit.INK)
+		rule.name = "Rule"
+		rule.custom_minimum_size.y = 50 * UIKit.text_scale
 		for mk in marks:
 			var el = mk.get("el")
 			var col: Color = UIKit.el_color(el) if el != null and el != "" else UIKit.GOLD
-			list.add_child(UIKit.panel_button([
-				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "n", str(mk.get("n", ""))), 15, col],
+			var id := "mark/" + Art.slug(str(mk.get("n", "")))
+			var tile := UIKit.panel_button([
+				[I18n.content(id, "n", str(mk.get("n", ""))), 15, col],
 				[I18n.t(str(mk.get("kind", ""))), 10, UIKit.DIM],
-				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "text", str(mk.get("text", ""))), 12, UIKit.INK],
-			], func(): pass, true))
+			], func(): pass, true)
+			var text := "%s — %s" % [I18n.content(id, "n", str(mk.get("n", ""))), I18n.content(id, "text", str(mk.get("text", "")))]
+			_says_in(tile, text, rule)
+			if rule.text == "":
+				rule.text = text
+			grid.add_child(tile)
+		v.add_child(rule)
 	)

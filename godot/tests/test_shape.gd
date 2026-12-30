@@ -70,6 +70,7 @@ func _test_every_screen_fits() -> void:
 				continue
 			var r := c.get_global_rect()
 			check(r.position.x >= window.position.x and r.end.x <= window.end.x, "%s: %s runs off the side, %s in %s" % [path, c.get_class(), r, window])
+			check(path != "RunOver" or not c is Button or not _in_a_scroll(c), "RunOver: %s is at the end of a scroll" % [c.text if c is Button else ""])
 			if not _in_a_scroll(c):
 				check(r.position.y >= window.position.y and r.end.y <= window.end.y, "%s: %s runs off the top or the bottom, %s in %s" % [path, c.get_class(), r, window])
 		screen.queue_free()

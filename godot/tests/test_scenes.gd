@@ -1530,6 +1530,40 @@ func _test_the_count_comes_out_right() -> void:
 	done()
 
 
+## WHAT MAY STILL COME can be looked up in the middle of a reading, and the marks on the
+## hands say what they do, one at a time.
+func _test_the_piles_and_the_marks_can_be_read() -> void:
+	run.state = run.fresh("piles")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	run.state["marks"] = content.marks.duplicate(true)
+	run.lay_card(run.state["f"]["hand"][0]["uid"])
+	var f: Dictionary = run.state["f"]
+	var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	var header: GDScript = load("res://scenes/RunHeader.gd")
+	header._show_deck(reading)
+	await process_frame
+	var said := _text_of(header.open_overlay(reading))
+	check(said.contains("Left to draw · %d" % f["draw"].size()), "the deck should say what is left to draw, says %s" % said.left(300))
+	check(said.contains("In your hand · %d" % (f["hand"].size() + f["cross"].size())), "and what is in the hand or laid")
+	header._close(header.open_overlay(reading))
+	await process_frame
+	header._show_marks(reading)
+	await process_frame
+	var over: Node = header.open_overlay(reading)
+	var rule: Label = over.find_child("Rule", true, false)
+	var tiles: Array = over.find_children("*", "PanelContainer", true, false).filter(func(c): return c.focus_mode == Control.FOCUS_ALL)
+	check(tiles.size() == content.marks.size(), "every mark should have its tile, %d of %d" % [tiles.size(), content.marks.size()])
+	tiles[-1].grab_focus()
+	check(rule.text.ends_with(root.get_node("I18n").content("mark/" + root.get_node("Art").slug(content.marks[-1]["n"]), "text", content.marks[-1]["text"])), "the one you are on should say its rule, says %s" % rule.text)
+	reading.queue_free()
+	await process_frame
+	done()
+
+
 ## AN OPTION'S OWN WORDS ARE ON THE ROW. Several of the events hand over a card
 ## or a mark and say something about it in their own voice; the row that shows a
 ## card printed the CARD's rules and flavour and threw the option's line away,
