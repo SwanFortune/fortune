@@ -53,6 +53,7 @@ const SELF := "test_dead_content.gd"
 const ID_KEYED := ["icons"]
 
 const KNOWN := {
+	"planet": "a reader's ruling planet, for an artist and for a pack: a second sign beside the first told the player nothing",
 	# I18n.fill() looks these up as table[token], where token comes from a
 	# regex over the sentence — no literal ever appears.
 	"S": "dynamic", "s": "dynamic", "O": "dynamic", "o": "dynamic",

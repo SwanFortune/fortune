@@ -167,3 +167,48 @@ func _test_the_plate_settles_for_everybody() -> void:
 	settings.set_value("text_scale", was[0])
 	settings.set_value("locale", was[1])
 	done()
+
+
+## CHOOSING A SIGN SAYS ONE SIGN AT A TIME, and whichever it is, all of it and the button
+## that starts the run are on the screen, on the hardest week, whose words are there too.
+func _test_one_sign_is_told_at_a_time() -> void:
+	var content: Node = root.get_node("Content")
+	var i18n: Node = root.get_node("I18n")
+	var profile: Node = root.get_node("Profile")
+	var was: Dictionary = profile._values.duplicate(true)
+	profile._values["best_level"] = content.difficulty.size() - 1
+	profile._values["runs_finished"] = 99
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	for px: Vector2i in [PHONE, Vector2i(1280, 720)]:
+		root.size = px
+		shape.fit(Vector2(px))
+		var screen: Control = load("res://scenes/SignSelect.tscn").instantiate()
+		root.add_child(screen)
+		for k in 4:
+			await process_frame
+		var words: ScrollContainer = screen.find_child("Words", true, false)
+		var begin: Control = screen.find_child("Begin", true, false)
+		for i in content.readers.size():
+			screen._show(i)
+			for k in 3:
+				await process_frame
+			var told: Array = content.readers.filter(func(r): return _says(screen, i18n.reader_field(r, "rule")))
+			check(told == [content.readers[i]], "%s: on reader %d the screen tells %d of them" % [px, i, told.size()])
+			var over := words.get_v_scroll_bar().max_value - words.size.y
+			check(over < 1.0, "%s: %s is %dpx too tall for the plate" % [px, content.readers[i]["name"], over])
+			check(root.get_visible_rect().encloses(begin.get_global_rect()), "%s: BEGIN is off the screen, at %s" % [px, begin.get_global_rect()])
+		screen.queue_free()
+		await process_frame
+	settings.set_value("locale", tongue)
+	profile._values = was
+	done()
+
+
+func _says(at: Node, words: String) -> bool:
+	if at.is_queued_for_deletion():
+		return false
+	if at is Label and (at as Label).text == words:
+		return true
+	return at.get_children().any(func(c): return _says(c, words))
