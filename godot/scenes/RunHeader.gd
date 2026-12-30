@@ -269,6 +269,13 @@ static func _show_menu(host: Node) -> void:
 static func _show_deck(host: Node) -> void:
 	_overlay(host, I18n.t("YOUR DECK"), func(v: VBoxContainer):
 		var deck: Array = Run.state.get("deck", [])
+		# What you do yourself, and how far this deck has brought it (Rules.grown()).
+		v.add_child(UIKit.block(I18n.reader_field(Run.state["reader"], "rule"), 14, UIKit.INK))
+		var grown := int(Run.run_ctx()["grown"])
+		if grown > 0:
+			var more := UIKit.block(I18n.t("Your gift has grown by %d.") % grown, 14, UIKit.GOLD)
+			more.name = "Grown"
+			v.add_child(more)
 		var scroll := UIKit.scroll()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)

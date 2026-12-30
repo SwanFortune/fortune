@@ -83,6 +83,48 @@ func _test_pack_can_be_disabled() -> void:
 	done()
 
 
+## A GIFT GROWS with what is carried, by what its rule says and at the rate it says, and
+## the reading pays it (Rules.grown()).
+func _test_a_readers_gift_grows_with_the_deck() -> void:
+	var run: Node = root.get_node("Run")
+	var by := {"aries": 0, "cancer": 0, "virgo": 0, "libra": 0, "scorpio": 0, "sagittarius": 0, "capricorn": 0, "serpentarius": 0}
+	for r in content.readers:
+		if str(r.get("_pack", "parlour.base")) != "parlour.base":
+			continue
+		var grows: Dictionary = r.get("grows", {})
+		check(by.has(r["k"]) == not grows.is_empty(), "%s: grows %s" % [r["k"], grows])
+		if grows.is_empty():
+			continue
+		check(rules.grown(r, [], 0) == 0, "%s: nothing from nothing" % r["k"])
+		var full: Array = []
+		for el in content.ring:
+			for i in 12: full.append({"n": "x", "el": el, "f": 1})
+		check(rules.grown(r, full, 200) >= 2, "%s: a deck full of everything should bring it on" % r["k"])
+		# Paid, in a reading that touches every trait: two elements in the order of the
+		# wheel, one card with none, no wall.
+		var i := 0
+		var line: Array = [content.cards_basics[1].duplicate()]
+		for el in [r["el"], content.ring[(content.ring.find(r["el"]) + 1) % content.ring.size()]]:
+			line.append({"n": "y%d" % i, "el": el, "f": 1})
+			i += 1
+		var f := {"cross": line, "hp": 0, "max": 500, "denial": 0, "quirk": {}, "job": {}, "el": ""}
+		var ctx := {"reader": r, "marks": [], "serp_el": r["el"], "grown": 0}
+		var before := int(rules.simulate(ctx, f)["gross"])
+		ctx["grown"] = 3
+		var after := int(rules.simulate(ctx, f)["gross"])
+		if r["k"] == "sagittarius":
+			run.state = run.fresh("grows")
+			run.state["reader"] = r
+			var s := {"turns": 5, "role": ""}
+			run.state["deck"] = []
+			var few: int = run.readings_for(s)
+			run.state["deck"] = full
+			check(run.readings_for(s) == few + rules.grown(r, full, 0), "Sagittarius should be given the readings")
+		else:
+			check(after == before + 3, "%s: grown by 3, the reading goes from %d to %d" % [r["k"], before, after])
+	done()
+
+
 func _mk_run_ctx(reader_key: String, marks: Array = []) -> Dictionary:
 	return {"reader": content.get_reader(reader_key), "marks": marks, "serp_el": ""}
 

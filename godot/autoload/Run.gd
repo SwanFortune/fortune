@@ -165,7 +165,8 @@ func base_deck(reader: Dictionary) -> Array:
 
 
 func run_ctx() -> Dictionary:
-	return {"reader": state["reader"], "marks": state["marks"], "serp_el": state.get("serp_el", "")}
+	return {"reader": state["reader"], "marks": state["marks"], "serp_el": state.get("serp_el", ""),
+		"grown": Rules.grown(state["reader"], state["deck"], int(state["coin"]))}
 
 
 func has(fx: String) -> bool:
@@ -544,6 +545,7 @@ func build_event(e: Dictionary) -> Dictionary:
 func readings_for(s: Dictionary) -> int:
 	var job := str(Content.get_job(str(s.get("role", ""))).get("fx", ""))
 	return int(s["turns"]) + (Rules.trait_amount("turn", 1) if has("turn") else 0) \
+		+ (int(run_ctx()["grown"]) if state["reader"].get("fx", "") == "turn" else 0) \
 		+ (1 if job == "slow" else 0) - (1 if job == "rush" else 0)
 
 

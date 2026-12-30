@@ -471,6 +471,13 @@ func _said(st: Dictionary, field: String) -> String:
 	return root.get_node("I18n").fill(ui.tr_line(res.get(field)), str(sitter.get("p", "they")))
 
 
+## A reader without what the port gives them that grows (Rules.grown()).
+func _as_in_v23(reader: Dictionary) -> Dictionary:
+	var out := reader.duplicate(true)
+	out.erase("grows")
+	return out
+
+
 ## A knock: a real sitter (scaled for a random hour, elite a third of the time,
 ## the boss now and then), a real sign, a real reader wearing up to three real
 ## marks, and a deck of one card.
@@ -511,7 +518,7 @@ func _a_fight(run: Node) -> Dictionary:
 	return {
 		"kind": "fight",
 		"o": {"kind": kind, "sitter": sitter, "quirk": content.signs[randi() % content.signs.size()]},
-		"state": {"reader": content.readers[randi() % content.readers.size()], "marks": marks, "deck": deck,
+		"state": {"reader": _as_in_v23(content.readers[randi() % content.readers.size()]), "marks": marks, "deck": deck,
 			"coin": randi() % 40, "faith": randi() % 200, "mended": randi() % 6, "seen": [], "serpEl": ""},
 		"props": {"energy": run.cfg_energy(), "handSize": run.cfg_hand()},
 		"lays": lays,

@@ -39,6 +39,39 @@ static func trait_amount(name: String, fallback: int) -> int:
 	return int(entry.get("amount", fallback)) if entry.has("amount") else fallback
 
 
+## HOW FAR A READER'S OWN GIFT HAS GROWN, from what they carry. `grows` in readers.json is
+## {with, per}: one more for every `per` of
+##   own    cards of their element in the deck
+##   least  cards of the element the deck has least of
+##   kinds  elements the deck has at least three cards of
+##   coin   centimes in the saucer
+## A gift that is only a number is as big on the last knock as on the first, and no card
+## taken makes it better: eight readers of thirteen had one.
+func grown(reader: Dictionary, deck: Array, coin: int) -> int:
+	var how: Dictionary = reader.get("grows", {})
+	if how.is_empty():
+		return 0
+	var count := {}
+	for el in Content.ring:
+		count[el] = 0
+	for c in deck:
+		var el := str(c.get("el", ""))
+		if count.has(el):
+			count[el] += 1
+	var n := 0
+	match str(how.get("with", "")):
+		"own": n = int(count.get(str(reader.get("el", "")), 0))
+		"least": n = int(count.values().min())
+		"kinds": n = count.values().filter(func(k): return k >= 3).size()
+		"coin": n = coin
+	return n / maxi(1, int(how.get("per", 1)))
+
+
+## What `fx` adds to its reader's own trait, and to nobody's ring that does the same.
+func _more(run_ctx: Dictionary, fx: String) -> int:
+	return int(run_ctx.get("grown", 0)) if str(run_ctx.get("reader", {}).get("fx", "")) == fx else 0
+
+
 func my_el(run_ctx: Dictionary) -> String:
 	var reader: Dictionary = run_ctx.get("reader", {})
 	if has(run_ctx, "serpent"):
@@ -61,7 +94,7 @@ func el_bonus(run_ctx: Dictionary, el: String) -> int:
 	var own_bonus := 0
 	if own:
 		if has(run_ctx, "serpent"):
-			own_bonus = trait_amount("serpent", 3)
+			own_bonus = trait_amount("serpent", 3) + _more(run_ctx, "serpent")
 		elif has(run_ctx, "own3"):
 			own_bonus = trait_amount("own3", 3)
 		else:
@@ -106,7 +139,7 @@ func link_of(run_ctx: Dictionary, fight: Dictionary, carried: String, cur: Dicti
 func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 	var quirk: Dictionary = fight.get("quirk", {})
 	var laid: Array = fight.get("cross", [])
-	var pierce_trait := trait_amount("pierce", 4) if has(run_ctx, "pierce") else 0
+	var pierce_trait := trait_amount("pierce", 4) + _more(run_ctx, "pierce") if has(run_ctx, "pierce") else 0
 	var blank := {
 		"rows": [], "gross": 0, "pierced": 0, "absorbed": 0, "applied": 0, "bank": 0, "over": 0,
 		"hpAfter": fight.get("hp", 0), "extraTurns": 0, "coin": 0, "halveNote": null,
@@ -166,7 +199,8 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if c.has("opener"):
 				b += int(c["opener"])
 			if has(run_ctx, "opener"):
-				b += trait_amount("opener", 2)
+				b += trait_amount("opener", 2) + _more(run_ctx, "opener")
+			b += _more(run_ctx, "usury")
 			# PIERCE WITH NOTHING TO PIERCE. A wall only exists for the two signs
 			# that raise one, so a reader whose whole trait is going through walls
 			# had nothing to do in ten matchups out of twelve and measured at the
@@ -174,14 +208,14 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			# `spare` is what the first card restores instead when the way is
 			# already clear. 0 or absent restores the source's behaviour exactly.
 			if has(run_ctx, "pierce") and int(fight.get("denial", 0)) <= pierce_trait:
-				b += int(Content.fx.get("pierce", {}).get("spare", 0))
+				b += int(Content.fx.get("pierce", {}).get("spare", 0)) + _more(run_ctx, "pierce")
 			if job.get("fx", "") == "opener3":
 				b += 3
 		if not no_bonus and is_last:
 			if c.has("closer"):
 				b += int(c["closer"])
 			if has(run_ctx, "closer"):
-				b += trait_amount("closer", 3)
+				b += trait_amount("closer", 3) + _more(run_ctx, "closer")
 			if job.get("fx", "") == "closer3":
 				b += 3
 		if link == "same":
@@ -190,7 +224,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if job.get("fx", "") == "steady3":
 				b += 3
 		if link == "turn" and has(run_ctx, "switch2"):
-			b += trait_amount("switch2", 2)
+			b += trait_amount("switch2", 2) + _more(run_ctx, "switch2")
 		if el != "" and has(run_ctx, "perOwn") and el == my_el(run_ctx):
 			var count2 := 0
 			for x in laid:
@@ -198,7 +232,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 					count2 += 1
 			b += count2 * trait_amount("perOwn", 1)
 		if c.get("neutral", false) and has(run_ctx, "white") and (white_cap <= 0 or white_used < white_cap):
-			b += trait_amount("white", 3)
+			b += trait_amount("white", 3) + _more(run_ctx, "white")
 			white_used += 1
 		if el != "" and el == fight.get("el", ""):
 			b += 2

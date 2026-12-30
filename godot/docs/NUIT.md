@@ -41,6 +41,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       réponse donnée ; une carte, une marque ou un signe dit son effet quand on l'a déjà
       vécu une fois, et le savoir reste d'une partie à l'autre (`Profile.knows()`). Les
       sept cartes de base sont connues. « Tout me dire » dans les paramètres.
+- [x] Huit voyantes ont un don qui grandit avec ce qu'elles portent (`grows` dans
+      `readers.json`) ; Taureau, Verseau et Archer réglés, montée à 0,018 / 0,0078. Sur
+      390 soirées : 78 % pour qui calcule (de 63 à 93 % selon la voyante, contre 44 à 96
+      avant), 40 % pour un débutant. Un débutant qui ne sait pas ce que font les cartes :
+      15 % à sa première partie, 36 % à la cinquième, avec 39 cartes connues.
 - [x] On choisit la carte à brûler, et on ne paie que si elle brûle.
 
 ### 1. Erreurs nettes (UX, texte)
@@ -111,6 +116,4 @@ débutant 46 %.
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 
-- Huit voyantes ont un bonus fixe qu'aucun paquet ne fait grandir (toutes sauf Verseau,
-  Poissons, Taureau, Gémeaux, Lion). Leur en donner un qui grandit ?
 - PERCE n'est pas un build : l'assumer comme outil contre les murs ?

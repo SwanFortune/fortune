@@ -13,8 +13,8 @@
     },
     "steady": {
       "on": "trait",
-      "t": "Chaining the same element restores +4.",
-      "amount": 4
+      "t": "Chaining the same element restores +5.",
+      "amount": 5
     },
     "switch2": {
       "on": "trait",
@@ -39,8 +39,8 @@
     },
     "turn": {
       "on": "trait",
-      "t": "Every sitter stays three readings longer.",
-      "amount": 3
+      "t": "Every sitter stays two readings longer.",
+      "amount": 2
     },
     "pierce": {
       "on": "trait",
@@ -55,8 +55,8 @@
     },
     "perOwn": {
       "on": "trait",
-      "t": "Each card of your element restores +1 for every other one.",
-      "amount": 1
+      "t": "Each card of your element restores +2 for every other one.",
+      "amount": 2
     },
     "own3": {
       "on": "trait",
@@ -163,7 +163,7 @@
       "on": "run",
       "t": "How much harder each knock is to move than the last, as a share of the first caller's composure: per_knock is the straight line, bend what it adds the later it gets. The prototype's was 0.045 and 0; measured over whole evenings (tests/run_sim.py), a player who plans a sentence finished nineteen in twenty of those. Mostly bend, so that the middle of a run waits for a deck to grow and the end asks what it grew into. per_break is what every hour with the door shut adds to everybody after it (Run.talk()): with none, never opening was the best way to play.",
       "per_knock": 0.018,
-      "bend": 0.0070,
+      "bend": 0.0078,
       "per_break": 0.05
     },
     "tax2": {

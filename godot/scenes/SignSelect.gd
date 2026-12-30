@@ -179,7 +179,7 @@ func _show(i: int) -> void:
 	head.add_child(UIKit.label(I18n.reader_field(r, "name"), 22 if low else 28, UIKit.INK))
 	head.add_child(UIKit.kind_row(kind, 20 if low else 24, UIKit.kind_color(kind)))
 	_about.add_child(head)
-	_about.add_child(UIKit.block(I18n.reader_field(r, "rule"), 15 if low else 17, UIKit.INK))
+	_about.add_child(UIKit.block(I18n.reader_field(r, "rule"), 14 if low else 17, UIKit.INK))
 	# A phone has room for what they do, or for what is said of them.
 	if not low:
 		var line := UIKit.block(I18n.reader_field(r, "line"), 14, UIKit.DIM)
@@ -193,7 +193,7 @@ func _show(i: int) -> void:
 	for n in r.get("deck", []):
 		var c: Dictionary = Content.get_card(str(n))
 		if not c.is_empty():
-			var face := UIKit.big_card(c, 0.74 if low else 1.12)
+			var face := UIKit.big_card(c, 0.58 if low else 1.12)
 			cards.add_child(face)
 	_about.add_child(cards)
 	if locked:
