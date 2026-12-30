@@ -69,7 +69,7 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Cartes qui se confondent : balances, trois chaises, mouchoir, tapis.
 - [x] Matière pour l'interface : noyer ciré et laiton (`wood.gdshader`, `UIKit.wood()`).
 - [x] Bulle géante au-dessus de la main dès que la phrase passait à la ligne.
-- [ ] La pousse du Minitel gagne un peu la table et la pièce ; bougie allumée.
+- [ ] La pousse du Minitel gagne un peu la table et la pièce.
 - [x] Les mains : peau moins rose, articulations, terre sous les ongles.
 
 ### 3. Équilibrage

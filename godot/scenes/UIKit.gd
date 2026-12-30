@@ -1001,25 +1001,14 @@ static func page_column(page: Control, measure: float = READING_MEASURE) -> void
 ## row cannot drift out of alignment with its neighbours.
 static func setting_row(caption: String, help: String) -> HBoxContainer:
 	var row := hbox(12)
-	row.tooltip_text = help
+	# Said by the screen, once, for the row you are on: beside every control it was a
+	# column of paragraphs.
+	row.set_meta("help", help)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var cap := label(caption, 13, INK)
 	cap.custom_minimum_size.x = caption_width()
 	row.add_child(cap)
 	return row
-
-
-## The explanatory text that sits to the right of a settings control.
-##
-## block(), never label(): a non-wrapping Label reports its full text width as
-## its MINIMUM, forcing the enclosing HBoxContainer at least that wide and
-## pushing the row past the window — where it is clipped, because the outer
-## ScrollContainer has horizontal scrolling off. See block() for the other half
-## of this trap.
-static func _inline_help(text: String) -> Label:
-	var l := block(text, 11, DIM)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
 
 
 ## A labelled dropdown bound to one string-valued Settings key. `values` are
@@ -1052,7 +1041,6 @@ static func setting_choice(key: String, caption: String, help: String, values: A
 			on_changed.call()
 	)
 	row.add_child(opt)
-	row.add_child(_inline_help(help))
 	return row
 
 
@@ -1084,7 +1072,6 @@ static func setting_slider(key: String, caption: String, help: String, fmt: Call
 	# rather than only in a tooltip: a pane where two row shapes explain
 	# themselves and the third only does so on hover reads as unfinished, and a
 	# tooltip is unreachable to a player on a gamepad.
-	row.add_child(_inline_help(help))
 
 	slider.value_changed.connect(func(v: float):
 		Settings.set_value(key, int(round(v)) if whole else v)
@@ -1106,7 +1093,6 @@ static func setting_toggle(key: String, caption: String, help: String, on_toggle
 	box.button_pressed = bool(Settings.get_value(key))
 	row.add_child(box)
 
-	row.add_child(_inline_help(help))
 
 	box.toggled.connect(func(pressed: bool):
 		Settings.set_value(key, pressed)

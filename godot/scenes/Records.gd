@@ -95,6 +95,7 @@ func _streak_card(key: String, caption: String, under: String, tint: Color) -> C
 	# nothing should not look like an achievement.
 	panel.add_theme_stylebox_override("panel", UIKit.surface(
 		UIKit.warm(UIKit.PANEL, 0.04), Color(tint, 0.45 if now > 0 else 0.12), 1, 12))
+	UIKit.wood(panel)
 	var col := UIKit.vbox(2)
 	panel.add_child(col)
 	col.add_child(UIKit.block(caption, 11, UIKit.DIM))
@@ -156,7 +157,7 @@ func _tallies() -> Control:
 
 func _tally(label: String, value: String) -> Control:
 	var row := UIKit.hbox(8)
-	row.custom_minimum_size.x = 400 * UIKit.text_scale
+	row.custom_minimum_size.x = (400 if Shape.low() else 470) * UIKit.text_scale
 	var l := UIKit.block(label, 12, UIKit.DIM)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
@@ -173,20 +174,42 @@ func _the_readers() -> Control:
 	var box := UIKit.vbox(6)
 	box.add_child(UIKit.block(I18n.t("TAKEN TO THE END"), 13, UIKit.GOLD))
 	box.add_child(UIKit.block(
-		I18n.t("%d of %d readers") % [done.size(), Content.readers.size()], 12, UIKit.INK))
+		(I18n.t("%d of %d reader") if done.size() == 1 else I18n.t("%d of %d readers")) % [done.size(), Content.readers.size()], 12, UIKit.INK))
+	# Their medallions, as on the screen where one is chosen: lit once taken to the end.
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 8)
-	flow.add_theme_constant_override("v_separation", 4)
+	flow.add_theme_constant_override("v_separation", 8)
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(flow)
 	for r in Content.readers:
 		var did: bool = done.has(str(r.get("k", "")))
-		var tint: Color = UIKit.el_color(str(r.get("el", ""))) if did else UIKit.DIM
-		# label(), not block(): a wrapping label in a flow container breaks
-		# SERPENTARIUS across two lines in the middle of the word.
-		flow.add_child(UIKit.label(
-			"%s %s" % ["·" if did else "—", I18n.reader_field(r, "sign")], 12,
-			tint if did else Color(UIKit.DIM, 0.55)))
+		var col := UIKit.vbox(2)
+		col.name = "Reader_" + str(r.get("k", ""))
+		col.set_meta("done", did)
+		col.custom_minimum_size.x = 82 * UIKit.text_scale
+		var face := Art.reader_texture(r)
+		var likeness: Control
+		if face != null:
+			var pic := TextureRect.new()
+			pic.texture = face
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			likeness = pic
+		else:
+			likeness = UIKit.icon_badge("sign", str(r.get("k", "")), 48, UIKit.el_color(str(r.get("el", ""))))
+			# A pack's reader whose sign nobody has drawn: their initial.
+			if likeness == null:
+				var initial := UIKit.label(str(r.get("name", "?")).trim_prefix("The ").left(1), 34, UIKit.GOLD)
+				initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				likeness = initial
+			likeness.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		likeness.custom_minimum_size.y = 88
+		likeness.modulate = Color.WHITE if did else Color(0.45, 0.42, 0.40, 0.45)
+		col.add_child(likeness)
+		var name_ := UIKit.label(I18n.reader_field(r, "sign"), 10, UIKit.INK if did else UIKit.DIM)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(name_)
+		flow.add_child(col)
 	return box
 
 

@@ -54,11 +54,31 @@ func _build() -> void:
 	scroll.add_child(pane)
 	_build_pane(pane)
 
+	outer.add_child(_help_line(pane))
 	outer.add_child(_actions())
 	if _focus_pane:
 		UIKit.focus_first(scroll)
 	else:
 		UIKit.focus_first(self)
+
+
+## What the setting you are on does, in one place under all of them.
+func _help_line(pane: Control) -> Control:
+	var line := UIKit.block("", 13, UIKit.INK)
+	line.name = "Help"
+	line.custom_minimum_size.y = (36 if Shape.low() else 44) * UIKit.text_scale
+	for row in pane.get_children():
+		if not row.has_meta("help"):
+			continue
+		var say := func():
+			if is_instance_valid(line):
+				line.text = str(row.get_meta("help"))
+		row.mouse_entered.connect(say)
+		for c in row.find_children("*", "Control", true, false):
+			c.mouse_entered.connect(say)
+			if c.focus_mode != Control.FOCUS_NONE:
+				c.focus_entered.connect(say)
+	return line
 
 
 # ── the rail ────────────────────────────────────────────────────────────

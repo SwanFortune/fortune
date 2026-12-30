@@ -1564,6 +1564,36 @@ func _test_the_piles_and_the_marks_can_be_read() -> void:
 	done()
 
 
+## THE RECORDS show whose evenings were taken to the end, and a setting says what it does
+## when it is the one you are on, not before.
+func _test_the_records_and_the_settings_show_one_thing_at_a_time() -> void:
+	var profile: Node = root.get_node("Profile")
+	var kept = profile.get_stat("readers_finished")
+	var first: String = content.readers[0]["k"]
+	profile._put("readers_finished", [first])
+	var page: Node = load("res://scenes/Records.tscn").instantiate()
+	root.add_child(page)
+	await process_frame
+	var lit: Array = page.find_children("Reader_*", "", true, false).filter(func(c): return c.get_meta("done"))
+	check(lit.size() == 1 and lit[0].name == "Reader_" + first, "one medallion should be lit, %d are" % lit.size())
+	check(page.find_children("Reader_*", "", true, false).size() == content.readers.size(), "and every reader have theirs")
+	page.queue_free()
+	profile._put("readers_finished", kept)
+	var settings_page: Node = load("res://scenes/SettingsMenu.tscn").instantiate()
+	root.add_child(settings_page)
+	await process_frame
+	settings_page._select(settings_page._sections().find_custom(func(s): return s["id"] == "interface"))
+	await process_frame
+	await process_frame
+	var line: Label = settings_page.find_children("Help", "Label", true, false).filter(func(c): return not c.is_queued_for_deletion())[-1]
+	var rows: Array = settings_page.find_children("*", "HBoxContainer", true, false).filter(func(c): return str(c.get_meta("setting", "")) == "text_scale")
+	rows[-1].find_children("*", "Slider", true, false)[0].grab_focus()
+	check(line.text == str(rows[-1].get_meta("help")) and line.text != "", "the line should say what the text size does, says %s" % line.text)
+	settings_page.queue_free()
+	await process_frame
+	done()
+
+
 ## AN OPTION'S OWN WORDS ARE ON THE ROW. Several of the events hand over a card
 ## or a mark and say something about it in their own voice; the row that shows a
 ## card printed the CARD's rules and flavour and threw the option's line away,

@@ -107,12 +107,19 @@ func _build() -> void:
 	# Above LIBRARY on purpose: a player who has just arrived needs this more
 	# than they need the card editor, and a rules screen nobody finds is worth
 	# about as much as no rules screen.
-	v.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
-	v.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
+	# Two by two, under the one thing most people came for: as seven bars of one width
+	# they were a list to read.
+	var others := GridContainer.new()
+	others.columns = 2
+	others.add_theme_constant_override("h_separation", 8)
+	others.add_theme_constant_override("v_separation", 8)
+	v.add_child(others)
+	others.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
+	others.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
 	# Always shown, never teased. A hidden entry that appears once you already
 	# know a code is a worse secret than an ordinary-looking machine that
 	# happens to answer to codes.
-	v.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
+	others.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
 	# THE WORKSHOP'S DOORS, in the work view only (Mode.gd): the studio, the
 	# card editor, the mod packs.
 	# ONE ROW for the three: as three more full-width entries they pushed QUIT
@@ -126,7 +133,9 @@ func _build() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			doors.add_child(b)
 		v.add_child(doors)
-	v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
+	others.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
+	for b: Button in others.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# A page in a browser is closed by closing it.
 	if not OS.has_feature("web"):
 		v.add_child(UIKit.button(I18n.t("QUIT"), _quit))
