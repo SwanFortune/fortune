@@ -241,13 +241,7 @@ func _test_the_door_is_read_before_it_is_opened() -> void:
 	shape.by_touch = true
 	# The one already looked at: a finger that lands there has read nothing yet.
 	for tile: Control in [people[0], people[1]]:
-		for down in [true, false]:
-			var tap := InputEventMouseButton.new()
-			tap.button_index = MOUSE_BUTTON_LEFT
-			tap.pressed = down
-			tap.position = tile.get_global_rect().get_center()
-			tap.global_position = tap.position
-			tile.gui_input.emit(tap)
+		_touch(tile)
 		await process_frame
 		check(run.state["screen"] == "map", "a finger's first press let somebody in")
 	check(_says(about, names[1]) and not _says(about, names[0]), "a press on the second should tell the second")
@@ -302,3 +296,63 @@ func _of(o: Dictionary) -> String:
 
 func _widest(page: Node) -> float:
 	return page.find_children("*", "Button", true, false).reduce(func(far, b): return maxf(far, b.get_global_rect().end.x), 0.0)
+
+
+func _touch(tile: Control) -> void:
+	for down in [true, false]:
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.pressed = down
+		tap.position = tile.get_global_rect().get_center()
+		tap.global_position = tap.position
+		tile.gui_input.emit(tap)
+
+
+## A finger that wanted to know what a thing does used to have bought it.
+func _test_a_finger_looks_before_it_buys() -> void:
+	run.state = run.fresh("shop")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.state["coin"] = 60
+	run.state["pick"] = run.build_shop()
+	run.state["screen"] = "pick"
+	var screen: Control = load("res://scenes/PickScreen.tscn").instantiate()
+	root.add_child(screen)
+	for k in 3:
+		await process_frame
+	shape.by_touch = true
+	var go: Button = screen.find_child("Go", true, false)
+	check(go != null and go.disabled, "a phone should have a button that takes, with nothing chosen yet")
+	var offers: Array = screen.find_children("*", "PanelContainer", true, false).filter(func(c): return c.focus_mode == Control.FOCUS_ALL and c.has_node("Lines"))
+	check(offers.size() == run.state["pick"]["opts"].size(), "should find the offers, found %d" % offers.size())
+	_touch(offers[0])
+	_touch(offers[0])
+	check(run.state["coin"] == 60, "a finger's press bought it")
+	check(go != null and not go.disabled, "and then the button should be there to buy it")
+	shape.by_touch = false
+	screen.queue_free()
+	await process_frame
+	done()
+
+
+## On a phone the plate about the person comes down as far as the cards, and both the sum
+## and what a card does were written across it.
+func _test_nothing_is_written_over_the_plate() -> void:
+	_sit_down()
+	var f: Dictionary = run.state["f"]
+	f["energy"] = 9
+	run.lay_card(f["hand"][0]["uid"])
+	run.lay_card(run.state["f"]["hand"][0]["uid"])
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for k in 6:
+		await process_frame
+	var plate: Rect2 = reading.find_child("Plate", true, false).get_global_rect()
+	for name_ in ["Said", "Strip"]:
+		var it: Control = reading.find_child(name_, true, false)
+		check(it != null and it.size.x > 0.0, "%s should be on the screen" % name_)
+		check(it != null and not plate.intersects(it.get_global_rect()), "%s is over the plate: %s on %s" % [name_, it.get_global_rect() if it != null else null, plate])
+	reading.queue_free()
+	await process_frame
+	done()
+

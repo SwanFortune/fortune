@@ -28,13 +28,16 @@ func _ready() -> void:
 	m.add_child(v)
 
 	v.add_child(RunHeader.build(self))
+	var low := Shape.low()
 	var said := UIKit.vbox(2)
 	said.custom_minimum_size.x = UIKit.fit(SAID_WIDTH * UIKit.text_scale, 58)
-	if pick.get("head", "") != "":
+	# A phone keeps the line that says where you are, and the room for the choice.
+	if pick.get("head", "") != "" and not low:
 		said.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
-	said.add_child(UIKit.block(_said(pick, "title"), 26, UIKit.INK))
-	said.add_child(UIKit.block(_said(pick, "body"), 14, UIKit.INK))
-	var plate := UIKit.on_plate(said, 14, 0.74)
+	said.add_child(UIKit.block(_said(pick, "title"), 18 if low else 26, UIKit.INK))
+	if not low or str(pick.get("id", "")).begins_with("event/"):
+		said.add_child(UIKit.block(_said(pick, "body"), 12 if low else 14, UIKit.INK))
+	var plate := UIKit.on_plate(said, 8 if low else 14, 0.74)
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(plate)
 
@@ -55,17 +58,55 @@ func _ready() -> void:
 		var one := _opt_button(opts[i], i)
 		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		one.custom_minimum_size.x = wide
-		one.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		# All as tall as the tallest: they are the same kind of thing.
+		one.size_flags_vertical = Control.SIZE_FILL
 		list.add_child(one)
 		UIKit.animate_in(one, 0.07 * i)
 
+	var foot := UIKit.hbox(14)
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(foot)
+	if low:
+		# A FINGER'S FIRST PRESS LOOKS, and this takes it: one touch on the way to
+		# reading what a thing does bought it.
+		_go = UIKit.button(I18n.t("CHOOSE"), func(): _take(_on))
+		_go.name = "Go"
+		_go.disabled = true
+		_go.custom_minimum_size.x = 200 * UIKit.text_scale
+		UIKit.style_primary(_go)
+		foot.add_child(_go)
 	if pick.get("skippable", false):
 		var skip := UIKit.button(UIKit.tr_line(pick.get("skipLabel", "SKIP")), _skip)
 		skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		skip.custom_minimum_size.x = 300 * UIKit.text_scale
-		v.add_child(skip)
+		skip.custom_minimum_size.x = (200 if low else 300) * UIKit.text_scale
+		foot.add_child(skip)
 	# The offers, not the run header above them. See Map.gd.
 	UIKit.focus_first(list)
+
+
+var _go: Button = null
+var _on := -1
+
+
+## A thing that is not a card, standing where the cards' faces stand.
+func _picture(tex: Texture2D) -> Control:
+	if tex == null:
+		return null
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(120, 170) * (0.55 if Shape.low() else 1.0)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
+
+
+func _press(i: int) -> void:
+	if _go == null or not Shape.by_touch:
+		_take(i)
+		return
+	_on = i
+	_go.disabled = false
 
 
 ## One of the pick's three lines, in the player's language.
@@ -133,7 +174,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		# Not its price: that is on the corners of the face standing above, at
 		# half again the size it has in the hand.
 		lines.append([UIKit.card_text(c), 14, UIKit.INK])
-		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 1.0, afford)
+		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 0.8, afford)
 		if c.get("fl", "") != "" and not Shape.low():
 			lines.append([I18n.card_flavor(c), 11, UIKit.DIM])
 		tooltip = UIKit.card_keyword_tooltip(c)
@@ -141,11 +182,14 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		var mk: Dictionary = o["mark"]
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "n", str(mk.get("n",""))), 16, UIKit.INK])
-		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))), 12, UIKit.DIM])
+		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))), 14, UIKit.INK])
+		top = _picture(Art.mark_texture(str(mk.get("n", ""))))
 	else:
 		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		lines.append([_opt_said(o, i, "name"), 20, UIKit.INK])
 		lines.append([_opt_said(o, i, "text"), 14, UIKit.INK])
+		if o.get("burn", false):
+			top = _picture(Art.prop_texture("ash"))
 
 	# An option handing over a card or a mark may still have SOMETHING TO SAY
 	# about it, and the events lean on that line. The branches above print the
@@ -153,15 +197,20 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	if (o.has("card") or o.has("mark")) and str(o.get("text", "")) != "":
 		lines.append([_opt_said(o, i, "text"), 11, UIKit.DIM])
 
+	# WHAT IT COSTS AND WHAT IT GIVES, right under what it is: it was the last line, in
+	# the smallest letters, and on a phone it was below the edge.
+	var sums: Array = []
 	if cost > 0:
-		lines.append([I18n.t("Cost: %s centimes") % cost, 12, UIKit.GOLD if afford else UIKit.RED])
+		sums.append([I18n.t("%s centimes") % cost, 16, UIKit.GOLD if afford else UIKit.RED.lightened(0.15)])
 	var reward: Dictionary = o.get("reward", {})
 	if reward.has("faith"):
-		lines.append([I18n.t("+%s faith") % reward["faith"], 12, UIKit.GREEN])
+		sums.append([I18n.t("+%s faith") % reward["faith"], 16, UIKit.GREEN.lightened(0.2)])
 	if reward.has("coin"):
-		lines.append([I18n.t("+%s centimes") % reward["coin"], 12, UIKit.GREEN])
+		sums.append([I18n.t("+%s centimes") % reward["coin"], 16, UIKit.GREEN.lightened(0.2)])
+	for k in sums.size():
+		lines.insert((1 if o.has("card") else 2) + k, sums[k])
 
-	return UIKit.offer(lines, _take.bind(i), afford, tooltip, top)
+	return UIKit.offer(lines, _press.bind(i), afford, tooltip, top)
 
 
 func _take(i: int) -> void:

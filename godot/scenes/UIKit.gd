@@ -498,6 +498,9 @@ static func offer(lines: Array, on_pressed: Callable, enabled: bool, tooltip: St
 		words.move_child(gap, 0)
 		words.add_child(top)
 		words.move_child(top, 0)
+	else:
+		# With nothing standing over them, in the middle of the sheet.
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
 	return wrap
 
 

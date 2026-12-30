@@ -292,6 +292,11 @@ func _the_notices(f: Dictionary, v: Control) -> void:
 		Audio.play("card_discard")
 
 
+## Where the plate about the person ends, from the left of the window.
+func _plate_right() -> float:
+	return PLATE_WIDTH * UIKit.text_scale + 20.0
+
+
 ## The line as it stands: every card already laid, each with what it is worth in
 ## this reading rather than what is printed on it.
 func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
@@ -301,17 +306,29 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	# Nothing said yet is nothing to write.
 	if f["cross"].is_empty():
 		return
-	var said := UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 17, UIKit.INK)
-	said.add_theme_font_override("font", UIKit.font("italic"))
-	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	said.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.75))
-	said.add_theme_constant_override("outline_size", 6)
-	v.add_child(said)
+	# A phone has the width for one of them: the sentence ran through the plate and the
+	# face, and is heard when it is read. The sum stays, beside the plate.
+	var low := Shape.low()
+	if not low:
+		var said := UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 17, UIKit.INK)
+		said.add_theme_font_override("font", UIKit.font("italic"))
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		said.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.75))
+		said.add_theme_constant_override("outline_size", 6)
+		v.add_child(said)
 	var cross_box := HFlowContainer.new()
+	cross_box.name = "Said"
 	cross_box.alignment = FlowContainer.ALIGNMENT_CENTER
 	cross_box.add_theme_constant_override("h_separation", 6)
 	cross_box.add_theme_constant_override("v_separation", 4)
-	v.add_child(cross_box)
+	if low:
+		var beside := MarginContainer.new()
+		beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		beside.add_theme_constant_override("margin_left", int(_plate_right()))
+		beside.add_child(cross_box)
+		v.add_child(beside)
+	else:
+		v.add_child(cross_box)
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
 		var row: Dictionary = sim["rows"][i] if i < sim.get("rows", []).size() else {}
@@ -331,7 +348,8 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 		var icon := UIKit.kind_icon(UIKit.card_kind(c), int(15 * UIKit.text_scale), UIKit.kind_color(UIKit.card_kind(c)))
 		if icon != null:
 			words.add_child(icon)
-		words.add_child(UIKit.label(I18n.card_name(c), 12, UIKit.INK))
+		if not low:
+			words.add_child(UIKit.label(I18n.card_name(c), 12, UIKit.INK))
 		var worth := UIKit.label("+%s" % row.get("total", "?"), 13, UIKit.GREEN.lightened(0.25))
 		worth.add_theme_font_override("font", UIKit.font("bold"))
 		words.add_child(worth)
@@ -399,7 +417,9 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 	l.text = _in_lines(text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), STRIP_WIDTH * UIKit.text_scale)
 	strip.size = strip.get_combined_minimum_size()
 	var mid := face.global_position.x + UIKit.card_face_size().x * 0.5 - held.global_position.x
-	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, 0.0, maxf(0.0, held.size.x - strip.size.x)),
+	# On a phone the plate about the person comes down as far as the cards.
+	var from := maxf(0.0, _plate_right() - held.global_position.x) if Shape.low() else 0.0
+	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, from, maxf(from, held.size.x - strip.size.x)),
 		-strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0).round()
 	strip.modulate.a = 1.0
 	if is_instance_valid(_sitter) and held.size.x > 0.0:

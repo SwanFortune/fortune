@@ -8,6 +8,8 @@ extends CanvasLayer
 const SHOWN_FOR := 6.5
 const WIDTH := 330.0
 const FOOT := Vector2(26, 22)
+## On a phone it was over the third reward and the way on, for all of that time.
+const SHOWN_LOW := 3.0
 
 var _waiting: Array[String] = []
 var _slip: Control = null
@@ -48,21 +50,28 @@ func _next() -> void:
 	slip.reset_size()
 	# The bottom right: every screen's own buttons are down the left or in the middle.
 	var rest: Vector2 = get_viewport().get_visible_rect().size - FOOT - slip.size
+	var stay := SHOWN_FOR
+	var away := Vector2(0, slip.size.y + 60)
+	if Shape.low():
+		# Along the top, where there is nothing to press but the header.
+		rest = Vector2((get_viewport().get_visible_rect().size.x - slip.size.x) * 0.5, 2.0)
+		stay = SHOWN_LOW
+		away = -away
 	slip.pivot_offset = slip.size * 0.5
 	slip.position = rest
 	slip.rotation = -0.022
 	slip.modulate.a = 1.0
 	var t: Tween = kit.bound_tween(slip)
 	if not kit.motion_off():
-		slip.position = rest + Vector2(40, slip.size.y + 60)
+		slip.position = rest + away + Vector2(40, 0)
 		slip.rotation = 0.14
 		t.set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_property(slip, "position", rest, kit.dur(0.55))
 		t.tween_property(slip, "rotation", -0.022, kit.dur(0.55))
-		t.chain().tween_interval(SHOWN_FOR)
-		t.chain().tween_property(slip, "position", rest + Vector2(0, slip.size.y + 60), kit.dur(0.4)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		t.chain().tween_interval(stay)
+		t.chain().tween_property(slip, "position", rest + away, kit.dur(0.4)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	else:
-		t.tween_interval(SHOWN_FOR)
+		t.tween_interval(stay)
 	t.chain().tween_callback(func():
 		slip.queue_free()
 		_slip = null
@@ -90,7 +99,8 @@ func _write(kit, code: String) -> Control:
 	number.add_theme_font_override("font", kit.font("tube"))
 	number.add_theme_font_size_override("font_size", int(30 * kit.text_scale))
 	col.add_child(number)
-	col.add_child(kit.on_paper(kit.block(I18n.t("Kept in the Minitel's directory."), 12, kit.PAPER_DIM), kit.PAPER_DIM))
+	if not Shape.low():
+		col.add_child(kit.on_paper(kit.block(I18n.t("Kept in the Minitel's directory."), 12, kit.PAPER_DIM), kit.PAPER_DIM))
 	for c in [col, where, number]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return box
