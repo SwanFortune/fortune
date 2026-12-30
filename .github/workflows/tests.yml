@@ -182,6 +182,37 @@ jobs:
         working-directory: godot
         run: GODOT=~/godot-bin/godot tests/smoke_export.sh --no-build
 
+      # THE BUILDS, KEPT, so somebody with no Godot can play what was just pushed.
+      # They were made on every push and thrown away with the runner. Only after
+      # the Linux one has been played, and only on the push: the pull request
+      # builds the same thing a second time.
+      - name: Keep the windows build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parlour-windows
+          path: build/windows
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Keep the linux build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parlour-linux
+          path: build/linux
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Keep the macos build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parlour-macos
+          path: build/macos
+          retention-days: 30
+          if-no-files-found: error
+
       # The frames it captured at each step. When this job fails, the question
       # is always "what was on the screen", and a frame answers it in a way no
       # log line does — the whole check is that each step CHANGED the screen.
