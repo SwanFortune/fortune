@@ -176,7 +176,7 @@ def view_table():
     body = [o for o in bpy.data.objects if o.name.startswith("minitel_body")][0]; scr = [o for o in bpy.data.objects if o.name.startswith("minitel_screen")][0]
     LAYOUT.update({"door": rect_of(leaf), "minitel": rect_of(corners(body)), "minitel_screen": rect_of(corners(scr)),
         "window": rect_of(glass_), "hook": to_safe(hk[0]), "hook_scale": round(abs(to_safe((hk[0][0], hk[0][1], hk[0][2] - .9))[1] - to_safe(hk[0])[1]), 4),
-        "lamp": to_safe((0, .50, .47)), "table_far": to_safe((0, ty + td / 2, 0))[1],
+        "lamp": to_safe((0, .50, .47)), "wick": to_safe((-.30, .47, .166)), "table_far": to_safe((0, ty + td / 2, 0))[1],
         # The pile of cards the hand is dealt from, turned a little on the cloth:
         # its four corners on the table, and how far one centimetre of cards rises.
         "deck_quad": [to_safe((.44 + x * math.cos(.2) - y * math.sin(.2), .06 + x * math.sin(.2) + y * math.cos(.2), .006)) for x, y in ((-.052, .078), (.052, .078), (.052, -.078), (-.052, -.078))],

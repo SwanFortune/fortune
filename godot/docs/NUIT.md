@@ -33,10 +33,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Refaits selon « montrer peu, révéler quand on choisit » : le choix du signe, la
       carte de la soirée, le décompte (sur la table, plus de fenêtre), l'apothicaire.
 - [x] Au doigt, un appui regarde et un bouton prend, partout.
-- [ ] Repérés par la relecture UX, pas encore faits : les piles consultables et les marques
-      expliquées en pleine partie ; les règles en cinq phrases et le reste replié ;
-      l'en-tête (cinq boutons) ; RECOMMENCER sous le pli sur téléphone ; les événements
-      qui racontent la suite avant le choix (décision d'auteur).
+- [x] Les piles et les marques se consultent en pleine lecture ; les règles tiennent en
+      cinq phrases, le reste replié ; RECOMMENCER reste à l'écran sur téléphone.
+- [x] La bougie de la table est allumée (dessinée, elle bouge ; immobile sans animations).
+- [ ] L'en-tête (cinq boutons) ; les événements qui racontent la suite avant le choix
+      (décision d'auteur).
 
 ### 1. Erreurs nettes (UX, texte)
 

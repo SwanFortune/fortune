@@ -26,6 +26,9 @@ const LEVELS := {
 	"wall": {"lamp": 0.42, "cold": 0.55, "glow": 0.0},
 }
 
+## How wide the light of the candle is, in heights of the frame.
+const FLAME := 0.50
+
 var view := "table"
 var pan := 0.0
 static var _pictures := {}
@@ -52,6 +55,15 @@ func _ready() -> void:
 		cup.use_parent_material = false
 		add_child(cup)
 		_place_cup()
+		# THE CANDLE IS LIT, and drawn rather than painted, so that it moves.
+		var flame := ColorRect.new()
+		flame.name = "Flame"
+		flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fire := ShaderMaterial.new()
+		fire.shader = load("res://assets/shaders/flame.gdshader")
+		flame.material = fire
+		add_child(flame)
+		_place_flame()
 
 
 ## Loaded once and kept: every action in a reading rebuilds the screen, and
@@ -83,7 +95,17 @@ func _place() -> void:
 			_param(pair[0], Vector4((r[0] - 0.5) / Table.OVER.x + 0.5, 1.0 - (1.0 - r[1]) / Table.OVER.y,
 				r[2] / Table.OVER.x, r[3] / Table.OVER.y))
 	_place_cup()
+	_place_flame()
 	queue_redraw()
+
+
+func _place_flame() -> void:
+	var flame: Control = get_node_or_null("Flame")
+	if flame == null:
+		return
+	var wick := Table.at(Table.layout().get("wick", [0.386, 0.306]), size)
+	flame.size = Vector2.ONE * Table.frame(size).size.y * FLAME
+	flame.position = wick - flame.size * 0.5
 
 
 func _param(name_: String, value: Variant) -> void:
@@ -94,7 +116,11 @@ func _param(name_: String, value: Variant) -> void:
 ## hangs on the glass.
 func _process(_delta: float) -> void:
 	if Settings.animation_scale() > 0.01:
-		_param("clock", fposmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+		var now := fposmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+		_param("clock", now)
+		var flame: Control = get_node_or_null("Flame")
+		if flame != null:
+			(flame.material as ShaderMaterial).set_shader_parameter("clock", now)
 
 
 func _draw() -> void:
