@@ -3024,6 +3024,25 @@ func _test_the_way_out_is_behind_the_menu() -> void:
 	done()
 
 
+## The result was the one screen of a run without its bar, and had THE MENU as a second
+## button as big as the way on.
+func _test_the_result_has_the_bar_of_a_run_and_one_way_on() -> void:
+	run.state = run.fresh("result")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	run.state["f"]["hp"] = run.state["f"]["max"]
+	run.win(run.state["f"])
+	var page: Node = load("res://scenes/ResultScreen.tscn").instantiate()
+	root.add_child(page)
+	await process_frame
+	var words: Array = page.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check(words.has("MENU") and not words.has("THE MENU") and words.size() == 4, "DECK, MARKS, MENU and the way on, found %s" % [words])
+	page.queue_free()
+	await process_frame
+	done()
+
+
 func _test_the_credits_say_where_the_log_is() -> void:
 	var version: Node = root.get_node("Version")
 	var i18n: Node = root.get_node("I18n")

@@ -5,6 +5,7 @@ extends Control
 const UIKit := preload("res://scenes/UIKit.gd")
 const Table := preload("res://scenes/Table.gd")
 const Reading := preload("res://scenes/Reading.gd")
+const RunHeader := preload("res://scenes/RunHeader.gd")
 
 ## How wide the reading's tally is allowed to be. Wide enough for the longest
 ## label and its number, narrow enough that they read as one line.
@@ -32,7 +33,7 @@ func _ready() -> void:
 	hands.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hands.offset_top = -band
 	root.add_child(hands)
-	var m := UIKit.margin(48)
+	var m := UIKit.margin(24)
 	root.add_child(m)
 	var v := UIKit.vbox(14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -46,7 +47,14 @@ func _ready() -> void:
 		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pair.add_child(face)
 	pair.add_child(v)
-	m.add_child(UIKit.on_plate(pair))
+	# The same bar as every other screen of a run, with the way out in it: this one had
+	# THE MENU instead, as big as the way on.
+	var page := UIKit.vbox(10)
+	m.add_child(page)
+	page.add_child(RunHeader.build(self))
+	var plate := UIKit.on_plate(pair)
+	plate.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	page.add_child(plate)
 
 	# FILLED WITH THIS SITTER'S PRONOUN. These lines are about one person by
 	# name, and the prototype writes them that way — "SHE PUTS HER COAT ON",
@@ -94,17 +102,12 @@ func _ready() -> void:
 	var next := UIKit.button(UIKit.tr_line(res.get("cta")), _continue)
 	UIKit.style_primary(next)
 	v.add_child(next)
-	# This screen carries no run header, so it needs its own way out — and it is
-	# a screen a player can be sitting on when they close the game, since the
-	# result is part of the saved state. Every screen a run can be on offers the
-	# same exit; see UIKit.WAY_OUT.
-	var way_out := UIKit.button(I18n.t("THE MENU"), func():
-		Save.flush()
-		Nav.goto_main_menu()
-	)
-	way_out.add_to_group(UIKit.WAY_OUT)
-	v.add_child(way_out)
-	UIKit.focus_first(self)
+	UIKit.focus_first(next)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if RunHeader.handle_shortcut(event, self):
+		get_viewport().set_input_as_handled()
 
 
 func _continue() -> void:
