@@ -148,6 +148,17 @@ func _judge(line: String, name: String) -> void:
 	# Where the log is kept on this machine, which the credits give in full.
 	if line.contains("/logs"):
 		return
+	# The Minitel's own words, French in every language (see Minitel.gd).
+	var machine: Node = root.get_node("Minitel")
+	if line == machine.SAY_LISTED or line == ", ".join(machine.listed()) + ".":
+		return
+	# AN ELEMENT IS SAID BY ITS NAME. The specification's shapes went on being
+	# printed beside the drawn icons, so one element had two signs. A pad's own
+	# buttons are the exception: they come as "Y / △".
+	for shape in ["△", "▽", "◇", "□"]:
+		if line.contains(shape) and not line.contains(" / " + shape):
+			_raw["a shape for an element: " + line.left(80)] = name
+			return
 	var re := RegEx.create_from_string("[A-Za-zÀ-ÿ']{4,}")
 	for m in re.search_all(line):
 		var w := m.get_string()

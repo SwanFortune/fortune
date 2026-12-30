@@ -43,9 +43,11 @@ static func _bar(host: Node) -> Control:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var reader: Dictionary = st.get("reader", {})
-	bar.add_child(UIKit.label("%s  %s" % [
-		UIKit.el_glyph(reader.get("el", "")), I18n.reader_field(reader, "name")
-	], 12, UIKit.el_color(reader.get("el", ""))))
+	var el := str(reader.get("el", ""))
+	var icon := UIKit.kind_icon(el, int(17 * UIKit.text_scale), UIKit.el_color(el))
+	if icon != null:
+		bar.add_child(icon)
+	bar.add_child(UIKit.label(I18n.reader_field(reader, "name"), 13, UIKit.INK))
 
 	bar.add_child(_stat(I18n.t("Faith"), str(st.get("faith", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["faith"])))
 	bar.add_child(_stat(I18n.t("Centimes"), str(st.get("coin", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["centimes"])))
@@ -270,9 +272,12 @@ static func _show_deck(host: Node) -> void:
 			# ten dead stops before reaching CLOSE — which is now what focus
 			# lands on when the overlay opens.
 			box.add_child(UIKit.card_face(first[n], Callable(), true, false))
-			var count_l := UIKit.label("×%d" % counts[n], 12, UIKit.GOLD if counts[n] > 1 else UIKit.DIM)
-			count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			box.add_child(count_l)
+			# Only when there is more than one: ten of "×1" is ten things to read
+			# that say nothing.
+			if counts[n] > 1:
+				var count_l := UIKit.label("×%d" % counts[n], 13, UIKit.GOLD)
+				count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				box.add_child(count_l)
 			fan.add_child(box)
 	)
 

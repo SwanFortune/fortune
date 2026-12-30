@@ -112,6 +112,18 @@ func _initialize() -> void:
 		# couple of seconds and was being caught halfway through.
 		await create_timer(float(args[5]) if args.size() > 5 else 0.6).timeout
 
+	# PARLOUR_TIP=<text>: the tooltip of the first control whose words, or whose
+	# tip, contain it. A capture has no pointer to rest on anything.
+	var about := OS.get_environment("PARLOUR_TIP")
+	if about != "":
+		var c := _with_tip(instance, about)
+		if c == null:
+			printerr("no tooltip matching '%s' found" % about)
+		else:
+			root.get_node("Tips").set_process(false)
+			await root.get_node("Tips").show_for(c)
+			await process_frame
+
 	if OS.get_environment("PARLOUR_DEBUG_SIZES") == "1":
 		_debug_sizes(instance)
 
@@ -146,6 +158,17 @@ func _press_button(n: Node, needle: String) -> bool:
 		if _press_button(child, needle):
 			return true
 	return false
+
+
+func _with_tip(n: Node, needle: String) -> Control:
+	if n is Control and ((n as Control).tooltip_text != "" or n.has_meta("tip")) \
+			and (str((n as Control).tooltip_text) + " " + _text_of(n)).contains(needle):
+		return n
+	for child in n.get_children():
+		var found := _with_tip(child, needle)
+		if found != null:
+			return found
+	return null
 
 
 ## Every Label under `n`, joined — what a person would read on that row.

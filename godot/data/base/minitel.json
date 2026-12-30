@@ -1,10 +1,17 @@
 {
-  "_comment": "The Minitel's secret codes: dial 3615, type four letters, press ENVOI. NOT from the source prototype — added during the port as the meta-progression channel; see docs/MINITEL.md. THE TWO CODES BELOW ARE DEMONSTRATORS, not content: they exist so the feature is exercised by the tests rather than merely present, and are meant to be replaced by the author's own. A code may pull three levers, all optional: 'grants' bumps a numeric profile stat ({stat, add}); 'arms' names a `secret: true` event in events.json, making it eligible on the map; and simply having entered it is recorded in the codes_entered profile stat, which any reader's `unlock` condition can already test with {stat: codes_entered, includes: CODE}. 'screen' is what the terminal prints — translatable like any other content prose, under the id minitel/<CODE>. 'repeatable' lets a code be dialled more than once (default false). 'pages' are further screens after the first, each a list of lines, turned with SUITE and RETOUR (translated under minitel/<CODE>/p<page>_<line>). `terminal.cps` is how fast the tube prints, in characters a second: 120 is a real Minitel's 1200 bauds.",
-  "terminal": { "cps": 120 },
+  "_comment": "The Minitel's secret codes: dial 3615, type four letters, press ENVOI. NOT from the source prototype — added during the port as the meta-progression channel; see docs/MINITEL.md. OEIL and SOUS are DEMONSTRATORS of the levers, meant to be replaced by the author's own. The rest are the services everybody remembers, or remembers the advertisement for: they pull no lever and are there to be read. 'listed' is the word the directory's own page advertises a service under; the field takes four letters, so METEO typed out is METE. A code without it is for somebody to find. A code may pull three levers, all optional: 'grants' bumps a numeric profile stat ({stat, add}); 'arms' names a `secret: true` event in events.json, making it eligible on the map; and simply having entered it is recorded in the codes_entered profile stat, which any reader's `unlock` condition can already test with {stat: codes_entered, includes: CODE}. 'screen' is what the terminal prints — translatable like any other content prose, under the id minitel/<CODE>. 'repeatable' lets a code be dialled more than once (default false). 'pages' are further screens after the first, each a list of lines, turned with SUITE and RETOUR (translated under minitel/<CODE>/p<page>_<line>). `terminal.cps` is how fast the tube prints, in characters a second: 120 is a real Minitel's 1200 bauds.",
+  "terminal": {
+    "cps": 120
+  },
   "minitel_codes": {
     "ATEL": {
       "_note": "NOT A GAME CODE. Opens the work view on this machine — the studio, the Library, the mods — for whoever is drawing or tuning with a build that was handed to them. F12 then flips between the work view and what a player sees. See autoload/Mode.gd and docs/ATELIER.md.",
-      "screen": ["SERVICE ATEL — L'ATELIER", "", "LA PORTE DU FOND EST OUVERTE.", "F12 POUR PASSER D'UN COTE A L'AUTRE."],
+      "screen": [
+        "SERVICE ATEL — L'ATELIER",
+        "",
+        "LA PORTE DU FOND EST OUVERTE.",
+        "F12 POUR PASSER D'UN COTE A L'AUTRE."
+      ],
       "opens": "work_view",
       "repeatable": true
     },
@@ -34,7 +41,300 @@
         "ON A RETROUVE QUELQUE CHOSE A VOTRE",
         "NOM. CE N'EST PAS GRAND-CHOSE."
       ],
-      "grants": { "stat": "best_faith", "add": 0 }
+      "grants": {
+        "stat": "best_faith",
+        "add": 0
+      }
+    },
+    "METE": {
+      "listed": "METEO",
+      "screen": [
+        "3615 METEO",
+        "",
+        "CE SOIR : PLUIE.",
+        "DEMAIN : PLUIE.",
+        "APRES-DEMAIN : ECLAIRCIES,",
+        "PUIS PLUIE.",
+        "",
+        "VOTRE GENOU LE SAVAIT DEJA."
+      ],
+      "pages": [
+        [
+          "METEO DES HUMEURS",
+          "",
+          "NORD : MELANCOLIE FAIBLE.",
+          "CENTRE : RANCUNE STATIONNAIRE.",
+          "SUD : IL FAIT BEAU, ILS EXAGERENT.",
+          "",
+          "EMPORTEZ UNE PETITE LAINE."
+        ]
+      ],
+      "repeatable": true
+    },
+    "HORO": {
+      "listed": "HOROSCOPE",
+      "screen": [
+        "3615 HOROSCOPE",
+        "",
+        "BELIER : FONCEZ. LA PORTE EST",
+        "A TIRER.",
+        "TAUREAU : NON. ET C'EST NON.",
+        "GEMEAUX : VOUS ETES D'ACCORD.",
+        "VOUS N'ETES PAS D'ACCORD.",
+        "CANCER : APPELEZ VOTRE MERE."
+      ],
+      "pages": [
+        [
+          "HOROSCOPE (SUITE)",
+          "",
+          "LION : OUI, ON VOUS A VU.",
+          "VIERGE : LE CADRE EST DROIT.",
+          "BALANCE : PRENEZ LE MENU. OU PAS.",
+          "SCORPION : ON SAIT QUE VOUS SAVEZ.",
+          "SAGITTAIRE : VOS CLES SONT",
+          "DANS L'AUTRE MANTEAU."
+        ],
+        [
+          "HOROSCOPE (FIN)",
+          "",
+          "CAPRICORNE : MEME LE DIMANCHE ?",
+          "VERSEAU : TRES ORIGINAL.",
+          "POISSONS : VOUS PLEUREZ. C'EST BON.",
+          "",
+          "VOTRE VOYANTE FAIT MIEUX,",
+          "ET ELLE SERT LE THE."
+        ]
+      ],
+      "repeatable": true
+    },
+    "SNCF": {
+      "listed": "SNCF",
+      "screen": [
+        "3615 SNCF",
+        "",
+        "LE TRAIN DE 20H12 PARTIRA A 20H12.",
+        "",
+        "(NOUS PLAISANTONS.)"
+      ],
+      "pages": [
+        [
+          "3615 SNCF - RESERVATION",
+          "",
+          "1 ALLER SIMPLE : 84 F",
+          "1 ALLER-RETOUR : 168 F",
+          "1 RETOUR SANS ETRE PARTI :",
+          "VOIR UNE VOYANTE."
+        ]
+      ],
+      "repeatable": true
+    },
+    "ULLA": {
+      "listed": "ULLA",
+      "screen": [
+        "3615 ULLA",
+        "",
+        "BONSOIR TOI. ICI ULLA.",
+        "JE SUIS GRANDE, BLONDE",
+        "ET TRES MYSTERIEUSE.",
+        "",
+        "(APPUYEZ SUR SUITE, GRAND FOU)"
+      ],
+      "pages": [
+        [
+          "3615 ULLA - EN PRIVE",
+          "",
+          "BON. JE M'APPELLE BERNARD.",
+          "J'AI 54 ANS ET CINQ AUTRES",
+          "CONVERSATIONS EN COURS.",
+          "",
+          "ET VOUS, CA VA ? VRAIMENT ?"
+        ],
+        [
+          "3615 ULLA - PLUS TARD",
+          "",
+          "BERNARD VOUS A ECOUTE 40 MINUTES.",
+          "VOUS VOUS SENTEZ MIEUX.",
+          "",
+          "MONTANT DE LA COMMUNICATION :",
+          "NE REGARDEZ PAS."
+        ]
+      ],
+      "repeatable": true
+    },
+    "NOEL": {
+      "listed": "NOEL",
+      "screen": [
+        "3615 PERE NOEL",
+        "",
+        "HO HO HO. VOTRE LISTE EST",
+        "BIEN ARRIVEE.",
+        "",
+        "LE PONEY EST REFUSE.",
+        "COMME L'AN DERNIER.",
+        "COMME EN 1961."
+      ],
+      "pages": [
+        [
+          "3615 PERE NOEL - ADULTES",
+          "",
+          "VOUS AVEZ DEMANDE :",
+          "\"QU'ON ME LAISSE TRANQUILLE\".",
+          "",
+          "ARTICLE EN RUPTURE.",
+          "REMPLACE PAR : DES CHAUSSETTES."
+        ]
+      ],
+      "repeatable": true
+    },
+    "LOTO": {
+      "listed": "LOTO",
+      "screen": [
+        "3615 LOTO",
+        "",
+        "LES NUMEROS DE DEMAIN SONT :",
+        "",
+        "7   12   19   23   31   40",
+        "",
+        "NE JOUEZ PAS LE 7."
+      ],
+      "pages": [
+        [
+          "3615 LOTO - RECLAMATIONS",
+          "",
+          "NON, UNE VOYANTE NE PEUT PAS",
+          "JOUER. OUI, ON A VERIFIE.",
+          "",
+          "LA DERNIERE A GAGNE UN VELO.",
+          "ELLE LE SAVAIT."
+        ]
+      ],
+      "repeatable": true
+    },
+    "CUIS": {
+      "listed": "CUISINE",
+      "screen": [
+        "3615 CUISINE",
+        "",
+        "BLANQUETTE POUR SIX :",
+        "1. COMMENCER HIER.",
+        "2. AJOUTER DU BEURRE.",
+        "3. NON. PLUS QUE CA.",
+        "",
+        "TEMPS DE LECTURE : 4 F 12."
+      ],
+      "repeatable": true
+    },
+    "BOUR": {
+      "listed": "BOURSE",
+      "screen": [
+        "3615 BOURSE",
+        "",
+        "LE THE           +2",
+        "LE MARC DE CAFE  -1",
+        "LES SECRETS      +14",
+        "LES REGRETS      STABLE",
+        "",
+        "CONSEIL : VENDEZ LES REGRETS."
+      ],
+      "repeatable": true
+    },
+    "JEUX": {
+      "listed": "JEUX",
+      "screen": [
+        "3615 JEUX - LE PENDU",
+        "",
+        "L _ _   _ O _ T S",
+        "",
+        "UNE LETTRE ? ...",
+        "",
+        "PERDU. C'ETAIT \"LES PONTS\".",
+        "VOUS AVIEZ L'ESPRIT AILLEURS."
+      ],
+      "repeatable": true
+    },
+    "VOYA": {
+      "screen": [
+        "3615 VOYANCE",
+        "",
+        "JE VOIS... UNE PERSONNE...",
+        "ASSISE DEVANT UN MINITEL.",
+        "",
+        "ELLE VIENT DE PAYER 2 F 23.",
+        "",
+        "VOUS VOYEZ. C'EST UN DON."
+      ],
+      "pages": [
+        [
+          "3615 VOYANCE - SUITE",
+          "",
+          "SERVICE TENU PAR UN COLLEGUE.",
+          "IL N'A PAS DE THE.",
+          "IL N'A PAS DE LAMPE.",
+          "IL A UN DISQUE DUR.",
+          "",
+          "ON NE PARLE PAS DE LUI ICI."
+        ]
+      ],
+      "repeatable": true
+    },
+    "MAVI": {
+      "screen": [
+        "3615 MA VIE",
+        "",
+        "VOUS ALLEZ RACONTER VOTRE VIE.",
+        "PERSONNE N'A DEMANDE.",
+        "",
+        "NOUS ECOUTONS QUAND MEME.",
+        "C'EST LE METIER."
+      ],
+      "repeatable": true
+    },
+    "ALLO": {
+      "screen": [
+        "3615 ALLO",
+        "",
+        "CECI N'EST PAS UN TELEPHONE.",
+        "",
+        "RACCROCHEZ.",
+        "",
+        "NON, AVEC LA MAIN."
+      ],
+      "repeatable": true
+    },
+    "CHAT": {
+      "screen": [
+        "3615 CHAT",
+        "",
+        "IL EST SUR LE CLAVIER.",
+        "",
+        "GGGGGGGGGGGHHHHHHHHHHHHHHH",
+        "7777777",
+        "",
+        "IL A COMMANDE UN CANAPE."
+      ],
+      "repeatable": true
+    },
+    "AMOU": {
+      "screen": [
+        "3615 AMOUR",
+        "",
+        "COMPATIBILITE CALCULEE : 71%.",
+        "",
+        "LES 29% RESTANTS SONT",
+        "LA VAISSELLE."
+      ],
+      "repeatable": true
+    },
+    "IMPO": {
+      "screen": [
+        "3615 IMPOTS",
+        "",
+        "BONJOUR. NOUS SAVIONS QUE VOUS",
+        "ALLIEZ APPELER.",
+        "",
+        "NOUS AUSSI, C'EST UN DON."
+      ],
+      "repeatable": true
     }
   }
 }

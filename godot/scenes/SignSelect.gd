@@ -64,11 +64,16 @@ func _ready() -> void:
 		# No base reader is; a pack can be. A locked one is shown rather than
 		# hidden, with what it wants — a reader you cannot see is not a goal.
 		var locked: bool = Profile.reader_locked(r)
+		# Their name and what they are of. The sign is on the medallion, and for
+		# most of them it is the name again.
+		var head := UIKit.hbox(12)
+		head.add_child(UIKit.label(I18n.reader_field(r, "name"), 17, UIKit.DIM if locked else UIKit.INK))
+		var kind := "every" if bool(r.get("wild", false)) else str(r["el"])
+		head.add_child(UIKit.kind_row(kind, 16, Color(UIKit.kind_color(kind), 0.4 if locked else 1.0)))
 		var lines := [
-			["%s — %s" % [I18n.reader_field(r, "name"), I18n.reader_field(r, "sign")], 16,
-				UIKit.DIM if locked else UIKit.INK],
+			head,
+			[I18n.reader_field(r, "rule"), 13, UIKit.DIM if locked else UIKit.INK],
 			[I18n.reader_field(r, "line"), 12, UIKit.DIM],
-			[I18n.reader_field(r, "rule"), 12, UIKit.DIM if locked else el_c],
 			["%s %s" % [I18n.t("Starts with:"), ", ".join(r.get("deck", []).map(func(n): return I18n.card_name({"n": n})))], 11, UIKit.DIM],
 		]
 		if locked:

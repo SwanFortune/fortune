@@ -686,7 +686,7 @@ func _effect_row(c: Dictionary, e: Dictionary) -> Control:
 ## and only then do the fragments stand in.
 func _effect_hint(e: Dictionary) -> String:
 	var amount := int(e.get("d", 1))
-	var said := Rules.auto_text({e["k"]: maxi(amount, 1)})
+	var said := UIKit.in_words(Rules.auto_text({e["k"]: maxi(amount, 1)}))
 	if said.strip_edges() != "":
 		return said
 	return "%s %s %s" % [e.get("pre", ""), "N", e.get("post", "")]
@@ -717,7 +717,7 @@ func _element_row(c: Dictionary) -> Control:
 	var selected := 0
 	var i := 1
 	for el in Content.ring:
-		opt.add_item("%s %s" % [UIKit.el_glyph(el), str(el).to_upper()])
+		opt.add_item(UIKit.el_tag(str(el)))
 		opt.set_item_metadata(i, el)
 		if current == el:
 			selected = i

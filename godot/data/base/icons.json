@@ -1,5 +1,5 @@
 {
-  "_comment": "The prototype's own vector icons, path data verbatim from Parlour v23.dc.html (EL_ART ~line 979, SIGN_ART, PLANET_ART, ARCH). The port had been showing the fallback text glyphs the source uses only when art is unavailable — the drawn icons were never carried over. Each entry is a list of SVG primitives; autoload/Icons.gd wraps them in a 24x24 viewBox and rasterises them at whatever size and colour is asked for, so they stay crisp at any scale and no import step is involved (the same runtime-loading rule as art and audio, which is what lets a mod ship its own). Stroke width, viewBox and the badge proportions around them are the source's: see Icons.gd. Archetype colours are the source's oklch() values converted to sRGB hex once (Godot's Color() cannot parse oklch); the original string is kept beside each as color_source.",
+  "_comment": "The prototype's own vector icons, path data verbatim from Parlour v23.dc.html (EL_ART ~line 979, SIGN_ART, PLANET_ART, ARCH). The port had been showing the fallback text glyphs the source uses only when art is unavailable — the drawn icons were never carried over. Each entry is a list of SVG primitives; autoload/Icons.gd wraps them in a 24x24 viewBox and rasterises them at whatever size and colour is asked for, so they stay crisp at any scale and no import step is involved (the same runtime-loading rule as art and audio, which is what lets a mod ship its own). Stroke width, viewBox and the badge proportions around them are the source's: see Icons.gd. Archetype colours are the source's oklch() values converted to sRGB hex once (Godot's Color() cannot parse oklch); the original string is kept beside each as color_source. The `kind` table is the port's own: a card that is not of one element (UIKit.KINDS) is named the same way as one that is.",
   "icons": {
     "element": {
       "fire": [
@@ -431,6 +431,52 @@
         {
           "tag": "path",
           "d": "M12 20.5l-4-3.2 4-3.2"
+        }
+      ]
+    },
+    "kind": {
+      "neutral": [
+        {
+          "tag": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "7.5"
+        }
+      ],
+      "shifting": [
+        {
+          "tag": "path",
+          "d": "M5 9.5a7.5 7.5 0 0 1 13-2.5M18.4 3v4.4H14"
+        },
+        {
+          "tag": "path",
+          "d": "M19 14.5a7.5 7.5 0 0 1-13 2.5M5.6 21v-4.4H10"
+        }
+      ],
+      "every": [
+        {
+          "tag": "circle",
+          "cx": "12",
+          "cy": "5.6",
+          "r": "2.7"
+        },
+        {
+          "tag": "circle",
+          "cx": "18.4",
+          "cy": "12",
+          "r": "2.7"
+        },
+        {
+          "tag": "circle",
+          "cx": "12",
+          "cy": "18.4",
+          "r": "2.7"
+        },
+        {
+          "tag": "circle",
+          "cx": "5.6",
+          "cy": "12",
+          "r": "2.7"
         }
       ]
     }

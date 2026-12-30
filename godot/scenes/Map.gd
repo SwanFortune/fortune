@@ -269,10 +269,6 @@ func _agenda(st: Dictionary) -> Control:
 func _opt_button(o: Dictionary, i: int) -> Control:
 	var lines: Array = []
 	var leading: Control = null
-	# The flavour halves of the job and the sign, which the rows show only as
-	# their mechanics. Joined into the row's hover so the writing is still
-	# reachable rather than dropped. Each is the content's own `fl` field.
-	var flavours: Array[String] = []
 	match o["kind"]:
 		"sitter", "elite", "boss":
 			var s: Dictionary = o["sitter"]
@@ -280,42 +276,52 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# Through I18n: these went to the screen as raw English, on a map
 			# whose every other word was French.
 			var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
-			lines.append(["%s%s" % [tag, I18n.sitter_field(s, "name")], 17, UIKit.RED if o["kind"] != "sitter" else UIKit.INK])
-			lines.append(["%s · %s %s (%s)" % [I18n.sitter_field(s, "role"), I18n.t("sign"), I18n.sign_field(q, "n"), I18n.sign_field(q, "dn")], 12, UIKit.el_color(s["el"])])
-			# The MECHANIC on the row, the flavour on the hover — the same
-			# division the reading screen makes, out of the same two fields.
-			lines.append([I18n.sign_rule(q, s), 11, UIKit.VIOLET])
-			flavours.append(I18n.sign_flavour(q, s))
-			lines.append([I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]], 11, UIKit.DIM])
+			var pronoun := str(s.get("p", "they"))
+			var head := UIKit.hbox(12)
+			var named := UIKit.label("%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK)
+			head.add_child(named)
+			head.add_child(UIKit.kind_row(str(s["el"]), 16))
+			lines.append(head)
+			lines.append(["%s   ·   %s" % [I18n.sitter_field(s, "role"),
+				I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]]], 12, UIKit.DIM])
+			# WHAT THEY BRING TO THE TABLE, set the way the reading sets it: the
+			# sign, the job, and an elite's twist. The mechanic is on the row and
+			# the writing is on the hover, out of the content's own two fields.
+			# An elite's twist changes composure, denial, readings or hand size,
+			# and was once applied with nothing said.
+			var notes := UIKit.hbox(18)
+			notes.add_child(UIKit.rule_note(
+				"%s — %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn")],
+				I18n.sign_rule(q, s), I18n.sign_flavour(q, s), UIKit.VIOLET))
+			(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4
+			var job: Dictionary = Content.get_job(s["role"])
+			if job.get("t", "") != "":
+				notes.add_child(UIKit.rule_note(I18n.t("THE JOB"), I18n.fill(I18n.job_text(s["role"], job), pronoun),
+					I18n.fill(I18n.job_flavour(s["role"], job), pronoun), UIKit.GOLD))
+			lines.append(notes)
+			var tw: Dictionary = s.get("twist", {})
+			if tw.get("t", "") != "":
+				lines.append(UIKit.rule_note(I18n.t("ELITE"), I18n.fill(I18n.twist_text(tw), pronoun), "", UIKit.RED))
 			# HOW YOUR DECK LINES UP, which is the actual question being asked
 			# and which the screen made you answer from memory. A card whose
 			# element matches the sign's is worth +2 on every single play of it
 			# (Rules.simulate), so "how many of mine are Water" is the one number
 			# that decides whether this caller is easy or a wall — and the deck
 			# is thirty cards down a menu two screens away.
-			lines.append([_deck_against(q), 11, UIKit.el_color(str(q.get("el", "")))])
-			var job: Dictionary = Content.get_job(s["role"])
-			if job.get("t", "") != "":
-				var pronoun := str(s.get("p", "they"))
-				lines.append([I18n.fill(I18n.job_text(s["role"], job), pronoun), 11, UIKit.GOLD])
-				flavours.append(I18n.fill(I18n.job_flavour(s["role"], job), pronoun))
-			# An elite's twist changes composure, denial, readings or hand size,
-			# and until now was applied silently — the option said "ELITE" and
-			# nothing about what that elite actually does. The source shows this
-			# line on the same card (~line 593), so the field was ported but
-			# never read by anything.
-			var tw: Dictionary = s.get("twist", {})
-			if tw.get("t", "") != "":
-				lines.append([I18n.fill(I18n.twist_text(tw), str(s.get("p", "they"))), 11, UIKit.RED])
-			lines.append([I18n.sitter_field(s, "brings"), 12, UIKit.DIM])
-			# Sitters wear the same sigil as readers do: their SIGN, drawn in
-			# their element's colour. Those two facts — which denial you are up
-			# against and which cards are worth more — are the whole of the
-			# decision this screen asks for, and they were a line of small text.
-			#
-			# And their face over it: it is a person at the door, and choosing
-			# who comes in is choosing between people.
-			leading = _caller(s, _sigil(str(q.get("k", "")), str(s.get("el", ""))))
+			var against := _deck_against(q)
+			if against != "":
+				var deck_row := UIKit.hbox(6)
+				var icon := UIKit.kind_icon(str(q["el"]), int(16 * UIKit.text_scale), UIKit.el_color(str(q["el"])))
+				if icon != null:
+					deck_row.add_child(icon)
+				deck_row.add_child(UIKit.block(against, 12, UIKit.INK))
+				lines.append(deck_row)
+			var brings := UIKit.block(I18n.sitter_field(s, "brings"), 12, UIKit.DIM)
+			brings.add_theme_font_override("font", UIKit.font("italic"))
+			lines.append(brings)
+			# Their face: it is a person at the door, and choosing who comes in is
+			# choosing between people.
+			leading = _caller(s)
 		"break":
 			# THE EVENT'S OWN WORDS, in the player's language, and the right ones.
 			#
@@ -335,39 +341,19 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 				lines.append([I18n.content(rid, "head", str(rest.get("head", "EVENT"))), 13, UIKit.GOLD])
 				lines.append([I18n.content(rid, "title", str(rest.get("title", ""))), 17, UIKit.INK])
 				lines.append([I18n.content(rid, "body", str(rest.get("body", ""))), 12, UIKit.DIM])
-	var said: Array[String] = []
-	for fl in flavours:
-		if fl != "":
-			said.append(fl)
-	return UIKit.panel_button(lines, _choose.bind(i), true, "\n\n".join(said), leading)
-
-
-## Who is at the door: their portrait as they arrive, closed, with the sigil
-## beside it.
-func _caller(s: Dictionary, sigil: Control) -> Control:
-	var row := UIKit.hbox(8)
-	var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
-	face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 0.92
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(face)
-	row.add_child(sigil)
+	var row := UIKit.panel_button(lines, _choose.bind(i), true, "", leading)
+	var col := row.find_child("Lines", true, false)
+	if col != null:
+		(col as VBoxContainer).add_theme_constant_override("separation", 5)
 	return row
 
 
-## A sitter's sigil: their sign, in their element's colour — the same drawing
-## the sign-select screen puts beside a reader, so the two read as one system.
-func _sigil(sign_key: String, el: String) -> Control:
-	var tint: Color = UIKit.el_color(el) if el != "" else UIKit.GOLD
-	var col := UIKit.vbox(4)
-	col.custom_minimum_size.x = 46
-	var badge := UIKit.icon_badge("sign", sign_key, 42, tint)
-	if badge != null:
-		col.add_child(badge)
-	var el_b := UIKit.el_badge(el, 20)
-	if el_b != null:
-		el_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(el_b)
-	return col
+## Who is at the door: their portrait as they arrive, closed.
+func _caller(s: Dictionary) -> Control:
+	var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
+	face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 0.92
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return face
 
 
 func _choose(i: int) -> void:

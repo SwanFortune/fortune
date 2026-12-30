@@ -114,6 +114,10 @@ rolls on its own dice.
 The bridge's `METHODS`, `PURE_METHODS`, `FUNCTIONS` and `FLOW_METHODS` list what
 is checked.
 
+- **The reading at 130% text, on a 720p window.** The plate about the sitter is
+  taller than the room left for it, so the composure and energy bars are below
+  its fold until it is scrolled. At 100% everything fits.
+
 ## Deliberately not done, so nobody redoes the analysis
 
 **`UIKit.gd` is 1755 lines and is staying that way for now.** Length alone is not

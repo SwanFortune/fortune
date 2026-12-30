@@ -26,11 +26,19 @@ starting a new run does not spend them.
 
 ## For an author or modder
 
-The whole feature is **machinery with almost no content**. `autoload/Minitel.gd`
-validates, records and applies; the codes themselves are data, in
-`data/base/minitel.json`, and the two that ship are marked DEMONSTRATOR in
-their own `_note` fields. They exist so the tests exercise the three levers on
-real records rather than on fixtures. Replace them.
+`autoload/Minitel.gd` validates, records and applies; the services themselves
+are data, in `data/base/minitel.json`. Most are **the classics** (the weather,
+the horoscope, the trains, Ulla, Father Christmas), which pull no lever and are
+there to be read. `OEIL` and `SOUS` are marked DEMONSTRATOR in their own `_note`
+fields: they exist so the tests exercise the levers on real records. Replace
+them.
+
+`listed` is the word the directory's first page advertises a service under. The
+field keeps four letters, so somebody typing METEO or HOROSCOPE dials METE or
+HORO without being told; the word therefore has to begin with its code, which
+`tests/test_minitel.gd` checks. A service with no `listed` is one to be found
+(try `MAVI`). Every page has to fit the glass, which is about eight lines of
+thirty-odd characters, and that is checked too.
 
 The schema and the three levers are documented in `docs/MODDING.md` under
 **Minitel codes**. In short:
@@ -99,7 +107,7 @@ somewhere other than 1980s France will want its own terminal.
 | file | what |
 |---|---|
 | `autoload/Minitel.gd` | validation, persistence, the three levers |
-| `data/base/minitel.json` | the code registry (two demonstrators) |
+| `data/base/minitel.json` | the services |
 | `scenes/MinitelScreen.gd` | the terminal UI — a thin shell, no rules: pages, keys, the line's speed |
 | `scenes/Reading.gd` | the machine on the table, one of room.json's `touch` things |
 | `tests/test_minitel.gd` | the codes, the levers, the pages and the speed, including the secret-event guard |

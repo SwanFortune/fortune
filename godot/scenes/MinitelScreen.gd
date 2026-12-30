@@ -259,11 +259,15 @@ func _draw_glass(c: Control) -> void:
 ## [text, colour] rows for the tube: the page on show.
 func _screen_lines() -> Array:
 	if _last.is_empty():
-		return [
+		var page := [
 			[Minitel.SAY_IDLE, PHOSPHOR],
 			["", PHOSPHOR],
 			[Minitel.SAY_FORMAT, PHOSPHOR_DIM],
 		]
+		var on_offer := Minitel.listed()
+		if not on_offer.is_empty():
+			page.append_array([["", PHOSPHOR], [Minitel.SAY_LISTED, PHOSPHOR], [", ".join(on_offer) + ".", PHOSPHOR_DIM]])
+		return page
 	var colour: Color = PHOSPHOR
 	if _last["kind"] == Minitel.UNKNOWN or _last["kind"] == Minitel.BAD_FORMAT:
 		colour = PHOSPHOR_WARN
@@ -405,6 +409,9 @@ func _send() -> void:
 		_code_field.text = code
 		_code_field.caret_column = code.length()
 	_prefix_field.text = prefix
+	# The number is dialled; what the next call needs is its four letters.
+	if prefix == Minitel.PREFIX:
+		_code_field.call_deferred("grab_focus")
 
 
 # ── what has been dialled ───────────────────────────────────────────────
@@ -419,8 +426,9 @@ func _log() -> Control:
 		v.add_child(UIKit.block(I18n.t("You have not dialled anything yet."), 11, UIKit.DIM))
 		return v
 	v.add_child(UIKit.block(I18n.t("SERVICES YOU HAVE REACHED"), 12, UIKit.GOLD))
-	for code in seen:
-		v.add_child(UIKit.block("3615 " + str(code), 12, UIKit.DIM))
+	# One paragraph, not a line each: there are enough services now to push
+	# HANG UP off the bottom of the screen.
+	v.add_child(UIKit.block("  ·  ".join(seen), 12, UIKit.DIM))
 	return v
 
 

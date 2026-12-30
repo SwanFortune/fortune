@@ -40,10 +40,14 @@ const HELD_HEIGHT := 252
 const HAND_OVERLAP := 30
 
 ## The last card in hand floats instead of being held. LIFT is how far above
-## where it would sit, BOB how far it drifts, OPEN_REACH how far the fingers
+## the middle of the band it sits, BOB how far it drifts, OPEN_REACH how far the fingers
 ## reach under it — together they leave visible daylight between the fingertips
 ## and the card, which is what makes it read as floating rather than gripped.
-const LIFT := 14
+## It was 14, and it grew under the pointer as well: over the line saying what it
+## does. It is singled out already, so it does not grow; see _inspect().
+const LIFT := 2
+## How far above the cloth it hangs, which is where its shadow is.
+const FLOAT := 14
 const BOB := 5.0
 const OPEN_REACH := 0.4
 
@@ -126,6 +130,11 @@ func _ready() -> void:
 	_said_so_far(f, sim, page)
 	var hand_label := _the_hand_label()
 	page.add_child(hand_label.get_parent())
+	# The card under the pointer grows upward, and used to grow over the line
+	# saying what it does.
+	var clear := Control.new()
+	clear.custom_minimum_size.y = 8 * UIKit.card_scale()
+	page.add_child(clear)
 	var held := _the_hand_box()
 	page.add_child(held)
 	var focus_on := _fill_the_hand(f, hand_label, held)
@@ -155,10 +164,7 @@ func _the_sitter(f: Dictionary) -> Control:
 	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_text.add_child(UIKit.block(I18n.sitter_field(s, "name"), 21, UIKit.INK))
 	var who := UIKit.hbox(8)
-	var el_badge := UIKit.el_badge(str(s["el"]), 20)
-	if el_badge != null:
-		who.add_child(el_badge)
-	who.add_child(UIKit.label(I18n.element_field(str(s["el"]), "label"), 12, UIKit.el_color(s["el"])))
+	who.add_child(UIKit.kind_row(str(s["el"]), 16))
 	who.add_child(UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
 	header_text.add_child(who)
 	header_text.add_child(_what_they_are(f))
@@ -187,7 +193,7 @@ func _what_they_are(f: Dictionary) -> Control:
 	var job: Dictionary = Content.get_job(role)
 	var job_rule := I18n.fill(I18n.job_text(role, job), pronoun)
 	if job_rule != "":
-		row.add_child(_side(
+		row.add_child(UIKit.rule_note(
 			I18n.t("THE JOB"),
 			job_rule, I18n.fill(I18n.job_flavour(role, job), pronoun), UIKit.GOLD))
 
@@ -195,36 +201,11 @@ func _what_they_are(f: Dictionary) -> Control:
 	# number a player is deciding against.
 	var wall := ""
 	if int(f.get("denial", 0)) > 0:
-		wall = I18n.t("HOLDS OFF %d") % int(f["denial"])
-	row.add_child(_side(
-		"%s %s — %s  %s" % [I18n.t("sign"), I18n.sign_field(q, "n"), I18n.sign_field(q, "dn"), wall],
+		wall = "·  " + I18n.t("HOLDS OFF %d") % int(f["denial"])
+	row.add_child(UIKit.rule_note(
+		"%s — %s  %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn"), wall],
 		I18n.sign_rule(q, s), I18n.sign_flavour(q, s), UIKit.VIOLET))
 	return row
-
-
-## One of those two: a caption, the rule under it in `tint`, a coloured rule
-## down the left, and the flavour on the hover.
-func _side(caption: String, rule: String, flavour: String, tint: Color) -> Control:
-	var box := UIKit.vbox(3)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.tooltip_text = flavour
-	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	# The left rule is drawn rather than being a StyleBox, so the column keeps
-	# its own height without a panel around it.
-	box.draw.connect(func():
-		box.draw_rect(Rect2(0, 0, 2, box.size.y), Color(tint, 0.55))
-	)
-	box.resized.connect(func(): box.queue_redraw())
-	var pad := UIKit.margin(0)
-	pad.add_theme_constant_override("margin_left", 9)
-	box.add_child(pad)
-	var col := UIKit.vbox(3)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_child(col)
-	col.add_theme_constant_override("separation", 0)
-	col.add_child(UIKit.block(caption, 10, UIKit.DIM))
-	col.add_child(UIKit.block(rule, 13, tint.lightened(0.25)))
-	return box
 
 
 ## WHERE THE READING STANDS: the two bars, the piles, and whether you are on
@@ -251,8 +232,10 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 		will_land / whole, will_stop / whole,
 		("+%d" % int(will_land)) if will_land >= 1.0 else ""))
 	v.add_child(UIKit.stat_row(I18n.t("Energy"), "%s / %s" % [f["energy"], f["energyMax"]], prev_energy_ratio, energy_ratio, UIKit.GOLD, I18n.t(UIKit.KEYS["energy"])))
-	var denial_row := UIKit.block("%s %s / %s   ·   %s %s   ·   %s %d   ·   %s %d" % [
-		I18n.t("Reading"), f["turn"], f["turns"], I18n.t("Denial wall"), f["denial"],
+	var denial_row := UIKit.block("%s %s / %s   ·   %s%s %d   ·   %s %d" % [
+		I18n.t("Reading"), f["turn"], f["turns"],
+		# A wall of nothing is not worth a place on the line.
+		"%s %s   ·   " % [I18n.t("Denial wall"), f["denial"]] if int(f["denial"]) > 0 else "",
 		I18n.t("Left to draw"), f["draw"].size(), I18n.t("Set aside"), f["disc"].size(),
 	], 12, UIKit.DIM)
 	denial_row.tooltip_text = I18n.t(UIKit.KEYS["denial"])
@@ -342,7 +325,10 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 		chip.add_theme_stylebox_override("panel", pill)
 		var words := UIKit.hbox(6)
 		chip.add_child(words)
-		words.add_child(UIKit.label(UIKit.card_summary(c), 12, UIKit.INK))
+		var icon := UIKit.kind_icon(UIKit.card_kind(c), int(15 * UIKit.text_scale), UIKit.kind_color(UIKit.card_kind(c)))
+		if icon != null:
+			words.add_child(icon)
+		words.add_child(UIKit.label(I18n.card_name(c), 12, UIKit.INK))
 		var worth := UIKit.label("+%s" % row.get("total", "?"), 13, UIKit.GREEN.lightened(0.25))
 		worth.add_theme_font_override("font", UIKit.font("bold"))
 		words.add_child(worth)
@@ -386,19 +372,28 @@ func _the_say() -> Control:
 ## controller player can reach every card, play them, and never read what any
 ## of them does.
 func _the_hand_label() -> Control:
-	var hand_label := UIKit.block(I18n.t("YOUR HAND — the card you are on says what it does here"), 13, UIKit.INK)
+	var hand_label := UIKit.block(I18n.t("Point at a card to read what it does."), 14, UIKit.DIM)
 	hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hand_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# Two lines' worth, held open, so the layout does not jump every time the
-	# pointer crosses a card.
-	hand_label.custom_minimum_size.y = 38 * UIKit.text_scale
+	# A line's worth, held open, so the layout does not jump every time the
+	# pointer crosses a card. Only the rule is printed here and a rule is a line.
+	hand_label.custom_minimum_size.y = 24 * UIKit.text_scale
 	# On a strip of its own: it is the most-read line in the game and it crosses
 	# gold thread. The caller adds the strip.
 	var strip := UIKit.plate(4, 0.66)
 	strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	strip.custom_minimum_size.x = HAND_LINE * UIKit.text_scale
 	strip.add_child(hand_label)
+	_say_on(hand_label, hand_label.text, UIKit.DIM)
 	return hand_label
+
+
+## Prints on the strip, which is as wide as what is on it: a bar across the whole
+## table under four words was the heaviest thing on the screen.
+static func _say_on(l: Label, text: String, color: Color) -> void:
+	l.text = text
+	l.add_theme_color_override("font_color", color)
+	var wide := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	l.custom_minimum_size.x = minf(ceilf(wide) + 28.0, HAND_LINE * UIKit.text_scale)
 
 
 ## The box the hand lives in: a plain Control stacking the drawn hands behind the
@@ -436,7 +431,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 	if alone:
 		var only: Dictionary = f["hand"][0]
 		var face := _lift(held, only, int(only.get("cost", 0)) <= int(f["energy"]))
-		_inspect(face, hand_label)
+		_inspect(face, hand_label, 1.0)
 		if just_drawn.has(only["uid"]):
 			_will_deal(face)
 		span = _card_span.bind(face, held)
@@ -526,7 +521,10 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 ## (UIKit.card_face(), the "line" meta) — never a second string built here. Two
 ## descriptions of one card drift apart, and the one nobody is looking at drifts
 ## first.
-func _inspect(face: Control, into: Label) -> void:
+func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
+	# The rule is on the strip at once; the tip has the rest of it, and would
+	# cover the sum being done if every pass of the pointer raised it.
+	face.set_meta("tip_delay", 0.7)
 	var idle := into.text
 	var full := str(face.get_meta("line", face.tooltip_text)).replace("\n", " ")
 	if full.strip_edges() == "":
@@ -544,9 +542,8 @@ func _inspect(face: Control, into: Label) -> void:
 		face.connect(signal_name, func():
 			if not is_instance_valid(into):
 				return
-			into.text = full
-			into.add_theme_color_override("font_color", UIKit.INK)
-			_raise(face, CARD_LIFT)
+			_say_on(into, full, UIKit.INK)
+			_raise(face, lift)
 		)
 	for signal_name: String in ["mouse_exited", "focus_exited"]:
 		face.connect(signal_name, func():
@@ -554,8 +551,7 @@ func _inspect(face: Control, into: Label) -> void:
 			# fires AFTER entering card B when the pointer slides between them,
 			# so clearing unconditionally blanks the text just asked for.
 			if is_instance_valid(into) and into.text == full:
-				into.text = idle
-				into.add_theme_color_override("font_color", UIKit.DIM)
+				_say_on(into, idle, UIKit.DIM)
 			_raise(face, 1.0)
 		)
 
@@ -727,7 +723,7 @@ func _draw_lift(c: Control, face_size: Vector2) -> void:
 		c.draw_circle(mid, face_size.x * 1.15 * f, Color(UIKit.GOLD, 0.016))
 	# The shadow sits where the card WOULD be if it were lying on the cloth,
 	# which is what says it is not.
-	var floor_y := mid.y + LIFT + face_size.y * 0.42
+	var floor_y := mid.y + FLOAT + face_size.y * 0.42
 	for i in range(5, 0, -1):
 		var f := float(i) / 5.0
 		_shadow(c, Vector2(mid.x, floor_y), face_size.x * 0.46 * f, face_size.y * 0.09 * f)

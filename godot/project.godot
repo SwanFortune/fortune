@@ -27,6 +27,7 @@ Version="*res://autoload/Version.gd"
 Icons="*res://autoload/Icons.gd"
 CardEdits="*res://autoload/CardEdits.gd"
 Nav="*res://autoload/Nav.gd"
+Tips="*res://autoload/Tips.gd"
 
 [display]
 
@@ -57,6 +58,12 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+; Never: the game sets its own tooltips (autoload/Tips.gd), from the same
+; tooltip_text. This is the engine's one switch for its own.
+timers/tooltip_delay_sec=1000000.0
 
 [input]
 

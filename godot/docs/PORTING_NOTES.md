@@ -2006,6 +2006,31 @@ in English: they never passed through a list the coverage was counted against.
 `tests/test_leaks.gd` renders the game in a masked language and reads every
 label on 471 screens for a word that came through unmasked.
 
+## One name for each kind of thing, and a tooltip that is a page
+
+The author played it and said three things: the cards should be the colour of
+their type, the type should be the same everywhere, the tooltips were ugly.
+
+- **An element had two signs.** The drawn icons were added beside the
+  specification's shapes (△ ▽ ◇ □) and never replaced them, so a fire card wore
+  a flame and was called △ in every rule about it. `Rules.auto_text()` still
+  prints the shapes, because it is compared with the prototype letter for
+  letter; `UIKit.in_words()` turns them into the element's name on the way to
+  the screen. `tests/test_leaks.gd` fails if one reaches a player.
+- **A card is dyed.** `UIKit.card_kind()` is the one place that says what a card
+  is: an element, neutral, shifting, or every. Its colour is the card's stock,
+  its icon and word are in the same place on each face. The archetype badge came
+  off the face, being a second system of icons in the same corner; it is in the
+  tip, in words.
+- **The tooltips are ours** (`autoload/Tips.gd`). Godot's is one unwrapped line
+  in the engine's font. Every screen still sets `tooltip_text` and nothing else.
+  They answer to focus too when the keys are in use.
+- **A card you could not afford could not be read.** Disabled rows ignored the
+  mouse, which took their tip away along with their click.
+- **Colour marks, ink says.** Rules were set in violet and gold on a dark
+  ground. They are in ink now with a coloured edge, on the map and in the
+  reading alike (`UIKit.rule_note()`).
+
 ## Where to look
 
 - `autoload/Rules.gd` — the scoring engine, pure and stateless, the intended

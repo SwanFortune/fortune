@@ -312,6 +312,44 @@ func _test_the_screen_turns_pages_at_the_lines_speed() -> void:
 	done()
 
 
+## EVERY PAGE OF EVERY SERVICE FITS THE GLASS, which clips: a line too many is
+## a joke without its end. Measured on the built tube, at the largest text.
+func _test_every_page_fits_the_glass() -> void:
+	var settings: Node = root.get_node("Settings")
+	var speed_before = settings.get_value("animation_scale")
+	settings.set_value("animation_scale", 0.0)
+	root.size = Vector2i(1280, 720)
+	var screen: Node = load("res://scenes/MinitelScreen.tscn").instantiate()
+	root.add_child(screen)
+	await process_frame
+	var glass: Control = screen._lines_box.get_parent()
+	var codes: Array = [""] + content.minitel_codes.keys()
+	for code in codes:
+		screen._last = {} if code == "" else {"kind": minitel.OK, "code": code, "pages": minitel.pages(code, content.minitel_codes[code]), "lines": []}
+		for p in screen._page_count():
+			screen._page = p
+			screen._fill_tube()
+			await process_frame
+			await process_frame
+			var needs: float = screen._lines_box.position.y + screen._lines_box.get_combined_minimum_size().y
+			check(needs <= glass.size.y, "%s page %d is %d tall on a glass of %d" % [code if code != "" else "the directory", p + 1, needs, glass.size.y])
+	screen.queue_free()
+	await process_frame
+	settings.set_value("animation_scale", speed_before)
+	done()
+
+
+## What the directory advertises is reached by typing it: the field keeps four
+## letters, and those four are the code.
+func _test_the_directory_advertises_what_answers() -> void:
+	check(minitel.listed().size() >= 5, "the directory should have something to offer, has %s" % [minitel.listed()])
+	for code in content.minitel_codes:
+		var word := str(content.minitel_codes[code].get("listed", ""))
+		if word != "":
+			check(word.left(minitel.CODE_LENGTH) == code, "'%s' is advertised and typing it dials %s, not %s" % [word, word.left(minitel.CODE_LENGTH), code])
+	done()
+
+
 func _tube_labels(screen: Node) -> Array:
 	return screen._lines_box.get_children().filter(func(c): return c is Label and not c.is_queued_for_deletion())
 

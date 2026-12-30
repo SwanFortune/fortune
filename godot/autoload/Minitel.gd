@@ -1,12 +1,9 @@
 ## Autoload. The Minitel: dial 3615, type a four-letter code, press ENVOI.
 ##
-## This is the game's secret-code channel, and it is deliberately built as
-## MACHINERY WITH ALMOST NO CONTENT. The codes themselves are the author's to
-## write — what lives here is validation, persistence, and the three levers a
-## code can pull. Two demonstrator codes ship so the feature is exercised
-## rather than merely present (the same reasoning as the example pack's locked
-## reader); they are marked as such in data/base/minitel.json and are meant to
-## be replaced.
+## This is the game's secret-code channel. What lives here is validation,
+## persistence, and the levers a code can pull; the services themselves are data,
+## in data/base/minitel.json: the classics, which only talk, and two
+## demonstrators of the levers, meant to be replaced.
 ##
 ## WHY IT FITS THE EXISTING SYSTEMS. A code does not get its own progression
 ## store. Entering one appends it to the `codes_entered` profile stat, and
@@ -63,6 +60,7 @@ const SAY_UNKNOWN := "SERVICE NON DISPONIBLE."
 const SAY_ALREADY := "DEJA CONNECTE A CE SERVICE."
 const SAY_CONNECTED := "CONNEXION ETABLIE."
 const SAY_IDLE := "ANNUAIRE ELECTRONIQUE"
+const SAY_LISTED := "EN CE MOMENT SUR 3615 :"
 
 
 ## Normalises what the player typed into a canonical code, or "" if it cannot
@@ -88,6 +86,18 @@ func _deaccent(ch: String) -> String:
 
 func known(code: String) -> bool:
 	return Content.minitel_codes.has(normalise(code))
+
+
+## The words the directory advertises: every service with a `listed` one, in the
+## order they are written. Asked of the content, so a pack that adds a service is
+## in it and one that removes a service is not sent people to nothing.
+func listed() -> Array[String]:
+	var out: Array[String] = []
+	for code in Content.minitel_codes:
+		var word := str(Content.minitel_codes[code].get("listed", ""))
+		if word != "":
+			out.append(word)
+	return out
 
 
 func entered() -> Array:

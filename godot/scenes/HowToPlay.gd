@@ -138,7 +138,7 @@ static func _wheel_lines() -> Array:
 		I18n.t("The elements run in a ring, and each card's place on it is measured against the card before:"),
 		"· " + loop,
 		I18n.t("Following the ring forward is a TURN. Saying the same element again is SAME. Going backwards is BACK, and jumping across is a BREAK."),
-		I18n.t("A card that reads \"+4 more if it follows △\" wants the card before it to have carried that element. That is what you are arranging when you decide the order."),
+		I18n.t("A card that reads \"+4 more if it follows FIRE\" wants the card before it to have carried that element. That is what you are arranging when you decide the order."),
 		I18n.t("A card matching the sitter's own element is always worth a little more."),
 	]
 

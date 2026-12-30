@@ -443,6 +443,8 @@ func _ui_strings() -> Array[String]:
 		"Pierces denial", "Once per sitter", "Restores faith, not composure",
 		"Counts as every element", "Reads as their element",
 		"Counts as your current element", "No element (basic decency)",
+		# what a card is when it is not of one element (UIKit.KINDS)
+		"NEUTRAL", "SHIFTING", "EVERY ELEMENT",
 		# keyword glossary (UIKit.KEYS)
 		"ONCE — it can be said one time a sitter, then it is spoken for good.",
 		"ENERGY — what a single reading can pay for. It comes back in full every reading.",

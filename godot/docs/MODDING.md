@@ -312,6 +312,9 @@ four capital letters, no accents, since that is all the terminal accepts:
 - `arms` — the `title` of an event carrying `"secret": true`. A secret event is
   held out of the ordinary map pool entirely, so it can only ever be met by a
   player who dialled the code that arms it.
+- `listed` — the word the directory's first page advertises the service under
+  (METEO for `METE`). It has to begin with the code. Leave it out for a service
+  to be found.
 - `repeatable` — `false` (the default) makes it a one-shot: dialling again
   re-prints the screen and says so, without applying anything twice.
 

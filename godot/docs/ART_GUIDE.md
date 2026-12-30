@@ -215,17 +215,19 @@ own author's problem, and this list should be nothing but real work.)
 
 ## Elements — the colour language
 
-Four elements run through everything. Each already has a colour and a glyph
-in the game; art doesn't have to match the colour literally, but it should
+Four elements run through everything. Each has a colour, an icon
+(`data/base/icons.json`) and its name, always shown together, and a card is
+dyed the colour of its own all over (`UIKit.card_face()`), so a picture sits in
+a frame of that colour; art doesn't have to match the colour literally, but it should
 feel like it belongs to that family.
 
-| Element | Glyph | Colour | It means | The game's own words for it |
+| Element | Icon | Colour | It means | The game's own words for it |
 |---|---|---|---|---|
-| Fire | △ | warm orange `#D97F4C` | Empowerment, reckless action | "Take it. Refuse. Backflip. Scream. Destroy it. Action." |
-| Earth | □ | green `#8FBF6B` | Anchoring, the material world | "Coins, calluses, taxes, dates, the material world." |
-| Air | ◇ | pale gold `#D9C87A` | Understanding, intellect | "Naming it. The family, the pattern, the plot." |
-| Water | ▽ | blue `#5B9BD5` | Feeling, emotion | "Nodding, tea, silence, sitting closer, hugging." |
-| (none) | — | bone `#EAE4D7` | The plain human basics | The seven "basic decency" cards every reader starts with. |
+| Fire | flame | warm orange `#D97F4C` | Empowerment, reckless action | "Take it. Refuse. Backflip. Scream. Destroy it. Action." |
+| Earth | cube | green `#8FBF6B` | Anchoring, the material world | "Coins, calluses, taxes, dates, the material world." |
+| Air | wind | pale gold `#D9C87A` | Understanding, intellect | "Naming it. The family, the pattern, the plot." |
+| Water | drop | blue `#5B9BD5` | Feeling, emotion | "Nodding, tea, silence, sitting closer, hugging." |
+| Neutral | ring | grey-beige `#B3A899` | The plain human basics | The seven "basic decency" cards every reader starts with. |
 
 The UI background is near-black (`#141213`) with bone-coloured text, so art
 sitting on it wants enough internal contrast not to disappear.

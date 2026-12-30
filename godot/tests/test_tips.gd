@@ -1,0 +1,119 @@
+## The tooltips (autoload/Tips.gd), and the one name every card has for its kind.
+##   godot --headless --path godot -s tests/test_tips.gd
+extends "res://tests/harness.gd"
+
+var tips: Node
+var content: Node
+var kit: GDScript
+
+
+func setup() -> void:
+	tips = root.get_node("Tips")
+	content = root.get_node("Content")
+	kit = load("res://scenes/UIKit.gd")
+	root.size = Vector2i(1280, 720)
+	# Shown by hand here, not by a pointer nobody is holding.
+	tips.set_process(false)
+
+
+func _cards() -> Array:
+	return content.cards_basics + content.cards_chroma + content.cards_minor + content.cards_arcana
+
+
+## The engine's own would open over ours, a second after it.
+func _test_the_engines_tooltip_is_off() -> void:
+	check(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec")) > 3600.0,
+		"gui/timers/tooltip_delay_sec has to keep Godot's own tooltip from ever showing")
+	done()
+
+
+## EVERY CARD'S TIP, IN EVERY CORNER: inside the window, wrapped to its measure,
+## and not over the card it is about.
+func _test_a_tip_is_a_page_beside_its_card() -> void:
+	var cards: Array = _cards()
+	check(cards.size() > 50, "should have the cards to look at, has %d" % cards.size())
+	var corners := [Vector2(4, 4), Vector2(1150, 4), Vector2(4, 520), Vector2(1150, 520), Vector2(560, 470)]
+	for i in cards.size():
+		var face: Control = kit.card_face(cards[i], func(): pass)
+		root.add_child(face)
+		face.position = corners[i % corners.size()]
+		await process_frame
+		await tips.show_for(face)
+		var tip: Control = tips.showing()
+		var name := str(cards[i].get("n", ""))
+		check(tip != null, "%s should have a tip" % name)
+		if tip != null:
+			var r := Rect2(tip.position, tip.size)
+			check(Rect2(0, 0, 1280, 720).encloses(r), "%s: the tip runs off the window at %s" % [name, r])
+			check(r.size.x <= tips.MEASURE * kit.text_scale + 40.0, "%s: the tip is %d wide" % [name, r.size.x])
+			check(not r.intersects(Rect2(face.position, face.size)), "%s: the tip is over its own card (%s on %s)" % [name, r, Rect2(face.position, face.size)])
+		tips._clear()
+		face.queue_free()
+	await process_frame
+	done()
+
+
+## A keyword and what it means are set as two things, and nothing is lost in it.
+func _test_a_term_is_set_over_its_meaning() -> void:
+	var c := Control.new()
+	c.tooltip_text = "ENERGY — what a reading can pay for.\n\nPlain words."
+	c.size = Vector2(100, 20)
+	root.add_child(c)
+	await tips.show_for(c)
+	var said: Array = tips.showing().find_children("*", "Label", true, false).map(func(l): return l.text)
+	check(said == ["ENERGY", "What a reading can pay for.", "Plain words."], "set as %s" % [said])
+	tips._clear()
+	c.queue_free()
+	await process_frame
+	done()
+
+
+## A keyboard has no pointer: with a key pressed last, the tip is the focused
+## control's; with the mouse moved last, it is not.
+func _test_the_keyboard_gets_tips_too() -> void:
+	var b := Button.new()
+	b.tooltip_text = "Something."
+	b.position = Vector2(500, 300)
+	root.add_child(b)
+	b.grab_focus()
+	tips._by_keys = false
+	tips._process(10.0)
+	check(tips.showing() == null, "focus alone, with the mouse in use, should raise nothing")
+	var key := InputEventKey.new()
+	key.keycode = KEY_RIGHT
+	key.pressed = true
+	tips._input(key)
+	tips._process(0.0)
+	tips._process(10.0)
+	check(tips.showing() != null, "a focused control's tip should show once the keys are in use")
+	for i in 3:
+		await process_frame
+	b.queue_free()
+	await process_frame
+	tips._process(0.0)
+	check(tips.showing() == null, "and go when the control does")
+	tips._by_keys = false
+	done()
+
+
+## ONE WORD AND ONE COLOUR FOR WHAT A CARD IS, on the face of every card.
+func _test_every_card_says_what_kind_it_is() -> void:
+	var seen := {}
+	for c in _cards():
+		var kind: String = kit.card_kind(c)
+		seen[kind] = true
+		var face: Control = kit.card_face(c, func(): pass)
+		var said: Array = face.find_children("*", "Label", true, false).map(func(l): return l.text)
+		check(said.has(kit.kind_name(kind)), "%s should say %s on its face, says %s" % [c.get("n", ""), kit.kind_name(kind), said])
+		var icon: Control = kit.kind_icon(kind, 16, Color.WHITE)
+		check(icon != null, "'%s' has no icon" % kind)
+		if icon != null:
+			icon.free()
+		face.free()
+	for want in ["fire", "earth", "air", "water", "neutral", "shifting"]:
+		check(seen.has(want), "no card in the game is '%s'" % want)
+	var colours := {}
+	for kind in ["fire", "earth", "air", "water", "neutral", "shifting", "every"]:
+		colours[kit.kind_color(kind).to_html()] = kind
+	check(colours.size() == 7, "two kinds share a colour: %s" % [colours])
+	done()
