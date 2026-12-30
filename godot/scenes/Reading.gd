@@ -150,11 +150,10 @@ func _ready() -> void:
 	_the_room_to_touch(root)
 
 
-## WHO IS SITTING THERE: their portrait, their name and job, their element, and
+## WHO IS SITTING THERE: their portrait, their name, what their job does, and
 ## the rule their sign imposes on this reading.
 func _the_sitter(f: Dictionary) -> Control:
 	var s: Dictionary = f["sitter"]
-	var q: Dictionary = f["quirk"]
 	var hp_ratio := float(f["hp"]) / float(f["max"]) if int(f["max"]) > 0 else 0.0
 
 	var prev_ratio := float(f.get("_prevHp", f["hp"])) / float(f["max"]) if int(f["max"]) > 0 else 0.0
@@ -163,10 +162,6 @@ func _the_sitter(f: Dictionary) -> Control:
 	var header_text := UIKit.vbox(4)
 	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_text.add_child(UIKit.block(I18n.sitter_field(s, "name"), 21, UIKit.INK))
-	var who := UIKit.hbox(8)
-	who.add_child(UIKit.kind_row(str(s["el"]), 16))
-	who.add_child(UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
-	header_text.add_child(who)
 	header_text.add_child(_what_they_are(f))
 	header.add_child(header_text)
 	return header
@@ -184,27 +179,12 @@ func _the_sitter(f: Dictionary) -> Control:
 ## taken before you start — and it was visible only on the map, one screen back.
 func _what_they_are(f: Dictionary) -> Control:
 	var s: Dictionary = f["sitter"]
-	var q: Dictionary = f["quirk"]
-	var role := str(s.get("role", ""))
-	var pronoun := str(s.get("p", "they"))
 	var row := UIKit.vbox(6)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var job: Dictionary = Content.get_job(role)
-	var job_rule := I18n.fill(I18n.job_text(role, job), pronoun)
-	if job_rule != "":
-		row.add_child(UIKit.rule_note(
-			I18n.t("THE JOB"),
-			job_rule, I18n.fill(I18n.job_flavour(role, job), pronoun), UIKit.GOLD))
-
-	# The wall beside the sign's name, because it is the sign's doing and the
-	# number a player is deciding against.
-	var wall := ""
-	if int(f.get("denial", 0)) > 0:
-		wall = "·  " + I18n.t("HOLDS OFF %d") % int(f["denial"])
-	row.add_child(UIKit.rule_note(
-		"%s — %s  %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn"), wall],
-		I18n.sign_rule(q, s), I18n.sign_flavour(q, s), UIKit.VIOLET))
+	var job := UIKit.job_note(s)
+	row.add_child(job if job != null else UIKit.block(I18n.sitter_field(s, "role"), 12, UIKit.DIM))
+	# What a wall is holding off is with the other numbers, in _the_state().
+	row.add_child(UIKit.sign_note(f["quirk"], s))
 	return row
 
 

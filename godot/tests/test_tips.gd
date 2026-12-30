@@ -54,14 +54,15 @@ func _test_a_tip_is_a_page_beside_its_card() -> void:
 
 
 ## A keyword and what it means are set as two things, and nothing is lost in it.
-func _test_a_term_is_set_over_its_meaning() -> void:
+func _test_a_term_heads_its_meaning() -> void:
 	var c := Control.new()
 	c.tooltip_text = "ENERGY — what a reading can pay for.\n\nPlain words."
 	c.size = Vector2(100, 20)
 	root.add_child(c)
 	await tips.show_for(c)
 	var said: Array = tips.showing().find_children("*", "Label", true, false).map(func(l): return l.text)
-	check(said == ["ENERGY", "What a reading can pay for.", "Plain words."], "set as %s" % [said])
+	said += tips.showing().find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text())
+	check(said == ["Plain words.", "ENERGY  What a reading can pay for."], "set as %s" % [said])
 	tips._clear()
 	c.queue_free()
 	await process_frame
@@ -117,3 +118,40 @@ func _test_every_card_says_what_kind_it_is() -> void:
 		colours[kit.kind_color(kind).to_html()] = kind
 	check(colours.size() == 7, "two kinds share a colour: %s" % [colours])
 	done()
+
+
+## THE ELEMENT ON SHOW IS THE ONE THAT PAYS. Rules.simulate() gives +2 to the
+## element of the sitter's SIGN; the sitter has one of their own that no rule
+## reads, and it stood beside their name on both screens as the one to play to.
+func _test_the_element_on_show_is_the_signs() -> void:
+	var run: Node = root.get_node("Run")
+	var mine := ""
+	run.state = run.fresh("tips")
+	run.pick_reader(0)
+	run.take_pick(0)
+	for o in run.state["options"]:
+		if o.has("sitter"):
+			o["sitter"]["el"] = "water"
+			o["quirk"] = content.get_sign("aquarius")
+			mine = str(o["quirk"]["el"])
+	check(mine == "air", "this wants a sitter of one element and a sign of another")
+	var map: Node = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(map)
+	await process_frame
+	_says_only(map, "the map")
+	map.queue_free()
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	check(run.state["f"]["el"] == mine, "the fight should be of the sign's element, is %s" % run.state["f"]["el"])
+	var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	_says_only(reading.find_child("Plate", true, false), "the reading")
+	reading.queue_free()
+	await process_frame
+	done()
+
+
+func _says_only(where: Node, name: String) -> void:
+	var said: String = " | ".join(where.find_children("*", "Label", true, false).map(func(l): return l.text))
+	check(said.contains("%s · " % kit.el_tag("air")), "%s should name the sign's element: %s" % [name, said])
+	check(not said.contains(kit.el_tag("water")), "%s names the sitter's own element, which no rule reads: %s" % [name, said])

@@ -277,27 +277,20 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# whose every other word was French.
 			var tag := I18n.t("ELITE") + " — " if o["kind"] == "elite" else (I18n.t("THE MAYOR") + " — " if o["kind"] == "boss" else "")
 			var pronoun := str(s.get("p", "they"))
-			var head := UIKit.hbox(12)
-			var named := UIKit.label("%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK)
-			head.add_child(named)
-			head.add_child(UIKit.kind_row(str(s["el"]), 16))
-			lines.append(head)
-			lines.append(["%s   ·   %s" % [I18n.sitter_field(s, "role"),
-				I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]]], 12, UIKit.DIM])
+			lines.append(["%s%s" % [tag, I18n.sitter_field(s, "name")], 18, UIKit.RED.lightened(0.2) if o["kind"] != "sitter" else UIKit.INK])
+			var job := UIKit.job_note(s)
+			var facts := I18n.t("composure %s · denial %s · %s readings") % [s["max"], s["denial"], s["turns"]]
+			lines.append([facts if job != null else "%s · %s" % [I18n.sitter_field(s, "role"), facts], 12, UIKit.DIM])
 			# WHAT THEY BRING TO THE TABLE, set the way the reading sets it: the
 			# sign, the job, and an elite's twist. The mechanic is on the row and
 			# the writing is on the hover, out of the content's own two fields.
 			# An elite's twist changes composure, denial, readings or hand size,
 			# and was once applied with nothing said.
 			var notes := UIKit.hbox(18)
-			notes.add_child(UIKit.rule_note(
-				"%s — %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn")],
-				I18n.sign_rule(q, s), I18n.sign_flavour(q, s), UIKit.VIOLET))
-			(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4
-			var job: Dictionary = Content.get_job(s["role"])
-			if job.get("t", "") != "":
-				notes.add_child(UIKit.rule_note(I18n.t("THE JOB"), I18n.fill(I18n.job_text(s["role"], job), pronoun),
-					I18n.fill(I18n.job_flavour(s["role"], job), pronoun), UIKit.GOLD))
+			notes.add_child(UIKit.sign_note(q, s))
+			(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.5
+			if job != null:
+				notes.add_child(job)
 			lines.append(notes)
 			var tw: Dictionary = s.get("twist", {})
 			if tw.get("t", "") != "":
@@ -310,12 +303,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 			# is thirty cards down a menu two screens away.
 			var against := _deck_against(q)
 			if against != "":
-				var deck_row := UIKit.hbox(6)
-				var icon := UIKit.kind_icon(str(q["el"]), int(16 * UIKit.text_scale), UIKit.el_color(str(q["el"])))
-				if icon != null:
-					deck_row.add_child(icon)
-				deck_row.add_child(UIKit.block(against, 12, UIKit.INK))
-				lines.append(deck_row)
+				lines.append([against, 12, UIKit.INK])
 			var brings := UIKit.block(I18n.sitter_field(s, "brings"), 12, UIKit.DIM)
 			brings.add_theme_font_override("font", UIKit.font("italic"))
 			lines.append(brings)

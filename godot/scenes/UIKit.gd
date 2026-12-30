@@ -1775,7 +1775,10 @@ static func in_words(text: String) -> String:
 ## capitals, and the rule itself in plain ink. The colour says which kind of rule
 ## it is and is not asked to carry the words: violet and gold paragraphs on a
 ## dark ground are what nobody could read.
-static func rule_note(caption: String, rule: String, flavour: String, tint: Color) -> Control:
+##
+## With `kind`, the caption opens with that element's icon: a sign is OF an
+## element, so the two are one line (sign_note()).
+static func rule_note(caption: String, rule: String, flavour: String, tint: Color, kind: String = "") -> Control:
 	var box := MarginContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("margin_left", 11)
@@ -1789,9 +1792,43 @@ static func rule_note(caption: String, rule: String, flavour: String, tint: Colo
 	box.add_child(col)
 	var name_l := block(caption, 10, tint.lightened(0.35))
 	name_l.add_theme_font_override("font", font("bold"))
-	col.add_child(name_l)
+	var icon := kind_icon(kind, int(round(15 * text_scale)), tint) if kind != "" else null
+	if icon != null:
+		var named := hbox(5)
+		named.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		named.add_child(icon)
+		named.add_child(name_l)
+		col.add_child(named)
+	else:
+		col.add_child(name_l)
 	col.add_child(block(rule, 13, INK))
 	return box
+
+
+## WHAT THEIR SIGN DOES, under the element it belongs to: "AIR · AQUARIUS — THE
+## ABSENCE". The element is the SIGN's, the one Rules.simulate() pays +2 for.
+## The sitter's own (`el` in sitters.json) is what their portrait is lit with and
+## no rule reads it; it was printed beside their name as if it were the one to
+## play to, and disagreed with this more often than not.
+static func sign_note(q: Dictionary, sitter: Dictionary) -> Control:
+	var el := str(q.get("el", ""))
+	var caption := "%s — %s" % [I18n.sign_field(q, "n"), I18n.sign_field(q, "dn")]
+	if el != "":
+		caption = "%s · %s" % [el_tag(el), caption]
+	return rule_note(caption, I18n.sign_rule(q, sitter), I18n.sign_flavour(q, sitter),
+		el_color(el) if el != "" else VIOLET, el)
+
+
+## What their work does, under what they are: "THE PRIEST" over the priest's
+## rule. Null when it does nothing, and then somebody else has to say the role.
+static func job_note(sitter: Dictionary) -> Control:
+	var role := str(sitter.get("role", ""))
+	var pronoun := str(sitter.get("p", "they"))
+	var job: Dictionary = Content.get_job(role)
+	var rule := I18n.fill(I18n.job_text(role, job), pronoun)
+	if rule == "":
+		return null
+	return rule_note(I18n.sitter_field(sitter, "role"), rule, I18n.fill(I18n.job_flavour(role, job), pronoun), INK)
 
 
 ## THE READING AS A SENTENCE — what the reader has actually said to the person
@@ -1985,8 +2022,12 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	wrap.tooltip_text = "\n\n".join(tip_lines)
 	# The same, set as a page (autoload/Tips.gd): what it does first, the terms it
 	# uses under that, and the writing last.
+	# "Once." is left off the rule: ONCE and what it means is two lines below.
+	var does := card_text(c)
+	if c.get("exhaust", false) and does.ends_with(I18n.t("Once.")):
+		does = does.trim_suffix(I18n.t("Once.")).strip_edges()
 	wrap.set_meta("tip", {"title": I18n.card_name(c), "kind": kind, "parts": [
-		["rule", card_text(c) if card_text(c) != "" else card_price(c)], ["note", arch_tip]]
+		["rule", does if card_text(c) != "" else card_price(c)], ["note", arch_tip]]
 		+ Array(kw.split("\n\n", false)).map(func(t): return ["note", t])
 		+ [["flavour", I18n.card_flavor(c)]]})
 	# What the reading prints under the pointer (Reading._inspect()): the rule and

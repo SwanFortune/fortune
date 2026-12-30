@@ -18,7 +18,7 @@ extends CanvasLayer
 const DELAY := 0.35
 ## Going from one thing to its neighbour does not wait again.
 const NEXT_DELAY := 0.08
-const MEASURE := 300.0
+const MEASURE := 320.0
 const EDGE := 10.0
 const GAP := 10.0
 ## A control larger than this both ways is a region, not a thing: its tip goes by
@@ -139,15 +139,21 @@ func _build(c: Control) -> Control:
 	var box := PanelContainer.new()
 	box.name = "Tip"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var col: VBoxContainer = kit.vbox(8)
+	var col: VBoxContainer = kit.vbox(5)
 	box.add_child(col)
 	if tip.has("title"):
-		var head: VBoxContainer = kit.vbox(1)
-		var title: Label = _line(kit, str(tip["title"]), 16, kit.INK, "bold")
-		head.add_child(title)
+		# On one line, the name and what it is: they are one fact.
+		var head: HBoxContainer = kit.hbox(12)
+		var chip: Control = null
 		if tip.has("kind"):
 			edge = kit.kind_color(str(tip["kind"]))
-			head.add_child(kit.kind_row(str(tip["kind"]), 15, edge))
+			chip = kit.kind_row(str(tip["kind"]), 15, edge)
+			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var title: Label = _line(kit, str(tip["title"]), 16, kit.INK, "bold",
+			12.0 + chip.get_combined_minimum_size().x if chip != null else 0.0)
+		head.add_child(title)
+		if chip != null:
+			head.add_child(chip)
 		col.add_child(head)
 	var parts: Array = tip.get("parts", [])
 	if parts.is_empty():
@@ -169,9 +175,9 @@ func _build(c: Control) -> Control:
 	style.border_color = Color(edge, 0.75)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(8)
-	style.set_content_margin_all(14)
-	style.content_margin_top = 11
-	style.content_margin_bottom = 12
+	style.set_content_margin_all(12)
+	style.content_margin_top = 8
+	style.content_margin_bottom = 9
 	style.shadow_color = Color(0, 0, 0, 0.5)
 	style.shadow_size = 10
 	box.add_theme_stylebox_override("panel", style)
@@ -179,28 +185,45 @@ func _build(c: Control) -> Control:
 	return box
 
 
-## "ENERGY — what a single reading can pay for" is a term and what it means, and
-## is set as one: the term small over its meaning.
+## "ENERGY — what a single reading can pay for" is a term and what it means. The
+## term is picked out where it stands, at the head of its own sentence: on a line
+## of its own it cost every tip a line for each word it explained.
 func _note(kit, text: String) -> Control:
 	var cut := text.find(" — ")
 	var term := text.substr(0, cut) if cut > 0 else ""
 	if term == "" or term != term.to_upper() or term.length() > 28:
 		return _line(kit, text, 13, kit.INK, "body")
 	var said := text.substr(cut + 3)
-	var v: VBoxContainer = kit.vbox(0)
-	v.add_child(_line(kit, term, 11, kit.GOLD, "bold"))
-	v.add_child(_line(kit, said.substr(0, 1).to_upper() + said.substr(1), 13, kit.INK, "body"))
-	return v
+	said = said.substr(0, 1).to_upper() + said.substr(1)
+	var size: int = kit.type_size(13)
+	var small: int = kit.type_size(11)
+	var l := RichTextLabel.new()
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("normal_font", kit.font("body"))
+	l.add_theme_font_size_override("normal_font_size", size)
+	l.add_theme_color_override("default_color", kit.INK)
+	l.push_font(kit.font("bold"), small)
+	l.push_color(kit.GOLD)
+	l.add_text(term + "  ")
+	l.pop()
+	l.pop()
+	l.add_text(said)
+	var wide: float = kit.font("bold").get_string_size(term + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, small).x \
+		+ kit.font("body").get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	l.custom_minimum_size.x = minf(ceilf(wide) + 4.0, MEASURE * kit.text_scale)
+	return l
 
 
 ## One paragraph, as wide as it needs to be and no wider than the measure.
-func _line(kit, text: String, size: int, color: Color, face: String) -> Label:
+func _line(kit, text: String, size: int, color: Color, face: String, beside: float = 0.0) -> Label:
 	var l: Label = kit.block(text, size, color)
 	var f: Font = kit.font(face)
 	l.add_theme_font_override("font", f)
 	l.add_theme_constant_override("shadow_outline_size", 0)
 	var wide := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, kit.type_size(size)).x
-	l.custom_minimum_size.x = minf(ceilf(wide) + 2.0, MEASURE * kit.text_scale)
+	l.custom_minimum_size.x = minf(ceilf(wide) + 2.0, MEASURE * kit.text_scale - beside)
 	return l
 
 

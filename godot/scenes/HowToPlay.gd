@@ -139,7 +139,7 @@ static func _wheel_lines() -> Array:
 		"· " + loop,
 		I18n.t("Following the ring forward is a TURN. Saying the same element again is SAME. Going backwards is BACK, and jumping across is a BREAK."),
 		I18n.t("A card that reads \"+4 more if it follows FIRE\" wants the card before it to have carried that element. That is what you are arranging when you decide the order."),
-		I18n.t("A card matching the sitter's own element is always worth a little more."),
+		I18n.t("A card of the same element as the sitter's sign is always worth 2 more."),
 	]
 
 

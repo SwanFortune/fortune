@@ -2030,6 +2030,13 @@ their type, the type should be the same everywhere, the tooltips were ugly.
 - **Colour marks, ink says.** Rules were set in violet and gold on a dark
   ground. They are in ink now with a coloured edge, on the map and in the
   reading alike (`UIKit.rule_note()`).
+- **The element beside a sitter's name was the wrong one.** `sitters.json`
+  gives each of them an `el` and `Rules.simulate()` pays +2 for the element of
+  their SIGN, which is drawn separately; so the priest was marked WATER while
+  the cards he answered to were Air. Found when the author asked for the element
+  and the sign to be one line, since a sign belongs to an element.
+  `UIKit.sign_note()` says "AIR · AQUARIUS — THE ABSENCE", and the job's rule
+  stands under the job's own name. A sitter's `el` only lights their portrait.
 
 ## Where to look
 

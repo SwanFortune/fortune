@@ -335,6 +335,235 @@
         "NOUS AUSSI, C'EST UN DON."
       ],
       "repeatable": true
+    },
+    "TELE": {
+      "listed": "TELE",
+      "screen": [
+        "3615 TELE - CE SOIR",
+        "",
+        "20H00  LE JOURNAL",
+        "20H30  UN FILM, DEJA COMMENCE",
+        "22H15  UN DEBAT SUR LE FILM",
+        "23H50  LA MIRE",
+        "",
+        "LA MIRE EST RECOMMANDEE."
+      ],
+      "repeatable": true
+    },
+    "SPOR": {
+      "listed": "SPORT",
+      "screen": [
+        "3615 SPORT",
+        "",
+        "NOUS AVONS PERDU.",
+        "",
+        "MAIS AVEC LA MANIERE."
+      ],
+      "pages": [
+        [
+          "3615 SPORT - PETANQUE",
+          "",
+          "LITIGE EN COURS DEPUIS 1974.",
+          "",
+          "ON EST ALLE CHERCHER LE METRE.",
+          "ON N'A PAS REVU LE METRE."
+        ]
+      ],
+      "repeatable": true
+    },
+    "REGI": {
+      "listed": "REGIME",
+      "screen": [
+        "3615 REGIME",
+        "",
+        "JOUR 1 : UNE POMME.",
+        "JOUR 2 : UNE POMME.",
+        "JOUR 3 : TARTE AUX POMMES.",
+        "",
+        "FELICITATIONS. VOUS AVEZ TENU."
+      ],
+      "repeatable": true
+    },
+    "AUTO": {
+      "listed": "AUTO",
+      "screen": [
+        "3615 AUTO - OCCASIONS",
+        "",
+        "R5, BLEUE, 1979. PEU ROULE,",
+        "SURTOUT EN DESCENTE.",
+        "",
+        "LE CHIEN EST COMPRIS",
+        "DANS LE PRIX."
+      ],
+      "repeatable": true
+    },
+    "BANQ": {
+      "listed": "BANQUE",
+      "screen": [
+        "3615 BANQUE",
+        "",
+        "VOTRE SOLDE :",
+        "",
+        "ASSEYEZ-VOUS D'ABORD."
+      ],
+      "pages": [
+        [
+          "3615 BANQUE - SUITE",
+          "",
+          "VOUS ETES ASSIS ?",
+          "",
+          "CETTE CONSULTATION : 1 F 27.",
+          "VOTRE NOUVEAU SOLDE :",
+          "ASSEYEZ-VOUS MIEUX."
+        ]
+      ],
+      "repeatable": true
+    },
+    "PSYC": {
+      "screen": [
+        "3615 PSYCHO",
+        "",
+        "ET QU'EST-CE QUE CA VOUS FAIT,",
+        "D'ECRIRE A UN TERMINAL ?",
+        "",
+        "HMM.",
+        "",
+        "ON S'ARRETE LA. 60 F."
+      ],
+      "repeatable": true
+    },
+    "DIEU": {
+      "screen": [
+        "3615 DIEU",
+        "",
+        "TOUTES NOS LIGNES SONT OCCUPEES.",
+        "",
+        "TEMPS D'ATTENTE ESTIME :",
+        "L'ETERNITE.",
+        "",
+        "(MUSIQUE D'ORGUE)"
+      ],
+      "pages": [
+        [
+          "3615 DIEU - TOUJOURS LA ?",
+          "",
+          "POUR UN MIRACLE, TAPEZ 1.",
+          "POUR UN PARDON, TAPEZ 2.",
+          "POUR UN SIGNE,",
+          "VOUS EN AVEZ DOUZE."
+        ]
+      ],
+      "repeatable": true
+    },
+    "MAMI": {
+      "screen": [
+        "3615 MAMIE",
+        "",
+        "TU AS MANGE ?",
+        "",
+        "TU ES SUR ?",
+        "",
+        "JE TE METS UN TUPPERWARE."
+      ],
+      "pages": [
+        [
+          "3615 MAMIE - SUITE",
+          "",
+          "COMMENT ON ETEINT, DEJA ?",
+          "",
+          "ALLO ?",
+          "",
+          "ALLO ?"
+        ]
+      ],
+      "repeatable": true
+    },
+    "PIZZ": {
+      "screen": [
+        "3615 PIZZA",
+        "",
+        "VOTRE COMMANDE EST PARTIE",
+        "A 19H04.",
+        "",
+        "ELLE EST ARRIVEE.",
+        "PAS CHEZ VOUS."
+      ],
+      "repeatable": true
+    },
+    "WIFI": {
+      "screen": [
+        "3615 WIFI",
+        "",
+        "MOT INCONNU.",
+        "",
+        "REESSAYEZ DANS VINGT ANS."
+      ],
+      "repeatable": true
+    },
+    "FANT": {
+      "screen": [
+        "3615 FANTOMES",
+        "",
+        "IL Y A 1 PERSONNE CONNECTEE.",
+        "",
+        "CE N'EST PAS VOUS."
+      ],
+      "repeatable": true
+    },
+    "MAIR": {
+      "screen": [
+        "3615 MAIRIE",
+        "",
+        "LE MAIRE VOUS RECEVRA",
+        "LA TROISIEME NUIT, A 23H30.",
+        "",
+        "IL VIENT POUR UN AMI.",
+        "C'EST TOUJOURS POUR UN AMI."
+      ],
+      "repeatable": true
+    },
+    "MINI": {
+      "screen": [
+        "3615 MINITEL",
+        "",
+        "VOUS ETES DEJA DEDANS.",
+        "",
+        "IL Y FAIT TIEDE.",
+        "ON ENTEND LA PLUIE."
+      ],
+      "repeatable": true
+    },
+    "AIDE": {
+      "screen": [
+        "3615 AIDE",
+        "",
+        "POUR OBTENIR DE L'AIDE,",
+        "COMPOSEZ LE 3615 AIDE."
+      ],
+      "repeatable": true
+    },
+    "VERI": {
+      "screen": [
+        "3615 VERITE",
+        "",
+        "VOUS LAISSEZ LE THE INFUSER",
+        "TROP LONGTEMPS.",
+        "",
+        "C'EST TOUT CE QU'ON A LE DROIT",
+        "DE VOUS DIRE."
+      ],
+      "repeatable": true
+    },
+    "RIEN": {
+      "screen": [
+        "3615 RIEN",
+        "",
+        "",
+        "",
+        "",
+        "MERCI. CA FAIT 74 CENTIMES."
+      ],
+      "repeatable": true
     }
   }
 }
