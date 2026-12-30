@@ -30,10 +30,10 @@
       "a": "digging",
       "sp": "hold their hand",
       "el": "water",
-      "f": 3,
+      "f": 2,
       "cost": 1,
       "follows": "same",
-      "bonus": 5,
+      "bonus": 4,
       "fl": "You stay in it with them."
     },
     {

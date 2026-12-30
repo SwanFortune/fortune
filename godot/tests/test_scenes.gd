@@ -2999,6 +2999,31 @@ func _all_of(node: Node, out: Array) -> Array:
 ## file logging on (the default, and this very run is writing one) the folder
 ## the credits name exists and holds a .log; with it off, the section goes,
 ## rather than pointing at a file that will never be written.
+func _test_the_way_out_is_behind_the_menu() -> void:
+	run.state = run.fresh("menu")
+	run.pick_reader(0)
+	run.take_pick(0)
+	var map: Node = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(map)
+	await process_frame
+	var header: GDScript = load("res://scenes/RunHeader.gd")
+	var doors: Array = map.find_children("*", "Button", true, false).filter(func(b): return b.is_in_group("way_out"))
+	check(doors.size() == 1, "one door, %d found" % doors.size())
+	doors[0].pressed.emit()
+	await process_frame
+	var said: Array = header.open_overlay(map).find_children("*", "Button", true, false).map(func(b): return b.text)
+	for word in ["RULES", "SETTINGS", "LEAVE THE TABLE"]:
+		check(said.has(word), "the menu should offer %s, says %s" % [word, said])
+	var rules: Button = header.open_overlay(map).find_children("*", "Button", true, false).filter(func(b): return b.text == "RULES")[0]
+	rules.pressed.emit()
+	await process_frame
+	var layers: Array = map.get_children().filter(func(c): return c.is_in_group(header.OVERLAY_GROUP) and not c.is_queued_for_deletion())
+	check(layers.size() == 1 and _text_of(layers[0]).contains("HOW TO PLAY"), "RULES should open the rules in its place")
+	map.queue_free()
+	await process_frame
+	done()
+
+
 func _test_the_credits_say_where_the_log_is() -> void:
 	var version: Node = root.get_node("Version")
 	var i18n: Node = root.get_node("I18n")

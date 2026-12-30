@@ -36,7 +36,8 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Les piles et les marques se consultent en pleine lecture ; les règles tiennent en
       cinq phrases, le reste replié ; RECOMMENCER reste à l'écran sur téléphone.
 - [x] La bougie de la table est allumée (dessinée, elle bouge ; immobile sans animations).
-- [ ] L'en-tête (cinq boutons) ; les événements qui racontent la suite avant le choix
+- [x] L'en-tête : JEU, MARQUES et MENU ; règles, paramètres et sortie sont derrière MENU.
+- [ ] Les événements qui racontent la suite avant le choix
       (décision d'auteur).
 
 ### 1. Erreurs nettes (UX, texte)
@@ -84,8 +85,9 @@ débutant 46 %.
 - [x] Neuf rares et trois peu communes refaites, deux marques de build ajoutées (le fil
       pour un seul élément, la roue pour en changer). Au niveau 3, sur 80 soirées
       chacune (±10) : paquet mince 82 %, roue 78, ouverture et fermeture 76, un seul
-      élément 72, pioche et énergie 71, cartes chères 62, gros chiffres au hasard 52. Joueur qui calcule 78 % (76 avant), débutant 51 %
-      (40 avant), niveau 3 50 %, niveau 5 21 %.
+      élément 72, pioche et énergie 71, cartes chères 62, gros chiffres au hasard 52. 
+      Courbe finale, 195 soirées : joueur qui calcule 82 % (76 avant), débutant 50 %
+      (40 avant), niveau 3 47 %, niveau 5 19 %.
 
 - [ ] Le build « cartes chères » reste le plus faible (62 %).
 

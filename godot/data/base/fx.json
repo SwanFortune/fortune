@@ -162,8 +162,8 @@
     "evening": {
       "on": "run",
       "t": "How much harder each knock is to move than the last, as a share of the first caller's composure: per_knock is the straight line, bend what it adds the later it gets. The prototype's was 0.045 and 0; measured over whole evenings (tests/run_sim.py), a player who plans a sentence finished nineteen in twenty of those. Mostly bend, so that the middle of a run waits for a deck to grow and the end asks what it grew into. per_break is what every hour with the door shut adds to everybody after it (Run.talk()): with none, never opening was the best way to play.",
-      "per_knock": 0.028,
-      "bend": 0.0066,
+      "per_knock": 0.018,
+      "bend": 0.0070,
       "per_break": 0.05
     },
     "tax2": {

@@ -117,7 +117,7 @@ func reload() -> void:
 	var loader := MOD_LOADER.new()
 	# THE EXAMPLE PACK IS THE WORKSHOP'S. In a build it stood among the readers a player
 	# chooses from, undrawn, with a letter for a face.
-	var mode := get_node_or_null("/root/Mode")
+	var mode: Node = get_node_or_null("/root/Mode") if is_inside_tree() else null
 	loader.load_example_mods = bool(Settings.get_value("load_example_mods")) \
 		and wants_examples(OS.has_feature("editor"), mode != null and mode.is_work())
 	loader.disabled_ids = Array(Settings.get_value("disabled_mods"))

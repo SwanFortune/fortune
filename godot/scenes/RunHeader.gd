@@ -79,24 +79,11 @@ static func _bar(host: Node) -> Control:
 	# Reads "MARKS (0)" rather than hiding when empty, so it is discoverable as
 	# a thing that fills up rather than appearing from nowhere.
 	bar.add_child(_chip("%s (%d)" % [I18n.t("MARKS"), marks.size()], func(): _show_marks(host)))
-	# An overlay rather than a scene change: looking a rule up mid-reading
-	# should not mean leaving the reading.
-	bar.add_child(_chip(I18n.t("RULES"), func(): _show_rules(host)))
-	bar.add_child(_chip(I18n.t("SETTINGS"), func():
-		Nav.goto_settings(host.scene_file_path)
-	))
-	# THE WAY OUT of a run, and the only route back to the Library, the Minitel,
-	# the mods list and QUIT once one has started. See UIKit.WAY_OUT.
-	#
-	# No confirmation, because there is nothing to confirm: the run is flushed to
-	# disk on the way out and CONTINUE picks it up mid-reading, cards in hand.
-	# That is what the save keeping the fight is for.
-	var way_out := _chip(I18n.t("MENU"), func():
-		Save.flush()
-		Nav.goto_main_menu()
-	)
-	way_out.add_to_group(UIKit.WAY_OUT)
-	bar.add_child(way_out)
+	# Three doors behind one: the rules, the settings and the way out were as big as the
+	# deck, at the top of every screen, all evening.
+	var more := _chip(I18n.t("MENU"), func(): _show_menu(host))
+	more.add_to_group(UIKit.WAY_OUT)
+	bar.add_child(more)
 	return bar
 
 
@@ -188,7 +175,8 @@ static func _chip(text: String, on_pressed: Callable) -> Control:
 ## A modal panel over the current screen. Used instead of a scene change so
 ## opening the deck mid-reading can't disturb the reading's own state — the
 ## screen underneath is untouched and simply revealed again on close.
-static func _overlay(host: Node, title: String, build_body: Callable) -> void:
+## `small` is a panel the size of what is in it, in the middle, for a few buttons.
+static func _overlay(host: Node, title: String, build_body: Callable, small := false) -> void:
 	var layer := Control.new()
 	layer.add_to_group(OVERLAY_GROUP)
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -223,6 +211,12 @@ static func _overlay(host: Node, title: String, build_body: Callable) -> void:
 	style.border_color = Color(UIKit.GOLD, 0.4)
 	panel.add_theme_stylebox_override("panel", style)
 	UIKit.wood(panel)
+	if small:
+		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		panel.custom_minimum_size.x = 340 * UIKit.text_scale
+		# Beside the panel is outside it: the margin takes no press.
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(panel)
 
 	var v := UIKit.vbox(10)
@@ -254,6 +248,24 @@ static func _close(layer: Node) -> void:
 
 ## The deck, grouped by card so a deck with four copies of one card reads as
 ## "x4" rather than four identical rows you have to count by eye.
+## What is not about this evening: the rules, the settings, and the way out.
+static func _show_menu(host: Node) -> void:
+	_overlay(host, I18n.t("MENU"), func(v: VBoxContainer):
+		# An overlay rather than a scene change: looking a rule up mid-reading should not
+		# mean leaving the reading.
+		v.add_child(UIKit.button(I18n.t("RULES"), func():
+			_close(open_overlay(host))
+			_show_rules(host)))
+		v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings(host.scene_file_path)))
+		# THE WAY OUT of a run, and the only route back to the Minitel and QUIT once one
+		# has started. No confirmation, because there is nothing to confirm: the run is
+		# flushed to disk and CONTINUE picks it up mid-reading, cards in hand.
+		v.add_child(UIKit.button(I18n.t("LEAVE THE TABLE"), func():
+			Save.flush()
+			Nav.goto_main_menu()))
+		v.add_child(UIKit.block(I18n.t("The evening is kept as it is."), 12, UIKit.DIM)), true)
+
+
 static func _show_deck(host: Node) -> void:
 	_overlay(host, I18n.t("YOUR DECK"), func(v: VBoxContainer):
 		var deck: Array = Run.state.get("deck", [])
