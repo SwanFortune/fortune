@@ -11,6 +11,8 @@ lamp: ink line, flat colour and hatching, in front of a great cut-paper glow.
    flame, of the crack, and of what is alive.
 4. **Light comes from behind and from the left.** People and hands: left lit (`FLESH`),
    right in shadow (`DUSK`), a band of hatching between, a thin `RIM` line on the far edge.
+   The band is `gouge()` or `cuts()`: strokes thick in the dark and running out to nothing
+   in the light, never ruled lines of one width.
 5. **Green light (`LIVING`) is the Minitel and what has grown on it.** Nothing else.
 6. **The cards are the lightest things on the table**: paper, one flat of their element,
    one object, big. Read at 100 pixels wide or drawn again.
@@ -23,6 +25,12 @@ lamp: ink line, flat colour and hatching, in front of a great cut-paper glow.
 **Making a picture**: `from ink import *`, build a list of strings, `save([...])`.
 Needs `node` with Playwright, and Pillow. After: `godot --headless --path godot --import`,
 then `godot --headless --path godot -s tests/gen_art_manifest.gd`.
+
+**Whose hand**: `folk.Face` draws every human face in the game, the court cards and the
+signs included. A new person is a subclass with their own bones, not a new way of drawing one.
+`marks.py` is what is worn on the hands, seen 20 pixels wide.
+
+**Weight**: a new picture is imported heavy. `python light.py`, then import again.
 
 An illustrator's own PNG beside any of these wins over it, as before.
 `art/blender/` is what the game looked like until then.

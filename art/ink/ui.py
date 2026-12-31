@@ -66,7 +66,9 @@ SIGNS = {
 
 def sign(k):
     col, d, more = SIGNS[k]
-    return [shape(d, col, 4.6) if d else "", more]
+    # an empty square under it: the hand's tremble is worked out over what is filled, and it
+    # cut the air's two lines flat at the top and the bottom
+    return [flat("M0 0H64V64H0Z", "none"), shape(d, col, 4.6) if d else "", more]
 
 
 # ---- the back of every card: the moon in her halo, the herbs under her.

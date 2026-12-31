@@ -10,6 +10,7 @@ const WIDTH := 330.0
 const FOOT := Vector2(26, 22)
 ## On a phone it was over the third reward and the way on, for all of that time.
 const SHOWN_LOW := 3.0
+const UNDER_THE_HEADER := 52.0
 
 var _waiting: Array[String] = []
 var _slip: Control = null
@@ -53,10 +54,11 @@ func _next() -> void:
 	var stay := SHOWN_FOR
 	var away := Vector2(0, slip.size.y + 60)
 	if Shape.low():
-		# Along the top, where there is nothing to press but the header.
-		rest = Vector2((get_viewport().get_visible_rect().size.x - slip.size.x) * 0.5, 2.0)
+		# Under the header at the right, over the Minitel it is about. In the middle of
+		# the top it covered the header, and whoever was getting up to leave.
+		rest = Vector2(get_viewport().get_visible_rect().size.x - slip.size.x - 10.0, UNDER_THE_HEADER)
 		stay = SHOWN_LOW
-		away = -away
+		away = Vector2(slip.size.x + 60, 0)
 	slip.pivot_offset = slip.size * 0.5
 	slip.position = rest
 	slip.rotation = -0.022
@@ -81,7 +83,7 @@ func _next() -> void:
 func _write(kit, code: String) -> Control:
 	var box := PanelContainer.new()
 	box.name = "Slip"
-	box.custom_minimum_size.x = WIDTH * kit.text_scale
+	box.custom_minimum_size.x = (WIDTH if not Shape.low() else WIDTH * 0.72) * kit.text_scale
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.modulate.a = 0.0
 	var sheet := StyleBoxTexture.new()

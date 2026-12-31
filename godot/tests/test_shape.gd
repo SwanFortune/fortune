@@ -128,44 +128,127 @@ func _in_a_scroll(c: Node) -> bool:
 	return false
 
 
+## A finger, the way the engine has it: the touch, turned into a mouse, through the
+## viewport. This used to call the row's own handler, which left out the half of it where
+## the engine moves the focus first, and said ALL PASS while every first tap in the game
+## played the card.
 func _tap(at: Vector2, to := Vector2.INF) -> void:
 	for down in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
+		var e := InputEventScreenTouch.new()
 		e.pressed = down
-		e.device = InputEvent.DEVICE_ID_EMULATION
-		e.global_position = at if down or to == Vector2.INF else to
-		_under.gui_input.emit(e)
-
-var _under: Control
+		e.position = root.get_final_transform() * (at if down or to == Vector2.INF else to)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await process_frame
 
 
 ## A finger cannot hover. The first tap on a card says what it does, the second plays
 ## it, and one that slid was scrolling.
 func _test_a_finger_reads_then_plays() -> void:
 	var kit: GDScript = load("res://scenes/UIKit.gd")
-	shape.by_touch = true
 	var said := []
 	var other := Button.new()
+	other.position = Vector2(600, 300)
 	root.add_child(other)
 	for look in [true, false]:
 		said.clear()
 		var row: Control = kit.panel_button([["words", 14]], func(): said.append(1))
 		root.add_child(row)
+		row.position = Vector2(40, 40)
+		row.size = Vector2(200, 120)
 		if look:
 			row.set_meta("look_first", true)
 		await process_frame
+		var on := row.get_global_rect().get_center()
 		other.grab_focus()
-		_under = row
-		_tap(Vector2(10, 10), Vector2(10, 80))
+		await _tap(on, on + Vector2(0, 50))
 		check(said.is_empty(), "a finger that slid pressed the row")
 		other.grab_focus()
-		_tap(Vector2(10, 10))
+		await process_frame
+		await _tap(on)
+		check(row.has_focus(), "the tap should reach the row at all")
 		check(said.size() == (0 if look else 1), "a first tap on something that %s ran it %d times" % ["has to be read" if look else "is a plain row", said.size()])
-		_tap(Vector2(10, 10))
+		await _tap(on)
 		check(said.size() == (1 if look else 2), "and a second tap should run it: %d" % said.size())
 		row.queue_free()
 	other.queue_free()
+	await process_frame
+	done()
+
+
+## ONE CARD UP AND ONE NOTE, under a finger: nothing stands up by itself, a tap looks,
+## the button takes, and a tap on nothing puts the card down again.
+func _test_a_tap_looks_and_a_button_lays() -> void:
+	_sit_down()
+	shape.by_touch = true
+	var f: Dictionary = run.state["f"]
+	f["energy"] = 3
+	for c in f["hand"]:
+		c["cost"] = 1
+	# The last one cannot be paid for: it is read all the same, and takes no focus.
+	f["hand"][-1]["cost"] = 9
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	reading._told = ""
+	root.add_child(reading)
+	for k in 90:
+		await process_frame
+	var faces: Array = f["hand"].map(func(c): return reading._faces[c["uid"]])
+	var up := func(): return faces.filter(func(c): return c.z_index > 0)
+	var strip: Control = reading.find_child("Strip", true, false)
+	var put: Button = reading.find_child("Put", true, false)
+	var laid: int = f["cross"].size()
+	check(up.call().is_empty() and strip.modulate.a == 0.0, "%d cards stand up before one is touched" % up.call().size())
+	check(reading._rules.visible, "somebody who has just sat down should have their rules open")
+	for face: Control in [faces[0], faces[-1], faces[1]]:
+		await _tap(face.get_global_rect().get_center())
+		check(up.call() == [face], "a tap should stand that card up and no other: %d are" % up.call().size())
+		check(strip.modulate.a == 1.0, "and say what it does")
+		check(put.visible == (face != faces[-1]), "with a button, if it can be paid for")
+		check(not reading._rules.visible, "and the rules should make way for it")
+		check(run.state["f"]["cross"].size() == laid, "looking at a card laid it")
+	await _tap(Vector2(root.get_visible_rect().size.x * 0.5, 110))
+	check(up.call().is_empty() and strip.modulate.a == 0.0 and not put.visible, "a tap on nothing should put it down")
+	await _tap(reading.find_child("Plate", true, false).get_global_rect().get_center())
+	check(reading._rules.visible, "a tap on the plate should have the rules back")
+	# The one furthest right, whose words and button lie over the Minitel.
+	var far: Control = faces[-2]
+	await _tap(far.get_global_rect().get_center())
+	check(put.get_global_rect().intersects(reading.touch_rect("dial", root.get_visible_rect().size)), "this is the case where they meet")
+	await _tap(put.get_global_rect().get_center())
+	check(run.state["f"]["cross"].size() == laid + 1, "and the button should lay it")
+	check(current_scene == null or current_scene.scene_file_path.ends_with("Reading.tscn"), "a tap on the button went to %s" % (current_scene.scene_file_path if current_scene != null else ""))
+	# Laying goes to the screen it leads to, which is nobody's here.
+	await process_frame
+	if current_scene != null:
+		unload_current_scene()
+	shape.by_touch = false
+	reading.queue_free()
+	await process_frame
+	done()
+
+
+## EIGHT CARDS LIE ONE OVER THE NEXT, and what each is worth has to be on the part of it
+## that shows. It was in the far corner, under the next one.
+func _test_a_full_hand_shows_what_each_is_worth() -> void:
+	_sit_down()
+	var f: Dictionary = run.state["f"]
+	while f["hand"].size() < 8 and not f["draw"].is_empty():
+		f["hand"].append(f["draw"].pop_back())
+	check(f["hand"].size() == 8, "the test needs eight cards, has %d" % f["hand"].size())
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for k in 90:
+		await process_frame
+	reading._put_down()
+	for k in 20:
+		await process_frame
+	for i in 7:
+		var face: Control = reading._faces[f["hand"][i]["uid"]]
+		var next: Control = reading._faces[f["hand"][i + 1]["uid"]]
+		var top: Control = (face.get_meta("between") as Control).get_parent()
+		var worth: Label = top.get_children().filter(func(c): return c is Label)[-1]
+		check(worth.get_global_rect().end.x <= next.get_global_rect().position.x + 1.0, "card %d's worth ends at %d, under the next at %d" % [i, worth.get_global_rect().end.x, next.get_global_rect().position.x])
+	reading.queue_free()
 	await process_frame
 	done()
 
@@ -389,3 +472,79 @@ func _test_nothing_is_written_over_the_plate() -> void:
 	await process_frame
 	done()
 
+
+
+## A chip in the header is drawn half as high as a finger is wide: it answers past its edge.
+func _test_a_finger_finds_the_header() -> void:
+	_sit_down()
+	var page: Control = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(page)
+	await process_frame
+	await process_frame
+	var chips: Array = page.find_children("*", "Button", true, false).filter(func(b): return b.get_global_rect().end.y < 60.0)
+	check(chips.size() == 3, "three chips in the header, found %d" % chips.size())
+	var per: float = root.get_final_transform().get_scale().y
+	for b: Button in chips:
+		var tall := range(-60, 100).filter(func(y): return b._has_point(Vector2(b.size.x * 0.5, y))).size()
+		check(tall * per >= 36.0, "%s answers over %d units of a finger's 36" % [b.text, tall * per])
+	page.queue_free()
+	await process_frame
+	done()
+
+
+## AN HOUR THAT IS OVER IS NOT CUT IN THE MIDDLE OF A WORD: L'APOTHICAIR, and an E under it.
+func _test_the_agenda_breaks_no_word() -> void:
+	var settings: Node = root.get_node("Settings")
+	var was: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	for px: Vector2i in [PHONE, Vector2i(1280, 720)]:
+		root.size = px
+		shape.fit(Vector2(px))
+		run.state = run.fresh("agenda")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["step"] = 2
+		run.state["log"] = [{"kind": "sitter", "name": "Ambroise Marchand", "outcome": "mended"},
+			{"kind": "break", "shop": true, "name": "THE APOTHECARY", "title": ""}]
+		var page: Control = load("res://scenes/Map.tscn").instantiate()
+		root.add_child(page)
+		for k in 3:
+			await process_frame
+		var seen := 0
+		for l: Label in page.find_children("*", "Label", true, false):
+			if l.autowrap_mode == TextServer.AUTOWRAP_OFF or l.size.x > 260.0:
+				continue
+			seen += 1
+			for word in l.text.split(" ", false):
+				var wide: float = l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				check(wide <= l.size.x + 1.0, "%s: '%s' is %d wide in %d" % [px, word, wide, l.size.x])
+		check(seen > 0, "nothing was looked at")
+		page.queue_free()
+		await process_frame
+	settings.set_value("locale", was)
+	done()
+
+
+## Everybody, going home as they came, in the longer language: the plate and its button
+## stay on the phone, and off whoever is getting up behind the table.
+func _test_the_goodbye_is_seen_and_so_is_the_way_on() -> void:
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var page_size := root.get_visible_rect().size
+	for who in root.get_node("Content").sitters:
+		_sit_down()
+		var f: Dictionary = run.state["f"]
+		f["sitter"] = who
+		run.lose(f, "left")
+		var page: Control = load("res://scenes/ResultScreen.tscn").instantiate()
+		root.add_child(page)
+		for k in 4:
+			await process_frame
+		var plate: Rect2 = page.find_child("Plate", true, false).get_global_rect()
+		check(plate.end.y <= page_size.y, "%s: the plate ends at %.0f of %.0f" % [who["name"], plate.end.y, page_size.y])
+		check(plate.end.x <= page_size.x * 0.42, "%s: the plate reaches %.0f of %.0f, over their face" % [who["name"], plate.end.x, page_size.x])
+		page.queue_free()
+		await process_frame
+	settings.set_value("locale", tongue)
+	done()

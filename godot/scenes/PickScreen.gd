@@ -37,7 +37,7 @@ func _ready() -> void:
 		said.add_child(UIKit.block(_said(pick, "head"), 13, UIKit.GOLD))
 	said.add_child(UIKit.block(_said(pick, "title"), 18 if low else 26, UIKit.INK))
 	if str(pick.get("body", "")) != "" and pick.get("kind", "") != "after" and (not low or str(pick.get("id", "")).begins_with("event/")):
-		said.add_child(UIKit.block(_said(pick, "body"), 12 if low else 14, UIKit.INK))
+		said.add_child(UIKit.block(_said(pick, "body"), 14, UIKit.INK))
 	var plate := UIKit.on_plate(said, 8 if low else 14, 0.74)
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(plate)
@@ -56,10 +56,17 @@ func _ready() -> void:
 	var scroll := UIKit.scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(scroll)
+	# In the middle of the table: two answers with nothing drawn on them hung from the
+	# question, over an empty cloth.
+	var middle := UIKit.vbox(0)
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(middle)
 	var list := UIKit.hbox(16)
 	list.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	middle.add_child(list)
 	# Never wider between them than the screen, whatever the interface size.
 	var room := (get_viewport_rect().size.x - 64.0) / maxf(1.0, opts.size()) - 16.0
 	var wide := minf(OFFER_WIDTH * UIKit.text_scale, room)
@@ -179,6 +186,9 @@ func _what_came_of_it(pick: Dictionary, v: VBoxContainer) -> void:
 	page.custom_minimum_size.x = UIKit.fit(560.0 * UIKit.text_scale, 58)
 	if o.has("card"):
 		page.add_child(UIKit.big_card(o["card"], 0.8 if low else CARD_ZOOM))
+		# Given a second one of a card you have said, you know what you were given.
+		if Profile.knows_card(o["card"]):
+			page.add_child(UIKit.block(UIKit.card_text(o["card"]), 14, UIKit.DIM))
 	elif o.has("mark"):
 		var worn := _picture(Art.mark_texture(str(o["mark"].get("n", ""))))
 		page.add_child(worn if worn != null else _on_a_hand(o["mark"]))
@@ -338,7 +348,7 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 		var known := Profile.knows_card(c)
 		if known:
 			lines.append([UIKit.card_text(c), 14, UIKit.INK])
-		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 0.8, afford)
+		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 1.0, afford)
 		if c.get("fl", "") != "" and (not known or not Shape.low()):
 			lines.append([I18n.card_flavor(c), 11 if known else 14, UIKit.DIM if known else UIKit.INK])
 		tooltip = UIKit.card_keyword_tooltip(c)

@@ -25,8 +25,9 @@ const PHOSPHOR_WARN := Color(0.95, 0.78, 0.42)
 ## by way of layout.json.
 ##
 ## Over it lies room/minitel_glow: the sap and the caps, alone, on black. The
-## machine is alive, and this is how it says so: the light in it breathes, and
-## runs brighter while a page is coming in.
+## machine is alive, and this is how it says so (sap.gdshader): the light runs from
+## the roots up to the caps, which open one after another, and all of it runs brighter
+## while a page is coming in.
 const MACHINE_HEIGHT := 652.0
 const GLOW_REST := 0.20
 const GLOW_FULL := 0.46
@@ -66,6 +67,8 @@ var _print_tween: Tween
 var _ring := 1.0
 var _skin: Control
 var _glow: TextureRect
+var _motes: Control
+var _drawn := -1
 
 
 func _ready() -> void:
@@ -212,16 +215,23 @@ func _sap() -> TextureRect:
 	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	g.stretch_mode = TextureRect.STRETCH_SCALE
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	g.material = add
-	g.self_modulate.a = GLOW_FULL if UIKit.motion_off() else GLOW_REST
-	if not UIKit.motion_off():
-		var t := UIKit.bound_tween(g).set_loops()
-		t.set_trans(Tween.TRANS_SINE)
-		t.tween_property(g, "self_modulate:a", GLOW_FULL, UIKit.dur(2.6))
-		t.tween_property(g, "self_modulate:a", GLOW_REST, UIKit.dur(3.4))
+	var sap := ShaderMaterial.new()
+	sap.shader = load("res://assets/shaders/sap.gdshader")
+	sap.set_shader_parameter("rest", GLOW_FULL if UIKit.motion_off() else GLOW_REST)
+	sap.set_shader_parameter("full", GLOW_FULL)
+	g.material = sap
 	return g
+
+
+## Everything on the machine that lives by itself, on the world's own drawings.
+func _process(_delta: float) -> void:
+	if Feel.drawing == _drawn or UIKit.motion_off():
+		return
+	_drawn = Feel.drawing
+	if is_instance_valid(_glow):
+		(_glow.material as ShaderMaterial).set_shader_parameter("clock", fposmod(Feel.held(Feel.world), 3600.0))
+	if is_instance_valid(_motes):
+		_motes.queue_redraw()
 
 
 ## Whether two pictures come from the same place: both drawn, or both rendered.
@@ -229,7 +239,7 @@ static func one_hand(a: String, b: String) -> bool:
 	return a.get_extension() == b.get_extension()
 
 
-## What the caps let go of: a few points of light, rising off the top.
+## What the caps let go of: a few cut stars, rising off the top and turning over.
 func _spores() -> Control:
 	var c := Control.new()
 	c.name = "Spores"
@@ -237,17 +247,22 @@ func _spores() -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if UIKit.motion_off():
 		return c
+	_motes = c
 	c.draw.connect(func():
-		var now := Time.get_ticks_msec() / 1000.0 * Settings.animation_scale()
+		var now := Feel.held(Feel.world)
 		for i in SPORES:
 			var life := fposmod(now / (7.0 + i % 3) + i * 0.37, 1.0)
 			# From under the caps, on the left of the case and on the right.
 			var from := Vector2(0.20 + 0.026 * (i % 6), 0.10) if i < 6 else Vector2(0.67 + 0.035 * (i % 4), 0.11)
 			var at := (from + Vector2(0.02 * sin(now * 0.7 + i * 2.1), -0.17 * life)) * c.size
-			var r := 1.3 + (i % 3) * 0.5
-			c.draw_circle(at, r * 2.6, Color(PHOSPHOR, 0.14 * sin(PI * life)))
-			c.draw_circle(at, r, Color(PHOSPHOR, 0.8 * sin(PI * life))))
-	UIKit.bound_tween(c).set_loops().tween_callback(c.queue_redraw).set_delay(0.03)
+			# They swell and shrink, and never fade: they are cut out.
+			var r := (3.4 + (i % 3) * 1.4) * sin(PI * life)
+			if r < 0.6:
+				continue
+			var star := PackedVector2Array()
+			for k in 8:
+				star.append(at + Vector2.from_angle(PI * 0.25 * k + now * 0.6 + i) * r * (1.0 if k % 2 == 0 else 0.36))
+			c.draw_colored_polygon(star, PHOSPHOR))
 	return c
 
 
@@ -264,6 +279,7 @@ func _stir() -> void:
 	if _glow != null:
 		_glow.modulate.a = GLOW_BUSY
 		UIKit.bound_tween(_glow).tween_property(_glow, "modulate:a", 1.0, UIKit.dur(1.6))
+		(_glow.material as ShaderMaterial).set_shader_parameter("since", fposmod(Feel.held(Feel.world), 3600.0))
 
 
 ## Prints the current page on the tube — and nothing else on the screen, so a

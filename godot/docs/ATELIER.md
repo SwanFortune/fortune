@@ -138,8 +138,8 @@ n'importe quel éditeur. Il a cinq parties.
 "card_pierce": { "particles": "shards", "color": "element", "motion": "jolt", "haptic": "thud" }
 ```
 
-**`particles`**, les gerbes. Pour mettre ton dessin à la place du point flou
-provisoire, dépose un PNG dans `assets/particles/` et nomme-le dans `texture` :
+**`particles`**, les gerbes. Pour mettre ton dessin à la place du nôtre
+(du papier découpé, `art/ink/alive.py`), dépose un PNG dans `assets/particles/` et nomme-le dans `texture` :
 
 ```json
 "shards": { "texture": "eclat.png", "amount": 16, "lifetime": 0.5, ... }

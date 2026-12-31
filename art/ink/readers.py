@@ -6,12 +6,26 @@ over its element's colour, with its glyph small on the sill.
 Drawn on 384 x 512. The tray shows it about 96 wide, and on a phone cuts it nearly
 square: what matters stays between 62 and 450 from the top."""
 import sys
-sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "../blender"))
+sys.path.append(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "../blender"))                # last: there is a folk.py there too
 from cards_b import *
 from glyphs import ZODIAC, arc
 KEYS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"]
 GLYPH = dict(zip(KEYS, ZODIAC)); GLYPH["serpentarius"] = [[(-.42, -.85), (-.42, .25)] + arc(0, .25, .42, 180, 0) + [(.42, -.85)], [(-.95, .1), (-.65, -.2), (-.25, .1), (.2, -.2), (.6, .1), (.95, -.2)]]
 els = {k[7:]: v["element"] for k, v in json.load(open(os.path.join(HERE, "../../godot/data/base/art_manifest.json")))["assets"].items() if k.startswith("reader/")}
+class Virgo(Figure):
+    """Fair, freckled, exact. She has counted the ears."""
+    skin = "#f2cb98"; iris = "#3f5a34"; ew, eh = 21, 13; heavy = .55; nw, nb = 13, 5; mw, up, low = 21, 6, 9; lip = "#b8524a"; blush = .8; lash = 1
+    shape = [(0, 130), (44, 134), (76, 164), (81, 206), (77, 250), (62, 298), (38, 334), (17, 350), (0, 352)]; brow = [(14, 206), (32, 196), (58, 203)]; brow_w, brow_c = 7, "#7a4a1e"
+class Bearer(Figure):
+    """Aquarius: a brown, amused boy who has never been thirsty."""
+    skin, dusk, deep = "#a8663f", "#54202f", "#2e1026"; iris = "#2a120c"; mood = 1; ew, eh = 21, 14; heavy = .2; ny, nw, nb = 284, 19, 8; mw, up, low = 28, 8, 11; lip = "#a83a34"; blush = .5
+    shape = [(0, 130), (50, 134), (82, 162), (87, 208), (84, 254), (74, 300), (50, 334), (22, 348), (0, 350)]; brow = [(12, 208), (34, 196), (64, 204)]; brow_w = 10
+class Charmer(Figure):
+    """The thirteenth. Old, and the snake is older."""
+    skin, dusk, deep = "#dba674", "#60283a", "#34142c"; iris = "#5c7a3c"; ew, tilt, heavy, bag, lines = 21, 4, .3, .8, .7; ny, nw, nb, hook = 287, 15, 7, 4; mw, up, low = 25, 5, 7; lip = "#9a3a3a"; blush = .3
+    shape = [(0, 130), (46, 134), (78, 162), (82, 206), (72, 250), (64, 296), (42, 332), (18, 352), (0, 355)]; brow = [(10, 210), (32, 196), (62, 200)]; brow_w, brow_c = 9, "#4a3a40"
+
+
 NICHE = "M40 452V214C40 112 110 48 192 48C274 48 344 112 344 214V452Z"
 
 
@@ -66,10 +80,10 @@ def leo(): return [at(192, 240, lion(6, mane="#e8963c", dark=RUST, inner="#8a2f2
 
 def virgo():
     hair = both([(0, -124), (62, -118), (104, -60), (108, 20), (120, 90), (130, 150), (60, 170), (0, 170)])
-    fig = [locks(hair, "#c98a3a", AIR_D, strands=["M%s -40C%s 20 %s 80 %s 160" % (s * a, s * (a + 10), s * (a + 6), s * (a + 18)) for s in (-1, 1) for a in (88,)]), neck(), body("#7a9a86", "#2c4a44", detail=flat("M-54 132L0 230L54 132Z", PAPER) + hatch("M0 150L0 230L54 132Z", 38, 7, 3) + line("M-58 132L0 234L58 132", 6)), face(lids=.62, mouth=3), locks("M0 -122C-64 -126 -104 -80 -98 0C-90 -20 -88 -50 -60 -72C-40 -84 -14 -90 0 -102C14 -90 40 -84 60 -72C88 -50 90 -20 98 0C104 -80 64 -126 0 -122Z", "#c98a3a", AIR_D),
+    fig = [locks(hair, "#c98a3a", AIR_D, strands=["M%s -40C%s 20 %s 80 %s 160" % (s * a, s * (a + 10), s * (a + 6), s * (a + 18)) for s in (-1, 1) for a in (88,)]), neck(Virgo.skin, Virgo.dusk), body("#7a9a86", "#2c4a44", detail=flat("M-54 132L0 230L54 132Z", PAPER) + hatch("M0 150L0 230L54 132Z", 38, 7, 3) + line("M-58 132L0 234L58 132", 6)), who(Virgo, fat=1.5), locks("M0 -122C-64 -126 -104 -80 -98 0C-90 -20 -88 -50 -60 -72C-40 -84 -14 -90 0 -102C14 -90 40 -84 60 -72C88 -50 90 -20 98 0C104 -80 64 -126 0 -122Z", "#c98a3a", AIR_D),
         "".join(at(96 * math.sin(t) , -40 - 82 * math.cos(t), shape("M0 0C-12 -8 -12 -26 0 -36C12 -26 12 -8 0 0Z", EARTH if k % 2 else "#86a352", 4.6), r=math.degrees(t) + (24 if k % 2 else -24)) for k, t in enumerate([math.radians(a) for a in range(-75, 76, 15)])), "".join(at(96 * math.sin(t), -42 - 82 * math.cos(t), "".join(dot(11 * math.cos(a), 11 * math.sin(a), 8, PAPER, 4.4) for a in [k * 1.257 for k in range(5)]), dot(0, 0, 6.5, AIR, 3.4)) for t in [math.radians(a) for a in (-56, 0, 56)])]
     sheaf = "".join(at(0, 0, veins(0, 0, L, 6, 1.0, c), r=a) for a, L, c in ((-22, 150, "#f0bf58"), (18, 156, AIR), (-2, 172, "#f0bf58")))
-    return [at(192, 226, *fig, s=.86), at(98, 420, sheaf, s=1.0, r=-3), at(104, 384, hand("hold"), s=1.25, r=6), at(290, 456, at(0, 0, "".join(at(0, 0, veins(0, 0, L, 6, 1.0, c), r=a) for a, L, c in ((-16, 156, AIR), (20, 140, "#f0bf58")))), r=4)]
+    return [at(192, 226, *fig, s=.86), at(98, 420, sheaf, s=1.0, r=-3), at(104, 384, hand("hold", Virgo.skin), s=1.25, r=6), at(290, 456, at(0, 0, "".join(at(0, 0, veins(0, 0, L, 6, 1.0, c), r=a) for a, L, c in ((-16, 156, AIR), (20, 140, "#f0bf58")))), r=4)]
 
 
 def libra():
@@ -89,8 +103,8 @@ def scorpio():
     leg = lambda c, dx: "".join(limb([("M%s 316C%s 296 %s 300 %s 320L%s 384" % (x + dx, x + dx - 8 * z, x + dx + z * 16, x + dx + z * 26, x + dx + z * 38), 9)], c, 4.6) for x, z in ((158, -1.5), (182, -.7), (214, .7), (240, 1.5)))
     claw = lambda c, d: limb([("M44 30C30 40 4 40 0 14", 15)], c, 4.8) + lit("M-12 18C-40 -4 -40 -48 -12 -70C-14 -48 -10 -36 2 -26C8 -40 20 -48 32 -48C46 -20 32 14 8 22Z", c, d, "M4 -90H60V40H-2Z", 5.4, "M-12 -90H8V40H-14Z")
     bod = sm([(112, 306), (126, 280), (170, 266), (224, 268), (268, 284), (282, 306), (262, 328), (214, 342), (154, 338), (120, 326)])
-    o = [leg(FIRE_D, 14), at(112, 262, claw(FIRE_D, FIRE_D), s=.92, r=14), leg(FIRE, -4), "".join(seg(*t) for t in tail), at(208, 142, lit("M-16 12C-22 -10 -8 -26 0 -54C4 -26 22 -10 16 12C6 20 -6 20 -16 12Z", AIR, AIR_D, "M2 -60H30V30H2Z", 5), r=-112), lit(bod, FIRE, FIRE_D, "M90 312C160 330 230 322 300 300V360H90Z", 6, "M90 300C160 314 230 306 300 284V306C230 326 160 334 90 316Z", "".join(line("M%s 262C%s 290 %s 320 %s 346" % (x, x + 10, x + 10, x), 4) for x in (170, 200, 230, 256)), gap=6), dot(134, 296, 6.5, PAPER, 4), dot(134, 296, 2.6, INK), at(84, 322, claw(FIRE, FIRE_D), s=1.0, r=-12)]
-    return [at(4, -8, *o)]
+    o = [leg(FIRE_D, 14), at(158, 246, claw(FIRE_D, "#4a1420"), s=.84, r=22), leg(FIRE, -4), "".join(seg(*t) for t in tail), at(208, 142, lit("M-16 12C-22 -10 -8 -26 0 -54C4 -26 22 -10 16 12C6 20 -6 20 -16 12Z", AIR, AIR_D, "M2 -60H30V30H2Z", 5), r=-112), lit(bod, FIRE, FIRE_D, "M90 312C160 330 230 322 300 300V360H90Z", 6, "M90 300C160 314 230 306 300 284V306C230 326 160 334 90 316Z", "".join(line("M%s 262C%s 290 %s 320 %s 346" % (x, x + 10, x + 10, x), 4) for x in (170, 200, 230, 256)), gap=6), dot(134, 296, 6.5, PAPER, 4), dot(134, 296, 2.6, INK), at(82, 302, claw(FIRE, FIRE_D), s=1.12, r=-14)]
+    return [at(12, -8, *o)]
 
 
 def sagittarius():
@@ -125,11 +139,11 @@ def capricorn():
 
 
 def aquarius():
-    hair = both([(0, -124), (66, -118), (108, -60), (108, 30), (104, 90), (60, 104), (0, 90)])
-    fig = [locks(hair, "#3a2030", INK), neck(), body(WATER, WATER_D, detail=line("M-60 134C-30 190 30 190 60 134", 18) + line("M-60 134C-30 190 30 190 60 134", 8, PAPER)), face(d=JAW, lids=.45, mouth=3), locks("M0 -120C-64 -126 -106 -80 -100 -4C-90 -24 -88 -52 -60 -72C-30 -86 30 -86 60 -72C88 -52 90 -24 100 -4C106 -80 64 -126 0 -120Z", "#3a2030", INK), line("M-88 -62C-40 -84 40 -84 88 -62", 17), line("M-88 -62C-40 -84 40 -84 88 -62", 7, PAPER)]
-    jar = lit(sm([(-22, -58, 0), (22, -58, 0), (16, -42), (40, -22), (44, 10), (24, 42), (18, 52, 0), (-18, 52, 0), (-24, 42), (-44, 10), (-40, -22), (-16, -42)]), FIRE, FIRE_D, "M8 -80H60V70H4Z", 5.4, "M-10 -80H16V70H-14Z", line("M-50 -12H50M-50 12H50", 4) + line("M-44 6L-33 -6L-22 6L-11 -6L0 6L11 -6L22 6L33 -6L44 6", 5, AIR)) + shape("M-26 -66H26V-54H-26Z", AIR, 4.6)
-    w = lambda k, c, z: line("M%s 158C%s 176 %s 196 %s 226C%s 262 %s 290 %s 330C%s 370 %s 400 %s 460" % (238 + k, 288 + k, 318 + k, 312 + k, 300 + k, 330 + k, 318 + k, 304 + k, 326 + k, 316 + k), z, c)
-    return [at(170, 236, *fig, s=.86), w(0, INK, 56), w(0, "#5f8fbe", 46), w(-12, "#cfe0ea", 6), w(8, PAPER, 5), w(-1, WATER_D, 3.4), sleeve("M126 446C70 420 58 330 74 262C84 216 100 184 128 162", 38, WATER, WATER_D, 5.4, into=WATER), line("M108 156L142 180", 15), line("M108 156L142 180", 6.5, PAPER), at(204, 118, jar, r=118, s=1.02), at(150, 142, hand("open"), s=1.1, r=62)]
+    B = Bearer; ring_ = random.Random(3); curls = [(math.sin(t) * k * 92, -34 - math.cos(t) * k * 84, ring_.uniform(20, 27)) for k, n in ((1.02, 11), (.72, 7)) for t in [math.radians(-104 + 208 * i / (n - 1)) for i in range(n)]]
+    fig = [folk.clumps([c for c in curls], "#3a2030", INK, "#7a4a5c", 7, 14), neck(B.skin, B.dusk), body(WATER, WATER_D, detail=line("M-60 134C-30 190 30 190 60 134", 20) + line("M-60 134C-30 190 30 190 60 134", 9, PAPER)), who(B, fat=1.5), folk.clumps([(x * .92, y + 4, z * .92) for x, y, z in curls[1:10]], "#3a2030", INK, "#7a4a5c", 7, 14)]
+    jar = shape("M-30 -72H30V-54H-30Z", AIR, 5.4) + lit(sm([(-24, -56, 0), (24, -56, 0), (18, -42), (48, -20), (54, 16), (32, 50), (24, 62, 0), (-24, 62, 0), (-32, 50), (-54, 16), (-48, -20), (-18, -42)]), FIRE, FIRE_D, "M10 -80H70V80H4Z", 5.8, "M-14 -80H20V80H-18Z", line("M-60 -8H60M-60 20H60", 4.4) + line("M-54 13L-40 -1L-27 13L-13 -1L0 13L13 -1L27 13L40 -1L54 13", 5.4, AIR), gap=8)
+    w = lambda k, c, z: line("M%s 196C%s 206 %s 224 %s 252C%s 290 %s 320 %s 356C%s 392 %s 420 %s 470" % (296 + k, 316 + k, 322 + k, 318 + k, 308 + k, 328 + k, 320 + k, 310 + k, 324 + k, 318 + k), z, c)
+    return [at(142, 236, *fig, s=.80), w(0, INK, 60), w(0, "#5f8fbe", 48), w(-13, "#cfe0ea", 6.5), w(8, PAPER, 5.4), w(-2, WATER_D, 3.8), at(244, 208, jar, r=74, s=1.08), sleeve("M168 440C196 420 222 384 230 322", 42, "#24446e", WATER_D, 5.6, into="#24446e"), at(232, 268, limb([("M0 44V0", 24)], B.skin, 5) + hand("open", B.skin, w=5, cut=False), s=1.12, r=6), line("M210 318L254 324", 17), line("M210 318L254 324", 7.5, PAPER)]
 
 
 def pisces():
@@ -139,15 +153,15 @@ def pisces():
 
 def serpentarius():
     hair = both([(0, -122), (66, -116), (108, -56), (108, 40), (120, 110), (80, 130), (0, 100)])
-    fig = [locks(hair, "#d8cdb8", STONE), neck(), body(PLUM, NIGHT, detail=line("M-60 134L0 250L60 134", 20) + line("M-60 134L0 250L60 134", 9, AIR)), face(lids=.4, frown=3), locks("M0 -120C-64 -126 -106 -80 -100 -4C-90 -24 -88 -52 -60 -72C-34 -86 -12 -84 0 -98C12 -84 34 -86 60 -72C88 -52 90 -24 100 -4C106 -80 64 -126 0 -120Z", "#d8cdb8", STONE), line("M-92 -56C-40 -78 40 -78 92 -56", 17), line("M-92 -56C-40 -78 40 -78 92 -56", 7, AIR), dot(0, -72, 12, FIRE, 5)]
+    fig = [locks(hair, "#d8cdb8", STONE), neck(Charmer.skin, Charmer.dusk), body(PLUM, NIGHT, detail=line("M-60 134L0 250L60 134", 20) + line("M-60 134L0 250L60 134", 9, AIR)), who(Charmer, fat=1.5), locks("M0 -120C-64 -126 -106 -80 -100 -4C-90 -24 -88 -52 -60 -72C-34 -86 -12 -84 0 -98C12 -84 34 -86 60 -72C88 -52 90 -24 100 -4C106 -80 64 -126 0 -120Z", "#d8cdb8", STONE), line("M-92 -56C-40 -78 40 -78 92 -56", 17), line("M-92 -56C-40 -78 40 -78 92 -56", 7, AIR), dot(0, -72, 12, FIRE, 5)]
     G, GD = "#86a352", EARTH_D
     sn = "M70 176C52 210 96 226 84 270C72 312 66 348 120 356C176 364 190 316 236 322C286 330 316 350 318 304C320 262 288 250 306 212C316 190 340 176 324 150C314 134 298 136 288 144"
     snake = line(sn, 33) + line(sn, 23, G) + line(sn, 23, GD, 'stroke-dasharray="7 9" stroke-linecap="butt"').replace('stroke-linecap="round"', "", 1) + line(sn, 9, "#c9d48a")
     hd = at(284, 142, lit(sm([(20, -14), (0, -20), (-26, -12), (-44, 2), (-28, 14), (0, 18), (20, 12)]), G, GD, "M-50 4H30V30H-50Z", 5), dot(-14, -5, 5.4, GLOW, 3.4), dot(-14, -5, 2, INK), line("M-42 3H-26", 3.4), line("M-44 3L-60 0M-60 0L-68 -7M-60 0L-68 6", 3.6, FIRE), r=-8)
-    return [at(192, 224, *fig, s=.82), snake, shape("M70 176C60 168 62 150 72 136C80 150 84 164 78 178Z", G, 4.6), hd, at(76, 300, hand("hold"), s=1.3, r=8), at(312, 300, '<g transform="scale(-1 1)">%s</g>' % hand("hold", DUSK), s=1.3, r=-8)]
+    return [at(192, 224, *fig, s=.82), snake, shape("M70 176C60 168 62 150 72 136C80 150 84 164 78 178Z", G, 4.6), hd, at(76, 300, hand("hold", Charmer.skin), s=1.3, r=8), at(312, 300, '<g transform="scale(-1 1)">%s</g>' % hand("hold", Charmer.dusk), s=1.3, r=-8)]
 
 
 FIG = {f.__name__: f for f in (aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces, serpentarius)}
 if __name__ == "__main__":
     a = sys.argv[1:]; to = a.pop(a.index("--to") + 1) if "--to" in a else OUT; a = [x for x in a if x != "--to"]
-    save([("reader/" + k, niche(els[k], k, FIG[k](), disc=PLUM if k == "libra" else GLOW), 384, 512, False, 2.6) for k in a or FIG], 2, 86, to)
+    save([("reader/" + k, bolder(niche(els[k], k, FIG[k](), disc=PLUM if k == "libra" else GLOW)), 384, 512, False, 2.6) for k in a or FIG], 2, 86, to)

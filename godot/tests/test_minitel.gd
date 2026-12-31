@@ -338,7 +338,7 @@ func _test_the_sap_lies_on_the_machine() -> void:
 	screen._send()
 	await create_timer(0.3).timeout
 	check(get_processed_tweens().is_empty(), "with motion off nothing on the machine moves: %d still running" % get_processed_tweens().size())
-	check(screen._glow.self_modulate.a > 0.1 and screen._ring == 1.0, "with motion off the sap is lit, and the glass is still")
+	check(float(screen._glow.material.get_shader_parameter("rest")) > 0.1 and screen._glow.material.get_shader_parameter("clock") == null and screen._ring == 1.0, "with motion off the sap is lit, and the glass is still")
 	check(screen.one_hand("a.webp", "b.webp") and screen.one_hand("a.png", "b.png"), "two renders, or two drawings, go together")
 	check(not screen.one_hand("a.png", "b.webp"), "a drawing is not given a render's light")
 	screen.queue_free()

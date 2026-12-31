@@ -49,7 +49,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Nouvelle DA choisie par l'auteur (gravure de tarot dans la nuit et la lueur) :
       visiteurs, 56 cartes, signes, pièce, porte, Minitel, interface et mains refaits
       dans `art/ink/`. Référence : `art/ink/reference.webp`.
-- [ ] Deuxième tour : critique d'art, animation, téléphone, poids du téléchargement.
+- [x] Deuxième tour : visages des arcanes et des signes distincts, marques dessinées,
+      animation en papier découpé à 12 dessins par seconde, téléphone (un appui regarde,
+      un bouton pose), contenu du jeu allégé de moitié environ.
+- [ ] Troisième tour : apothicaire sans défilement sur téléphone, bagues toutes pareilles,
+      sons, clarté des règles, performance sur un vrai téléphone.
 - [x] On choisit la carte à brûler, et on ne paie que si elle brûle.
 
 ### 1. Erreurs nettes (UX, texte)

@@ -19,66 +19,6 @@ MOODS = (("", 0.0), ("-softer", .5), ("-mended", 1.0))
 
 
 # ---- the hand ------------------------------------------------------------------
-def mix(a, b, t):
-    p = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (a, b)]; return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(*p))
-def flip(P): return [(-p[0],) + tuple(p[1:]) for p in P]
-def move(P, dx=0, dy=0): return [(p[0] + dx, p[1] + dy) + tuple(p[2:]) for p in P]
-
-
-def run(P, closed=False, k=10):
-    """The curve through these points. A point with a third value is a corner."""
-    n = len(P); out = []; last = n if closed else n - 1
-    for i in range(last):
-        a, b = P[i], P[(i + 1) % n]; p = P[i - 1] if (i or closed) else a; q = P[(i + 2) % n] if (closed or i + 2 < n) else b
-        ta = (0, 0) if len(a) > 2 else ((b[0] - p[0]) / 6, (b[1] - p[1]) / 6); tb = (0, 0) if len(b) > 2 else ((q[0] - a[0]) / 6, (q[1] - a[1]) / 6)
-        c, d = (a[0] + ta[0], a[1] + ta[1]), (b[0] - tb[0], b[1] - tb[1])
-        for j in range(k):
-            t = j / k; u = 1 - t; out.append(tuple(u ** 3 * a[z] + 3 * u * u * t * c[z] + 3 * u * t * t * d[z] + t ** 3 * b[z] for z in (0, 1)))
-    if not closed: out.append(tuple(P[-1][:2]))
-    return out
-
-
-def pen(Q, closed=True): return "M" + "L".join("%.1f %.1f" % q for q in Q) + ("Z" if closed else "")
-def loop(P): return pen(run(P, True))
-def both(P):
-    """A symmetrical outline from its right half, top to bottom."""
-    return P + flip(P[::-1])
-
-
-def brush(P, w=4.0, ink=INK, a=.12, b=.12, peak=.5):
-    """A stroke that swells and thins, as a loaded brush does: every inside line is one."""
-    Q = run(P); n = len(Q) - 1; L, R = [], []
-    for i, (x, y) in enumerate(Q):
-        t = i / n; m = a + (1 - a) * math.sin(math.pi / 2 * t / peak) if t < peak else b + (1 - b) * math.sin(math.pi / 2 * (1 - t) / (1 - peak))
-        p, q = Q[max(0, i - 1)], Q[min(n, i + 1)]; dx, dy = q[0] - p[0], q[1] - p[1]; l = math.hypot(dx, dy) or 1; h = w * m / 2; L.append((x - dy / l * h, y + dx / l * h)); R.append((x + dy / l * h, y - dx / l * h))
-    return flat(pen(L + R[::-1]), ink)
-
-
-def between(A, B, n, w=2.4, ink=INK, **k):
-    """n strokes going from the curve A to the curve B: hair, a beard, folds."""
-    return "".join(brush([(p[0] + (q[0] - p[0]) * i / max(1, n - 1), p[1] + (q[1] - p[1]) * i / max(1, n - 1)) for p, q in zip(A, B)], w, ink, **k) for i in range(n))
-
-
-def cuts(E, long=24, gap=5.6, w=2.7, ang=218, ink=INK, vary=.35, seed=1):
-    """The half-shadow: a wedge at every step of the edge E, its thick end in the dark
-    and its point in the light. A gouge leaves this; a pattern of lines does not."""
-    r = random.Random(seed); Q = run(E); o = []; a = math.radians(ang); dx, dy = math.cos(a), -math.sin(a); step = 0
-    for p, q in zip(Q, Q[1:]):
-        # spaced by how far apart the cuts lie, not by how long the edge is
-        step += abs((q[0] - p[0]) * -dy + (q[1] - p[1]) * dx)
-        while step >= gap:
-            step -= gap; l = long * (1 - vary * r.random()); x, y = q; o.append("M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" % (x - dx * 4 - dy * w / 2, y - dy * 4 + dx * w / 2, x + dx * l, y + dy * l, x - dx * 4 + dy * w / 2, y - dy * 4 - dx * w / 2))
-    return flat("".join(o), ink)
-
-
-def solid(P, lit, dark, edge=None, more="", w=W, long=24, gap=5.6, rim=None, raw=False, ang=218, inner=""):
-    """One thing: its flat, its shadow to the right of `edge`, the cuts between, what is
-    drawn on it, its outline, and the light that catches its far side."""
-    d = P if raw else loop(P); o = [flat(d, lit)]; e = ""
-    if edge: E = run(edge); e = flat(pen([(E[0][0], -200)] + E + [(E[-1][0], 900), (700, 900), (700, -200)]), dark) + cuts(edge, long, gap, ang=ang)
-    o.append(inside(d, inner, e, more, brush(rim, 5, RIM) if rim else "")); o.append(line(d, w)); return "".join(o)
-
-
 def split(P, w0=0.0, w1=7.0, twigs=(), k=1.0, col=INK):
     """The break in them: angular, widest in the middle, with splinters."""
     n = len(P) - 1; L, R = [], []
@@ -98,7 +38,8 @@ def crack(P, m, w=8.0, twigs=()):
     P.append(S[-1]); twigs = [(i * 2, x * 1.25, y * 1.5) for i, x, y in twigs]
     edge = split(P, 1, w, twigs, 1.0)
     if m < .25: return split(P, 5, w + 4.5, twigs, 1.12, mix(DUSK, FLESH, .42)) + edge + split(P, 0, w * .34, (), 1, DEEP)
-    if m < .75: return split(P, 2, w + 2.5, twigs, 1.05) + split(P, 0, w * .66, (), 1, "#e8741c") + split(P, 0, w * .24, (), 1, GLOW)
+    # reached: on a phone the head is 200 pixels high, and an ember two of them wide was a scratch
+    if m < .75: return line(pen(P, False), 15, AMBER, 'opacity=".28"') + split(P, 3, w + 5.5, twigs, 1.12) + split(P, 1.5, w * 1.02, twigs, 1, "#f08a24") + split(P, 0, w * .46, (), 1, GLOW)
     x = sum(p[0] for p in P) / len(P); y = sum(p[1] for p in P) / len(P); r = max(p[1] for p in P) - min(p[1] for p in P)
     d = pen(P, False); i = "b%d" % (abs(hash(d)) % 99999)
     soft = '<filter id="%s" filterUnits="userSpaceOnUse" x="-200" y="40" width="400" height="400"><feGaussianBlur stdDeviation="7"/></filter>' % i

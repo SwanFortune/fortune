@@ -129,7 +129,7 @@ func _test_a_particle_drawing_loads_from_a_mod_folder() -> void:
 	check(tex != null and tex.get_width() == 8, "a PNG in user:// should load as the preset's drawing")
 	content.particles["probe"] = {"texture": "user://no_such_drawing.png"}
 	feel._textures.clear()
-	check(feel.texture_of("probe").get_width() == 32, "a missing drawing should fall back to the soft dot")
+	check(feel.texture_of("probe").get_width() == 32, "a missing drawing should fall back to the cut disc")
 	check(feel.problems().any(func(l): return l.contains("no_such_drawing")), "…and be reported")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	content.reload()
@@ -271,7 +271,7 @@ func _test_a_burst_lands_on_its_layer_and_frees_itself() -> void:
 		return
 	check(p.get_parent() != null and p.get_parent().name == "FeelLayer", "a burst belongs on Feel's layer, so it outlives a screen rebuild")
 	check(p.one_shot and p.emitting, "a burst should be one shot, and going")
-	check(p.texture != null, "with no drawing, a burst should still have the soft dot")
+	check(p.texture != null, "with no drawing, a burst should still have the cut disc")
 	await create_timer(p.lifetime + 1.5).timeout
 	check(not is_instance_valid(p), "a burst should be gone once it has finished")
 	done()
@@ -305,6 +305,55 @@ func _test_a_burst_without_a_place_is_not_made() -> void:
 	feel.play("coin")    # no target, no `at`: would go off in the corner
 	check(layer.get_child_count() == before, "a burst with nowhere to be should not be made")
 	check(not feel.haptic_log.is_empty(), "…but the moment should still be felt")
+	done()
+
+
+## A TABLE NOBODY TOUCHES IS DRAWN TWELVE TIMES A SECOND, not sixty: that is what a phone
+## pays for the room being alive. Anything that changes a little every frame takes it back
+## to sixty and nothing looks any different, which is why it is counted. With no screen
+## the engine counts no frames, so what is counted is the frames in which something on the
+## table drew itself again; a shader that asks for TIME does the same harm and is below.
+func _test_a_table_nobody_touches_is_hardly_drawn() -> void:
+	var run: Node = root.get_node("Run")
+	settings.set_value("animation_scale", 1.0)
+	root.size = Vector2i(1280, 720)
+	run.state = run.fresh("a quiet table")
+	run.pick_reader(0)
+	run.take_pick(0)
+	for i in run.state["options"].size():
+		if run.state["options"][i]["kind"] in ["sitter", "elite"]:
+			run.choose(i)
+			break
+	var c: Dictionary = content.get_card("Pour The Tea").duplicate(true)
+	c["exhaust"] = true
+	c["uid"] = "burnt"
+	run.state["f"]["hand"][0] = c
+	var table: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(table)
+	await create_timer(2.5).timeout
+	var frames := {}
+	for n in table.find_children("*", "CanvasItem", true, false):
+		n.draw.connect(func(): frames[Engine.get_process_frames()] = n.name)
+	await create_timer(1.0).timeout
+	check(frames.size() <= int(feel.DRAWINGS) + 6, "a second of a quiet table should be at most %d drawings, and something on it (%s) drew in %d frames" % [int(feel.DRAWINGS), ", ".join(PackedStringArray(_once_each(frames.values()))), frames.size()])
+	table.free()
+	done()
+
+
+func _once_each(names: Array) -> Array:
+	var out := {}
+	for n in names:
+		out[str(n)] = true
+	return out.keys()
+
+
+func _test_no_shader_asks_the_engine_for_the_time() -> void:
+	var asks := RegEx.create_from_string("\\bTIME\\b")
+	for file in DirAccess.get_files_at("res://assets/shaders"):
+		if not file.ends_with(".gdshader"):
+			continue
+		for line in FileAccess.get_file_as_string("res://assets/shaders/" + file).split("\n"):
+			check(asks.search(line.get_slice("//", 0)) == null, "%s asks for TIME, which has the engine draw every frame: use drawn_at, or a `clock` it is handed" % file)
 	done()
 
 
@@ -445,7 +494,7 @@ func _test_a_moment_moves_the_hands() -> void:
 	check(feel.gesture_on("left") == "", "and leave the left one resting, got '%s'" % feel.gesture_on("left"))
 	var after: float = feel.clock + feel.gesture_length(content.gestures["lay"]) + 0.05
 	check(feel.gesture_on("right", after) == "", "a gesture should be over once its last key has passed")
-	_same_pose(feel.hand_pose("left", after), feel.pose_of(content.gestures[feel.REST], after),
+	_same_pose(feel.hand_pose("left", after), feel.pose_of(content.gestures[feel.REST], feel.held(after)),
 		"a hand with nothing to do should be resting")
 	done()
 

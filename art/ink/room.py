@@ -89,7 +89,6 @@ def cuts(clip, edge, way, reach, gap=6.0, w=2.6, col=INK, wild=.35):
         for (x, y, a, b) in s for nx_, ny_ in [(-b, a)] for r in [reach * (1 - wild + 2 * wild * R.random())]])
 
 
-def ell(x, y, rx, ry=None): ry = ry or rx; return "M%.1f %.1f A%.1f %.1f 0 1 0 %.1f %.1f A%.1f %.1f 0 1 0 %.1f %.1fZ" % (x - rx, y, rx, ry, x + rx, y, rx, ry, x - rx, y)
 def box(x, y, w, h): return "M%.1f %.1fh%.1fv%.1fh%.1fZ" % (x, y, w, h, -w)
 def moon(x, y, r, fill, w=2.6, turn=0, fat=1.3): return '<g transform="translate(%s %s) rotate(%s)">%s</g>' % (x, y, turn, shape("M0 %.1f A%.1f %.1f 0 0 1 0 %.1f A%.1f %.1f 0 0 0 0 %.1fZ" % (-r, r, r, r, r * fat, r * fat, -r), fill, w))
 

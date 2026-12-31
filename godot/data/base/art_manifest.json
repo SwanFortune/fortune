@@ -737,7 +737,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "thumb",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-borrowed-ring": {
       "display": "A Borrowed Ring",
@@ -777,7 +777,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "back",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-glass-of-water": {
       "display": "A Glass Of Water",
@@ -787,7 +787,7 @@
       "mark_kind": "BOON",
       "notes": "",
       "on": "",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-long-white-line": {
       "display": "A Long White Line",
@@ -797,7 +797,7 @@
       "mark_kind": "SCAR",
       "notes": "",
       "on": "back",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-silver-ring": {
       "display": "A Silver Ring",
@@ -817,7 +817,7 @@
       "mark_kind": "SCAR",
       "notes": "",
       "on": "knuckles",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-steady-voice": {
       "display": "A Steady Voice",
@@ -827,7 +827,7 @@
       "mark_kind": "BOON",
       "notes": "",
       "on": "",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-thread-around-the-wrist": {
       "display": "A Thread Around The Wrist",
@@ -837,7 +837,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "wrist",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-thumb-ring": {
       "display": "A Thumb Ring",
@@ -857,7 +857,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "wrist",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-twelve-point-star": {
       "display": "A Twelve-Point Star",
@@ -867,7 +867,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "back",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/a-wheel-in-the-palm": {
       "display": "A Wheel In The Palm",
@@ -877,7 +877,7 @@
       "mark_kind": "SCAR",
       "notes": "",
       "on": "back",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/ash-rubbed-into-the-wrist": {
       "display": "Ash Rubbed Into The Wrist",
@@ -887,7 +887,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "wrist",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/salt-under-the-nails": {
       "display": "Salt Under The Nails",
@@ -907,7 +907,7 @@
       "mark_kind": "TATTOO",
       "notes": "",
       "on": "",
-      "status": "missing"
+      "status": "wip"
     },
     "mark/the-sergeants-thumb-ring": {
       "display": "The Sergeant's Thumb Ring",
@@ -937,7 +937,7 @@
       "mark_kind": "BOON",
       "notes": "",
       "on": "",
-      "status": "missing"
+      "status": "wip"
     },
     "prop/ash": {
       "anchor": "center",

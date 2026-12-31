@@ -7,6 +7,7 @@ shader_type canvas_item;
 
 uniform vec2 size = vec2(122.0, 158.0);
 uniform float unit = 1.0;    // how big a card's pixel is
+global uniform float drawn_at;   // not TIME: see project.godot
 uniform float alive = 1.0;   // 0 holds the fire still (animations off)
 uniform float phase = 0.0;   // no two cards burn alike
 uniform float lit = 1.0;     // the ember is out on a card that cannot be paid for
@@ -29,7 +30,7 @@ void vertex() { at = VERTEX; }
 
 void fragment() {
 	vec2 p = at / unit; vec2 s = size / unit;
-	float t = TIME * alive;
+	float t = drawn_at * alive;   // held, like the rest of the world
 	float edge = min(min(p.x, s.x - p.x), min(p.y, s.y - p.y));
 	// Deep where nothing is written: between the two numbers, and down the sides.
 	float mid = 1.0 - smoothstep(0.10, 0.28, abs(p.x / s.x - 0.46));

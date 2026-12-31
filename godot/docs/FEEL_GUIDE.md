@@ -7,9 +7,14 @@ MOTION and REPEAT are for tuning. `docs/ATELIER.md` is this guide in French.
 
 This is the handover for whoever gives the game its feel: the sparks when a
 card lands, a card that jolts as it goes through a wall, the rumble in a
-gamepad when the reading lands. The plumbing is done and tested. **Every
-preset in it is a placeholder**, tuned by eye with a procedural soft dot so
-there is something to replace. What it should look like is not decided here.
+gamepad when the reading lands. The plumbing is done and tested. What flies is
+drawn, cut from paper like the rest (`art/ink/alive.py`); sizes, timings and
+rumble are still set by eye and by number, and are yours to change.
+
+**The world is drawn twelve times a second**, on one clock (`Feel.drawing`):
+the person, the glow, the flame, the herbs, the particles. What the player
+holds is smooth. A shader must not use `TIME`, which has the engine redraw the
+whole screen every frame: use the global `drawn_at`, or a `clock` it is handed.
 
 Everything below is data, in `data/base/feel.json`. None of it needs code.
 The code is `autoload/Feel.gd`; the tests are `tests/test_feel.gd`.
@@ -55,10 +60,11 @@ colour `#rrggbb`, or empty for white. The particle texture is tinted by it.
             "speed": [160, 320], "gravity": [0, 120], "scale": [0.1, 0.3], "spin": 360 }
 ```
 
-- `texture`: **empty until there is a drawing.** A bare filename resolves
-  under `assets/particles/` (create the folder). Until then every preset uses a
-  32 px soft white dot, so `scale` is a fraction of 32 px. A white, or white on
-  transparent, drawing takes the tint best.
+- `texture`: a drawing under `assets/particles/`, or a `res://` or `user://`
+  path. Ours are strips of four 64 px frames, white with an ink edge, which take
+  the tint best. With none, a preset throws a plain cut disc of 32 px. `scale`
+  is a fraction of one frame.
+- `fps`: drawings a second, 12 unless it says otherwise.
 - `status`: `placeholder`, `wip` or `final`, the same words the audio uses.
   The credits count them.
 - `from`: `point` (the centre of what it came from), `area` (anywhere on it)

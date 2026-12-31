@@ -143,6 +143,16 @@ textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 
+[shader_globals]
+
+; The world's own time, held twelve times a second (autoload/Feel.gd). A shader that
+; asks for TIME makes the engine draw every frame there is, for as long as it is on the
+; screen: one burnt card in the hand cost a phone five times the battery.
+drawn_at={
+"type": "float",
+"value": 0.0
+}
+
 [importer_defaults]
 
 ; compress/mode 1 is LOSSY. The renders are lossy already, and kept without loss they

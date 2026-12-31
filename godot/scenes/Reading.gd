@@ -118,9 +118,10 @@ func _ready() -> void:
 	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(v)
+	_held = _the_hand_box()
 	var fit := func():
 		plate.size = Vector2(plate.custom_minimum_size.x,
-			minf(slot.size.y if not Shape.low() else maxf(slot.size.y, 208.0), v.get_combined_minimum_size().y + plate.get_combined_minimum_size().y))
+			minf(slot.size.y if not Shape.low() else _held.global_position.y - plate.global_position.y - 6.0, v.get_combined_minimum_size().y + plate.get_combined_minimum_size().y))
 	slot.resized.connect(fit)
 	v.minimum_size_changed.connect(fit)
 
@@ -129,18 +130,23 @@ func _ready() -> void:
 	var sim: Dictionary = Rules.simulate(Run.run_ctx(), f) if not f["cross"].is_empty() else {}
 
 	_the_person(f, root)
-	v.add_child(UIKit.block(I18n.sitter_field(f["sitter"], "name"), 22, UIKit.INK))
+	var who := UIKit.block(I18n.sitter_field(f["sitter"], "name"), 22, UIKit.INK)
+	v.add_child(who)
 	v.add_child(_the_state(f, sim))
-	v.add_child(_what_they_are(f))
+	_rules = _what_they_are(f)
+	v.add_child(_rules)
+	if Shape.low():
+		_the_fold(who, plate, f)
 	_the_notices(f, v)
 
-	_said_so_far(f, sim, page)
+	_said_so_far(f, sim, page if not Shape.low() else root)
 	# Room for what a card does, said over the card itself (_say_over()).
 	var clear := Control.new()
 	clear.custom_minimum_size.y = STRIP_ROOM * UIKit.text_scale
 	page.add_child(clear)
-	var held := _the_hand_box()
+	var held := _held
 	page.add_child(held)
+	held.item_rect_changed.connect(fit)
 	var hand_label := _the_strip(held)
 	var focus_on := _fill_the_hand(f, hand_label, held)
 	held.add_child(_the_say())
@@ -151,10 +157,14 @@ func _ready() -> void:
 	# focusable control, so without it nothing on the screen takes focus and a
 	# player without a mouse cannot reach READ IT to end the turn.
 	var say_it: Control = held.get_node("Say")
-	UIKit.focus_first(focus_on, say_it if Run.can_read() else self)
+	# NOT UNDER A FINGER, which has nothing to do with a place to start from: the first card
+	# stood up by itself after every tap, beside the one just touched.
+	if not Shape.by_touch:
+		UIKit.focus_first(focus_on, say_it if Run.can_read() else self)
 	_deal_in()
 	# Last, so they are over the page's containers: the things on the table.
 	_the_room_to_touch(root)
+	root.add_child(_over)
 
 
 ## WHO IS SITTING THERE, across the table: scenes/Sitter.gd. On the Room and under
@@ -188,6 +198,62 @@ func _what_they_are(f: Dictionary) -> Control:
 	if job != null:
 		row.add_child(job)
 	return row
+
+
+## ON A PHONE THE TWO RULES FOLD AWAY. They are what there is to read when somebody sits
+## down; after that they stood in front of the parlour all evening. They go when a card is
+## looked at, so that there is one note at a time, and a tap on the plate has them back.
+func _the_fold(who: Label, plate: Control, f: Dictionary) -> void:
+	var head := UIKit.hbox(8)
+	head.name = "Head"
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := who.get_parent()
+	v.remove_child(who)
+	head.add_child(who)
+	v.add_child(head)
+	v.move_child(head, 0)
+	var turn := Control.new()
+	turn.name = "Turn"
+	turn.custom_minimum_size = Vector2(16, 16) * UIKit.text_scale
+	turn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	turn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	turn.draw.connect(func():
+		var s := turn.size
+		var up := s.y * (0.35 if _rules.visible else -0.35)
+		turn.draw_polyline(PackedVector2Array([Vector2(1, s.y * 0.5 + up * 0.5), Vector2(s.x * 0.5, s.y * 0.5 - up * 0.5), Vector2(s.x - 1, s.y * 0.5 + up * 0.5)]), UIKit.GOLD, 2.5, true))
+	_rules.visibility_changed.connect(turn.queue_redraw)
+	head.add_child(turn)
+	# Wider while it is open, up to the light behind them: the longest pair of rules is
+	# five lines, and there is room for four.
+	var wide := func():
+		plate.custom_minimum_size.x = (PLATE_WIDTH + (66.0 if _rules.visible else 0.0)) * UIKit.text_scale
+	_rules.visibility_changed.connect(wide)
+	_rules.visible = f["cross"].is_empty() and _told != _visit()
+	wide.call()
+	plate.mouse_filter = Control.MOUSE_FILTER_STOP
+	for c in plate.find_children("*", "Control", true, false):
+		if c is Label and _rules.is_ancestor_of(c):
+			# Set close: the plate stops short of the cards.
+			c.add_theme_constant_override("line_spacing", -5)
+		if c is Container or c is Label:
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE if not c is ScrollContainer else Control.MOUSE_FILTER_PASS
+	plate.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			var show := not _rules.visible
+			_put_down()
+			_rules.visible = show
+			if not show:
+				_told = _visit())
+
+
+## Whose rules have been read and put away, across the rebuilds of this screen.
+static var _told := ""
+var _rules: Control
+var _held: Control
+
+
+func _visit() -> String:
+	return "%s|%s|%s" % [Run.state.get("seed", ""), Run.state.get("night", 0), Run.state.get("step", 0)]
 
 
 ## WHERE THE READING STANDS: how far they have come, and how many readings are left.
@@ -334,14 +400,16 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	cross_box.alignment = FlowContainer.ALIGNMENT_CENTER
 	cross_box.add_theme_constant_override("h_separation", 6)
 	cross_box.add_theme_constant_override("v_separation", 4)
+	v.add_child(cross_box)
 	if low:
-		var beside := MarginContainer.new()
-		beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		beside.add_theme_constant_override("margin_left", int(_plate_right()))
-		beside.add_child(cross_box)
-		v.add_child(beside)
-	else:
-		v.add_child(cross_box)
+		# At the top, past the person: it was at the height of their eyes.
+		cross_box.alignment = FlowContainer.ALIGNMENT_BEGIN
+		cross_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		cross_box.anchor_left = 0.5
+		cross_box.offset_left = FACE_HALF
+		cross_box.offset_right = -14.0
+		cross_box.offset_top = 58.0 * UIKit.text_scale
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
 		var row: Dictionary = sim["rows"][i] if i < sim.get("rows", []).size() else {}
@@ -411,33 +479,138 @@ func _the_strip(held: Control) -> Label:
 	strip.name = "Strip"
 	strip.modulate.a = 0.0
 	strip.z_index = 2
-	held.add_child(strip)
+	# OVER THE THINGS IN THE ROOM, which are over the page: the button lay on the Minitel,
+	# and a finger on LAY IT dialled it. What is drawn on top (z_index) is not what is
+	# pressed first; the order in the tree is.
+	_over = Control.new()
+	_over.name = "Over"
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	held.item_rect_changed.connect(func(): _over.position = held.global_position)
+	_over.add_child(strip)
 	var l := UIKit.label("", 15, UIKit.INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Shape.low():
+		l.add_theme_constant_override("line_spacing", -5)
 	strip.add_child(l)
+	# WHAT A FINGER LAYS IT WITH: a tap looks and a button takes, as everywhere else. A
+	# second tap on the card still lays it, for whoever has found that out.
+	_put = UIKit.button(I18n.t("LAY IT"), func():
+		if is_instance_valid(_up) and _up.has_meta("uid"):
+			_lay(str(_up.get_meta("uid"))))
+	_put.name = "Put"
+	_put.visible = false
+	_put.focus_mode = Control.FOCUS_NONE
+	_put.z_index = 2
+	UIKit.style_primary(_put)
+	_over.add_child(_put)
 	return l
 
 
 ## Puts `text` over `face`, on one line or two, and inside the window.
 func _say_over(l: Label, face: Control, text: String) -> void:
 	var strip: Control = l.get_parent()
-	var held: Control = strip.get_parent()
+	var held := _held
 	l.set_meta("of", face.get_instance_id())
 	# THE LINES ARE BROKEN HERE, not by the label. A label that wraps says how tall it is
 	# at the width it HAS, and before it is laid out that is none: one word to a line,
 	# and a black panel from the hand to the ceiling over every card whose words ran to
 	# a second line.
-	l.text = _in_lines(text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), STRIP_WIDTH * UIKit.text_scale)
+	var low := Shape.low()
+	var takes: bool = low and face.focus_mode == Control.FOCUS_ALL
+	var beside := _put.get_combined_minimum_size().x + 4.0 if takes else 0.0
+	var half := held.size.x * 0.5
+	var widest := STRIP_WIDTH * UIKit.text_scale
+	if low and half > FACE_HALF:
+		widest = minf(widest, half - FACE_HALF - beside - 24.0)
+	l.text = _in_lines(text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), widest)
 	strip.size = strip.get_combined_minimum_size()
+	if takes:
+		strip.size.y = maxf(strip.size.y, 44.0)
 	var mid := face.global_position.x + UIKit.card_face_size().x * 0.5 - held.global_position.x
-	# On a phone the plate about the person comes down as far as the cards.
-	var from := maxf(0.0, _plate_right() - held.global_position.x) if Shape.low() else 0.0
-	strip.position = Vector2(clampf(mid - strip.size.x * 0.5, from, maxf(from, held.size.x - strip.size.x)),
+	var from := 0.0
+	var to := held.size.x - strip.size.x - beside
+	if low:
+		# ON THIS SIDE OF THEIR FACE OR ON THAT ONE, never over it: a phone has no room
+		# between the cards and their chin.
+		if mid < half:
+			to = minf(to, half - FACE_HALF - strip.size.x - beside)
+		else:
+			from = half + FACE_HALF
+	strip.position = Vector2(clampf(mid - (strip.size.x + beside) * 0.5, from, maxf(from, to)),
 		-strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0).round()
 	# Not over a card that is still face down: _settle() shows it.
-	strip.modulate.a = 0.0 if face.has_meta("_dealing") else 1.0
+	_show_strip(not face.has_meta("_dealing"))
+	_put.visible = takes
+	_put.position = strip.position + Vector2(strip.size.x + 4.0, 0.0)
+	_put.size = Vector2(beside - 4.0, strip.size.y)
+	if low and _rules.visible:
+		_rules.visible = false
+		_told = _visit()
 	if is_instance_valid(_sitter) and held.size.x > 0.0:
 		_sitter.look = (mid / held.size.x - 0.5) * 2.4
+
+
+## The card standing up, if one is. ONE AT A TIME: the focus was on one and the pointer on
+## another, both stood up, and only one of them was what the strip was about.
+var _up: Control
+var _put: Button
+
+## Where the strip and its button are: over the room, at the hand.
+var _over: Control
+
+## Half of what the person takes of the width of a phone, from the middle.
+const FACE_HALF := 84.0
+
+
+## Nothing is being looked at.
+func _put_down() -> void:
+	if not is_instance_valid(_up):
+		return
+	if _up.has_focus():
+		_up.release_focus()
+	else:
+		_away(_up)
+
+
+## `face` is no longer looked at, and whatever has the focus in the hand is again.
+func _away(face: Control) -> void:
+	if not is_instance_valid(face) or face.has_focus() or _up != face:
+		return
+	_up = null
+	_raise(face, 1.0)
+	_show_strip(false)
+	_put.visible = false
+	for uid in _faces:
+		var other = _faces[uid]
+		if is_instance_valid(other) and other != face and (other as Control).has_focus():
+			(other.get_meta("look") as Callable).call()
+
+
+## Under a finger it takes the tap while it shows, or reading the words again would press
+## what they are lying on.
+func _show_strip(on: bool) -> void:
+	var strip: Control = _over.get_node("Strip")
+	strip.modulate.a = 1.0 if on else 0.0
+	strip.mouse_filter = Control.MOUSE_FILTER_STOP if on and Shape.low() else Control.MOUSE_FILTER_IGNORE
+
+
+## `face` stands up, and whichever was up sits down.
+func _stand(face: Control, lift: float) -> void:
+	if is_instance_valid(_up) and _up != face:
+		_raise(_up, 1.0)
+	_up = face
+	face.set_meta("lift", lift)
+	_raise(face, lift)
+
+
+## A finger put down on nothing puts the card down.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and Shape.by_touch and is_instance_valid(_up):
+		var at: Vector2 = (event as InputEventMouseButton).position
+		for thing in _faces.values() + [_put, _over.get_node("Strip")]:
+			if is_instance_valid(thing) and (thing as Control).is_visible_in_tree() and (thing as Control).modulate.a > 0.0 and (thing as Control).get_global_rect().grow(6.0).has_point(at):
+				return
+		_put_down()
 
 
 ## `text` on one line if it is no wider than `widest`, or on as few even ones as it takes.
@@ -493,6 +666,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 	if alone:
 		var only: Dictionary = f["hand"][0]
 		var face := _lift(held, only, int(only.get("cost", 0)) <= int(f["energy"]))
+		face.set_meta("uid", only["uid"])
 		_inspect(face, hand_label, 1.0)
 		if just_drawn.has(only["uid"]):
 			_will_deal(face)
@@ -526,6 +700,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 		for c in f["hand"]:
 			var afford := int(c.get("cost", 0)) <= int(f["energy"])
 			var face := UIKit.card_face(c, _lay.bind(c["uid"]), afford)
+			face.set_meta("uid", c["uid"])
 			_inspect(face, hand_label)
 			fan.add_child(face)
 			_faces[c["uid"]] = face
@@ -599,22 +774,25 @@ func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
 	# leaves the other's handler holding a dead reference — which Godot nulls and
 	# then calls the body with anyway.
 	face.pivot_offset = Vector2(UIKit.card_face_size().x * 0.5, UIKit.card_face_size().y)
-	for signal_name: String in ["mouse_entered", "focus_entered"]:
-		face.connect(signal_name, func():
-			if not is_instance_valid(into):
-				return
+	var look := func():
+		if is_instance_valid(into):
+			_stand(face, lift)
 			_say_over(into, face, full)
-			_raise(face, lift)
-		)
+	face.set_meta("look", look)
+	face.focus_entered.connect(look)
+	face.mouse_entered.connect(func():
+		# The pointer brings the focus with it, or the card that has it keeps its gold
+		# beside the one being pointed at. Without the sound of a key moving.
+		if face.focus_mode == Control.FOCUS_ALL and not face.has_focus() and not Shape.by_touch:
+			face.set_meta("quiet", true)
+			face.grab_focus()
+			face.remove_meta("quiet")
+		else:
+			look.call())
+	# Leaving card A fires AFTER entering card B when the pointer slides between them:
+	# _away() asks whether this card is still the one being shown.
 	for signal_name: String in ["mouse_exited", "focus_exited"]:
-		face.connect(signal_name, func():
-			# Only if this card is still the one being shown: leaving card A
-			# fires AFTER entering card B when the pointer slides between them,
-			# so clearing unconditionally blanks the text just asked for.
-			if is_instance_valid(into) and into.get_meta("of", 0) == face.get_instance_id():
-				(into.get_parent() as Control).modulate.a = 0.0
-			_raise(face, 1.0)
-		)
+		face.connect(signal_name, _away.bind(face))
 
 
 ## The gap between two cards in a hand that fits, and the least of a card that
@@ -654,6 +832,8 @@ func _fit_fan(fan: Control) -> void:
 		gap = (fan.size.x - n * card_w) / float(n - 1)
 		gap = maxf(gap, -card_w * (1.0 - CARD_MIN_SHOWS))
 	var want := int(floor(gap))
+	for child in fan.get_children():
+		UIKit.pack_figures(child, want < 0)
 	if fan.get_theme_constant("h_separation") != want:
 		fan.add_theme_constant_override("h_separation", want)
 
@@ -1135,11 +1315,10 @@ func _deal_after(faces: Array, frames: int) -> void:
 ## Once a dealt card has turned over: if the pointer or the focus is already on
 ## it, it comes up as any card under them does. _raise() waited for it.
 func _settle(face: Control) -> void:
-	if is_instance_valid(face) and (face.has_focus() or face.get_global_rect().has_point(face.get_global_mouse_position())):
-		_raise(face, CARD_LIFT)
-	var strip: Control = find_child("Strip", true, false)
-	if is_instance_valid(face) and strip != null and strip.get_child(0).get_meta("of", 0) == face.get_instance_id():
-		strip.modulate.a = 1.0
+	if is_instance_valid(face) and face == _up:
+		_raise(face, float(face.get_meta("lift", CARD_LIFT)))
+	if is_instance_valid(face) and _over.get_node("Strip").get_child(0).get_meta("of", 0) == face.get_instance_id():
+		_show_strip(true)
 
 
 ## One click per card dealt, staggered to match the deal animation. Uses the
@@ -1273,6 +1452,7 @@ func _read_it() -> void:
 		_finish_read()
 		return
 	_revealing = true
+	_put_down()
 	_reveal()
 
 
@@ -1314,11 +1494,14 @@ func _reveal() -> void:
 		if is_instance_valid(chip):
 			under = maxf(under, chip.get_global_rect().end.y)
 			chip.modulate.a = 0.35
-	var from := _plate_right() if low else 0.0
-	var spot := Vector2((from + size.x) * 0.5, under + (6.0 if low else 18.0))
-	var sum := _big(over, 46 if low else 74, UIKit.GOLD.lightened(0.15), "bold")
-	var why := _big(over, 15 if low else 19, UIKit.INK, "bold")
-	var tall := (56.0 if low else 90.0) * UIKit.text_scale
+	# On a phone, on the cloth the hand has just left: what a card does is found out here,
+	# and it was written in small letters across the light of the Minitel.
+	var spot := Vector2(size.x * 0.5, under + 18.0)
+	if low and hand != null:
+		spot.y = hand.global_position.y + 24.0
+	var sum := _big(over, 74, UIKit.GOLD.lightened(0.15), "bold")
+	var why := _big(over, 19, UIKit.INK, "bold")
+	var tall := 90.0 * UIKit.text_scale
 	sum.position = spot - Vector2(sum.size.x * 0.5, 0.0)
 	why.position = spot + Vector2(-why.size.x * 0.5, tall)
 

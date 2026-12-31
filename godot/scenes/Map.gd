@@ -235,7 +235,7 @@ func _agenda(st: Dictionary) -> Control:
 	# Spaced, not flush: a promise long enough to wrap needs a gap under it or
 	# the next hour reads as part of the same sentence.
 	var col := UIKit.vbox(6)
-	col.custom_minimum_size.x = (112.0 if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
+	col.custom_minimum_size.x = (132.0 if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(UIKit.block(I18n.t("THE EVENING"), 11, UIKit.GOLD))
 
@@ -256,9 +256,17 @@ func _agenda(st: Dictionary) -> Control:
 			# result — and the whole run is about which of them went home
 			# whole, so that is what the page records.
 			var tint: Color = {"mended": UIKit.GREEN, "left": UIKit.RED}.get(str(done.get("outcome", "")), UIKit.DIM)
-			var line := UIKit.block(_who_it_was(done), 12, tint)
-			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(line)
+			if Shape.low() and str(done.get("kind", "")) == "break":
+				# The column is narrower than the word: APOTHICAIR, and an E under it.
+				row.add_child(_mark_of("shop" if bool(done.get("shop", false)) else "event", 20, tint))
+			else:
+				var line := UIKit.block(_who_it_was(done), 12, tint)
+				line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				if Shape.low():
+					# One hour, one line: eight of two came down past the edge.
+					line.autowrap_mode = TextServer.AUTOWRAP_OFF
+					line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				row.add_child(line)
 		else:
 			var offers: Array = slot.get("offers", [])
 			row.tooltip_text = _promise(offers)

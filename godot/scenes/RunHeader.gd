@@ -159,11 +159,18 @@ static func _stat(caption: String, value: String, color: Color, tip: String) -> 
 	return row
 
 
+## A chip a finger can find. They are eighteen of a phone's units high, and a finger is
+## twice that: what is pressed is larger than what is drawn, over the bar and under it.
+class Chip extends Button:
+	func _has_point(at: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow_individual(4, 12, 4, 14).has_point(at) if Shape.low() else Rect2(Vector2.ZERO, size).has_point(at)
+
+
 static func _chip(text: String, on_pressed: Callable) -> Control:
-	var b := Button.new()
+	var b := Chip.new()
 	b.text = text
 	b.pressed.connect(on_pressed)
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", int(round((14 if Shape.low() else 13) * UIKit.text_scale)))
 	# The same surface as every other button at three fifths of the treatment:
 	# these sit above the game and should not shout.
 	UIKit.style_button(b, 0.6)

@@ -47,6 +47,10 @@ vec3 off(int i, vec2 p) {
 
 void fragment() {
 	vec2 at = UV * quad;
+	// Most of the quad is table. Nothing of a hand is further than this from its middle,
+	// but the arm, which leaves downward.
+	vec2 mid = at - axis.xy; vec2 along_ = normalize(axis.zw);
+	if (dot(mid, mid) > unit * unit * 1.10 || (abs(dot(mid, vec2(-along_.y, along_.x))) > unit * 0.62 && dot(mid, along_) < -unit * 0.25)) { discard; }
 	// The hand that cut it was not a machine.
 	vec2 p = at + (vec2(noise(at / unit * 15.0), noise(at / unit * 15.0 + 31.0)) - 0.5) * unit * 0.011;
 	float px = 0.7;
@@ -67,6 +71,11 @@ void fragment() {
 	float mine = -1.0;
 	for (int f = 0; f < DIGITS; f++) {
 		float d = 1e5; float along = 0.0; float turn = 0.0; float near = 1e5;
+		// A finger is worked out only round itself: three joints, their wrinkles and two
+		// edges, for every pixel of the quad, was most of what a hand cost.
+		vec2 foot = bone[PALM + f * JOINTS].xy; vec2 reach_ = bone[PALM + f * JOINTS + 2].zw - foot;
+		vec2 apart = p - foot - reach_ * clamp(dot(p - foot, reach_) / max(dot(reach_, reach_), 1.0), 0.0, 1.0);
+		if (dot(apart, apart) > unit * unit * 0.045) { continue; }
 		for (int j = 0; j < JOINTS; j++) {
 			vec3 o = off(PALM + f * JOINTS + j, p);
 			d = melt(d, o.x, unit * 0.012);

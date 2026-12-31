@@ -112,7 +112,7 @@ def ground(el, x=192, y=144, r=104, kind="disc", n=16, turn=0.0):
     c, d, l = G[el]; o = [flat("M-20 -20H404V308H-20Z", d)]
     q = lambda r0, r1, m, x=x, y=y: poly(*[(x + (r1 if i % 2 else r0) * math.cos(math.pi * i / m + turn), y + (r1 if i % 2 else r0) * math.sin(math.pi * i / m + turn)) for i in range(2 * m)])
     o.append(flat(poly((54, 0), (54, -9), (330, -9), (330, 0), (362, 17), (384, 42), (393, 42), (393, 246), (384, 246), (363, 270), (330, 288), (330, 297), (54, 297), (54, 288), (21, 271), (0, 246), (-9, 246), (-9, 42), (0, 42), (22, 18)), c))
-    o.append(hatch("M404 60V308H40C190 300 330 220 404 60Z", 38, 9, 3.2, d))
+    o.append(gouge("M404 60V308H40C190 300 330 220 404 60Z", 38, 10, 5.4, d, .5))
     if kind == "disc": o += [flat(oval(x, y, r), l)]
     if kind == "sun": o += [flat(q(r * .80, r * 1.14, n), l)]
     if kind == "ring": o += [flat(oval(x, y, r), l), flat(oval(x, y, r - 11), c), flat(oval(x, y, r - 19), l)]
@@ -169,12 +169,13 @@ def _(el): return [ground(el, 200, 120, 112, "sun", 14), flat("M-10 238C90 222 3
 
 
 @card("set-down-the-cloth", "none")
-def _(el):  # in the air, just before it is a table
-    c = "M62 66C110 104 270 104 322 66C338 120 330 170 352 232C318 214 306 262 268 242C240 226 222 268 190 250C158 232 142 268 112 246C84 228 66 256 30 232C52 180 46 120 62 66Z"
-    z = "M34 206C70 226 84 200 114 220C144 238 160 206 190 224C222 240 238 200 270 216C306 232 318 188 346 208"
-    o = [ground(el, 192, 130, 118), lit(c, PAPER, PAPER_D, THICK, (10, 0), 10), inside(c, line(z, 26, FIRE), line("M37 190C70 208 84 182 114 202C144 220 160 188 190 206C222 222 238 182 270 198C306 214 318 170 344 190", MID), "".join(shape(poly((x - 13, y + 13), (x, y - 11), (x + 13, y + 13)), PAPER, 2.8) for x, y in ((56, 213), (86, 209), (116, 218), (146, 224), (176, 217), (206, 224), (236, 217), (266, 211), (296, 217), (326, 202))))]
-    o += [line(d, MID) for d in ("M84 92C100 130 84 170 92 200", "M140 98C152 130 138 170 146 206", "M250 98C240 130 256 166 246 200", "M300 88C292 126 306 156 300 192")] + [inside(c, hatch("M250 90C240 130 256 166 246 210L270 214C276 160 262 130 276 92Z", 38, 6.4, 2.5), hatch("M140 98C152 130 138 170 146 210L164 212C156 160 168 130 160 98Z", 38, 6.4, 2.5)), line(c, THICK)]
-    return o + [pinch(x=316, y=64, s=.82, r=-12), pinch(x=68, y=64, s=.82, r=12, flip=-1)]
+def _(el):  # two corners still held, and under it already a table
+    top = "M84 92C150 100 236 100 300 92L356 164C240 176 142 176 28 164Z"; drop = "M28 164C142 176 240 176 356 164C360 190 356 214 350 232C322 216 306 246 272 232C244 220 224 250 192 236C160 222 140 250 112 234C78 218 62 246 34 232C26 212 24 190 28 164Z"
+    leg = lambda x, k: bar(x, 200, x + k, 300, 26, "#7a3a34", "#3c1622")
+    z = "M30 206C64 212 82 190 112 206C140 222 160 196 192 210C224 222 244 194 272 206C306 218 322 192 354 206"
+    o = [ground(el, 192, 110, 118), flat("M-10 262H400V300H-10Z", NONE_D), line("M-10 262H400", MID), leg(66, -4), leg(318, 4), lit(drop, PAPER, PAPER_D, THICK, (10, 4), 10), inside(drop, line(z, 24, FIRE), "".join(shape(poly((x - 12, y + 11), (x, y - 11), (x + 12, y + 11)), PAPER, 2.8) for x, y in ((56, 205), (86, 200), (116, 208), (146, 210), (176, 206), (206, 212), (236, 206), (266, 204), (296, 210), (326, 202)))), line(drop, THICK)]
+    o += [shape(top, "#f7ebcd"), inside(top, line("M100 106C160 112 226 112 284 106L326 152C230 162 150 162 58 152Z", 5, FIRE), gouge("M250 80C262 110 290 150 330 180H380L320 80Z", 38, 8, 4)), line(top, THICK), "".join(line(d, MID) for d in ("M112 180C108 196 112 208 108 224", "M192 184C196 200 190 212 194 228", "M272 180C276 196 270 208 276 222"))]
+    return o + [at(192, 126, spark(0, 0, 17, 8, AIR, .2, .6), dot(0, 0, 6, GLOW, THIN)), pinch(x=304, y=90, s=.84, r=-14), pinch(x=80, y=90, s=.84, r=14, flip=-1)]
 
 
 @card("light-the-lamp", "none")
@@ -361,9 +362,10 @@ def _(el):  # little fingers: there is no going back on that
 
 @card("send-them-out-the-back-door", "fire")
 def _(el):
-    o = [ground(el, 192, 130, 130, "none"), shape("M112 28H282V270H112Z", "#24335e"), inside("M112 28H282V270H112Z", dot(236, 84, 34, GLOW, MID), "".join(star(x, y, 1.2) for x, y in ((140, 58), (176, 104), (262, 150), (150, 150))), shape("M100 214C160 200 230 204 290 216V280H100Z", "#4a5f94", MID), flat("M170 280C180 250 210 236 200 208H226C236 240 250 256 262 280Z", GLOW))]
+    o = [ground(el, 192, 130, 130, "none"), shape("M112 28H282V270H112Z", "#24335e"), inside("M112 28H282V270H112Z", dot(226, 88, 46, GLOW, MID), "".join(star(x, y, 1.4) for x, y in ((136, 58), (150, 118), (136, 178))), shape("M100 214C160 200 230 204 290 216V280H100Z", "#4a5f94", MID), flat("M170 280C180 250 210 236 200 208H226C236 240 250 256 262 280Z", GLOW))]
     man = blob([(198, 106), (216, 112), (220, 132), (236, 150), (246, 200), (250, 236), (216, 242), (170, 236), (168, 196), (174, 152), (188, 134), (186, 116)], .15)
-    o += [shape(man, "#1f1430"), inside(man, line("M224 140C238 160 242 200 246 236", 6, RIM)), lit("M180 112C186 104 220 104 226 112L238 118C214 126 192 126 170 118Z", "#1f1430", INK, MID, (0, 0), 0), line("M192 240L188 258M224 240L230 258", 11), lit(poly((238, 204), (270, 204), (270, 232), (238, 232)), AMBER, RUST, MID, (4, 3), 4)]
+    fig = [shape(man, "#1f1430"), inside(man, line("M224 140C238 160 242 200 246 236", 6, RIM)), lit("M180 112C186 104 220 104 226 112L238 118C214 126 192 126 170 118Z", "#1f1430", INK, MID, (0, 0), 0), line("M192 240L188 258M224 240L230 258", 11), lit(poly((238, 204), (270, 204), (270, 232), (238, 232)), AMBER, RUST, MID, (4, 3), 4)]
+    o.append(inside("M112 28H282V282H112Z", at(-46, -52, *fig, s=1.22)))
     return o + [lit("M96 10H298V28H112V276H96Z", PAPER, PAPER_D, THICK, (4, 3), 4), lit("M282 28H298V276H282Z", PAPER, PAPER_D, THICK, (4, 0), 4), lit("M112 28L36 -8V306L112 270Z", "#7a3a34", "#4a1a26", THICK, (8, 0), 8), line("M98 52L52 32V136L98 138ZM98 160L52 160V268L98 248Z", MID), dot(100, 150, 7, AMBER, MID), lit("M66 270H330L356 300H40Z", PAPER, PAPER_D, THICK, (4, 8), 5)]
 
 
@@ -387,10 +389,10 @@ def _(el):
 
 
 @card("tell-them-to-have-it-out", "fire")
-def _(el):  # arms of the household
-    pan = at(192, 146, bar(0, 30, 0, 176, 22, "#4a3442", INK), lit(oval(0, -48, 80), "#4a3442", INK, THICK, (9, 5), 9), shape(oval(0, -48, 58), "#1f1430", MID), inside(oval(0, -48, 58), line("M-42 -50C-40 -76 -20 -92 2 -94", 7, "#8a6468")), r=-47)
-    pin = at(192, 146, bar(0, -150, 0, 150, 16, RUST, WINE), lit(blob([(-25, -98), (0, -106), (25, -98), (25, 98), (0, 106), (-25, 98)], .08), PAPER, PAPER_D, THICK, (9, 2), 9), line("M-10 -80C-6 -40 -12 0 -8 40M6 -30C8 0 2 40 6 80", THIN), r=47)
-    return [ground(el, 192, 144, 128, "beams", 12, .26), pan, pin, "".join(line(d, THICK - .6, GLOW) for d in ("M200 76V30", "M220 72L232 36", "M188 218V260", "M208 216L220 250", "M266 142L312 138", "M264 162L306 170"))]
+def _(el):  # arms of the household: they cross where both can be seen
+    pan = at(206, 166, bar(0, -40, 0, 146, 24, "#4a3442", INK), lit(oval(0, -112, 74), "#4a3442", INK, THICK, (9, 5), 9), shape(oval(0, -112, 54), "#1f1430", MID), inside(oval(0, -112, 54), line("M-38 -114C-36 -138 -18 -152 4 -154", 7, "#8a6468")), dot(0, 128, 5, GLOW, MID), r=-50)
+    pin = at(206, 166, bar(0, -166, 0, 168, 18, RUST, WINE), lit(blob([(-29, -112), (0, -121), (29, -112), (29, 108), (0, 117), (-29, 108)], .08), PAPER, PAPER_D, THICK, (10, 2), 10), line("M-12 -90C-8 -40 -14 0 -10 50M8 -30C10 0 4 50 8 90", THIN + .6), r=44)
+    return [ground(el, 206, 166, 128, "beams", 12, .26), pan, pin, "".join(line(d, THICK, GLOW) for d in ("M214 70L208 34", "M236 74L246 42", "M296 176L334 170", "M292 150L324 132"))]
 
 
 # ---- earth -----------------------------------------------------------------

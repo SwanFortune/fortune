@@ -200,7 +200,7 @@ func _show(i: int) -> void:
 	for n in r.get("deck", []):
 		var c: Dictionary = Content.get_card(str(n))
 		if not c.is_empty():
-			var face := UIKit.big_card(c, 0.58 if low else 1.12)
+			var face := UIKit.big_card(c, 0.68 if low else 1.12)
 			cards.add_child(face)
 	_about.add_child(cards)
 	if locked:

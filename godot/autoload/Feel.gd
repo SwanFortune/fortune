@@ -31,10 +31,15 @@
 ## follow the motion setting, because someone who cannot watch things move may
 ## very much want to feel them.
 ##
-## EVERYTHING HERE IS A PLACEHOLDER until someone who draws decides otherwise.
-## Each particle preset carries a `status` in the same vocabulary as the audio,
-## a `texture` slot that is empty until a drawing lands in it, and a procedural
-## soft dot in the meantime. docs/FEEL_GUIDE.md is the handover.
+## WHAT FLIES IS CUT FROM PAPER (art/ink/alive.py): chips, stars, petals, ash, with an
+## ink edge, tinted here. Each preset carries a `status` in the same vocabulary as the
+## audio; one with no `texture` gets a plain cut disc. docs/FEEL_GUIDE.md is the handover.
+##
+## THE WORLD IS DRAWN TWELVE TIMES A SECOND, on one clock (`drawing`): the person, the
+## glow, the flame, the herbs and what flies all change on the same frame, as the pieces
+## of a paper theatre do when a hand moves them. What the player holds, the cards, is
+## smooth. Nothing else changes between two drawings, so a table nobody touches costs
+## twelve frames a second and not sixty: see _ready().
 extends Node
 
 ## The moments the game can announce, and what each one is FOR. The authority,
@@ -126,13 +131,32 @@ var _textures := {}
 var _last_pad := -1
 var _uikit = null
 
+## How many drawings a second the world is made of.
+const DRAWINGS := 12.0
+## The world's own time, in seconds, and which drawing of it is showing. Not at the
+## player's game speed, as `clock` is: a candle does not burn faster for somebody in
+## a hurry. Both stand still when motion is off.
+var world := 0.0
+var drawing := 0
+
+## When each moment last happened, on `clock`. A screen is rebuilt at every action, so
+## whatever answers a moment (scenes/Room.gd, scenes/Sitter.gd) asks how long ago it
+## was and carries on from there, as the hands do with their gesture.
+var _when: Dictionary = {}
+## The person last seen to sit down, and to get up. See first_time().
+var _seen: Dictionary = {}
+
 
 func _ready() -> void:
+	# A frame is drawn only when something in it changed. On a phone that is the battery.
+	# Not where there is no screen: it also rests between frames, and the tests wait for
+	# thousands of them.
+	OS.low_processor_usage_mode = DisplayServer.get_name() != "headless"
 	_layer = CanvasLayer.new()
 	_layer.name = "FeelLayer"
 	_layer.layer = LAYER
 	add_child(_layer)
-	_dot = _soft_dot(32)
+	_dot = _cut_dot(32)
 	# Content is earlier in the autoload order and has already loaded, so the
 	# first check is made here rather than waiting for a reload that may never
 	# come — the same trap Audio fell into (see Audio.gd, reload()).
@@ -161,6 +185,7 @@ func _input(event: InputEvent) -> void:
 ## (a knock). `ctx` may carry `el` (the element the colour "element" means) and
 ## `at` (a global position to use when there is no target).
 func play(event: String, target: Control = null, ctx: Dictionary = {}) -> void:
+	_when[event] = clock
 	var rec: Dictionary = Content.feel.get(event, {})
 	if rec.is_empty():
 		return
@@ -206,6 +231,26 @@ func _play_if_still_there(event: String, id: int, ctx: Dictionary) -> void:
 	if id != 0 and not _alive(target):
 		return
 	play(event, target, ctx)
+
+
+## How long ago `event` happened, at the player's speed. Forever, when it has not, and
+## when motion is off: whoever asks is already where it ends.
+func since(event: String) -> float:
+	return clock - float(_when[event]) if _when.has(event) and not _motion_off() else INF
+
+
+## Whether this is the first time `key` is said under `what`: somebody sits down once a
+## visit, however many times the screen they sit on is built.
+func first_time(what: String, key: String) -> bool:
+	if _seen.get(what, "") == key:
+		return false
+	_seen[what] = key
+	return true
+
+
+## `t` as the drawing it falls in.
+func held(t: float) -> float:
+	return floorf(t * DRAWINGS) / DRAWINGS
 
 
 # ── particles ────────────────────────────────────────────────────────────
@@ -269,6 +314,10 @@ func _emitter(preset_name: String, colour: Color, extent: Vector2) -> CPUParticl
 	p.scale_amount_max = float(size[1])
 	p.angular_velocity_min = -float(pre.get("spin", 0))
 	p.angular_velocity_max = float(pre.get("spin", 0))
+	if p.angular_velocity_max > 0.0:
+		# What tumbles does not start square to the screen.
+		p.angle_min = -180.0
+		p.angle_max = 180.0
 	p.texture = texture_of(preset_name)
 	p.color = colour
 	# COLOUR OVER A PARTICLE'S LIFE. `colors` is a list of stops, evenly spaced
@@ -331,12 +380,15 @@ func _emitter(preset_name: String, colour: Color, extent: Vector2) -> CPUParticl
 			p.emission_shape = CPUParticles2D.EMISSION_SHAPE_POINT
 	# The game speed setting speeds the effects up with everything else.
 	p.speed_scale = maxf(Settings.animation_scale(), 0.01)
+	# Held with the rest of the drawing, unless a preset asks to be quicker.
+	p.fixed_fps = int(pre.get("fps", DRAWINGS))
+	p.fract_delta = false
 	p.local_coords = false
 	p.z_index = int(pre.get("z", 0))
 	return p
 
 
-## The drawing a preset asks for, or the soft dot. A bare filename resolves under
+## The drawing a preset asks for, or a cut disc. A bare filename resolves under
 ## assets/particles/; a res:// or user:// path is taken as it is, so a mod can
 ## ship its own.
 ##
@@ -589,17 +641,15 @@ func arrival_of(rule: Dictionary) -> float:
 	return _dur(float(HOWS.get(str(rule.get("how", "melt")), 0.5)))
 
 
-## THE CARD TURNS INTO THE THING. A picture of the card is taken where it sits
-## and that picture melts, burns, or is carried to `to` (a global position:
+## THE CARD TURNS INTO THE THING. What is printed on it is taken off it where it sits
+## and that melts, burns, or is carried to `to` (a global position:
 ## where the thing will stand), on Feel's own layer — so it outlives the
 ## screen being rebuilt underneath it, which happens the instant the card is
 ## laid. The thing itself is drawn by the room (scenes/RoomTraces.gd) from the
 ## moment arrival_of() says it lands; this is only the journey, and the rumble
 ## when it gets there.
 ##
-## A picture rather than the card: whatever the card looks like — today's
-## placeholder or the illustrator's drawing — is what comes apart, with no code
-## knowing which.
+## Whatever the card looks like is what comes apart, with no code knowing which.
 func become(face: Control, rule: Dictionary, to: Vector2) -> void:
 	var arrive := arrival_of(rule)
 	var haptic := str(rule.get("haptic", ""))
@@ -634,46 +684,50 @@ func become(face: Control, rule: Dictionary, to: Vector2) -> void:
 			var mat := ghost.material as ShaderMaterial
 			if mat != null:
 				if how == "burn":
-					mat.set_shader_parameter("edge_color", Color(1.0, 0.55, 0.18, 1.0))
+					mat.set_shader_parameter("edge_color", Color("#dc8636"))
 					mat.set_shader_parameter("bias", 0.0)
 				tw.parallel().tween_method(_track.bind(ghost), 0.0, 1.0, arrive).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			else:
 				tw.parallel().tween_property(ghost, "modulate:a", 0.0, arrive)
 			burst("embers" if how == "burn" else "dust", rect.get_center(),
-				Color(1.0, 0.6, 0.3) if how == "burn" else Color(1, 1, 1, 0.8), rect.size * 0.5)
+				Color("#ffdc92") if how == "burn" else Color("#efe0bd"), rect.size * 0.5)
 	tw.tween_callback(ghost.queue_free)
 	# A puff where it lands, as it lands.
 	get_tree().create_timer(arrive).timeout.connect(_land.bind(to))
 
 
 func _land(at: Vector2) -> void:
-	burst("dust", at, Color(1, 1, 1, 0.6), Vector2(12, 6))
+	burst("dust", at, Color("#efe0bd"), Vector2(12, 6))
 
 
-## The card that comes apart: a COPY of the face, with every part of it
-## drawing through the dissolve shader.
+## The card that comes apart: THE FACE'S OWN PAPER, taken off it, with every part of it
+## drawing through the dissolve shader. What is left behind is an empty card, which every
+## caller is done with.
 ##
-## It was a snapshot of the screen first, and a measured one came out at a
-## tenth of the card's brightness — the viewport is read back in linear light
-## and shown as if it were not, a conversion that depends on the renderer. A
-## copy has no colour to get wrong, costs no read-back, and exists in a headless
-## run too, so the tests see the journey the player does.
+## It was a copy, and a copy does not have what is drawn from a signal: the paper itself,
+## the frame, the needle. A burning letter was a white rectangle, and the tea a picture
+## with no card round it. It was a snapshot of the screen before that, read back in
+## linear light and shown as if it were not.
 func _ghost(face: Control, rect: Rect2) -> Control:
-	var g: Control = face.duplicate(Node.DUPLICATE_USE_INSTANTIATION)
-	for n in [g] + g.find_children("*", "", true, false):
-		if n is CPUParticles2D:
-			n.free()
-			continue
-		if n is Control:
-			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			n.focus_mode = Control.FOCUS_NONE
-		if n != g and n is CanvasItem:
-			n.use_parent_material = true
+	var g := PanelContainer.new()
+	g.add_theme_stylebox_override("panel", face.get_theme_stylebox("panel"))
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.position = rect.position
 	g.size = rect.size
-	g.scale = Vector2.ONE
-	g.rotation = 0.0
-	g.modulate = Color.WHITE
+	for part in face.get_children():
+		if part is CPUParticles2D:
+			continue
+		face.remove_child(part)
+		g.add_child(part)
+	for n in g.find_children("*", "CanvasItem", true, false):
+		if n is CPUParticles2D:
+			continue
+		n.use_parent_material = true
+		n.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+		# A plain rectangle is only ever what its own shader makes of it: the line of
+		# fire on a ONCE card, which without it is a white sheet over the whole.
+		if n is ColorRect and n.material != null:
+			n.visible = false
 	var shader = load("res://assets/shaders/dissolve.gdshader")
 	if shader is Shader:
 		var mat := ShaderMaterial.new()
@@ -692,7 +746,7 @@ func _track(progress: float, g: Control) -> void:
 	var tl := g.position + g.pivot_offset * (Vector2.ONE - g.scale)
 	var size := g.size * g.scale
 	mat.set_shader_parameter("card", Vector4(tl.x, tl.y, size.x, size.y))
-	mat.set_shader_parameter("progress", progress)
+	mat.set_shader_parameter("progress", ceilf(progress * 9.0) / 9.0)
 
 
 ## A running emitter of a preset, for something that stays — the steam off a
@@ -877,6 +931,13 @@ var clock := 0.0
 
 func _process(delta: float) -> void:
 	clock += delta * _speed()
+	if not _motion_off():
+		world += delta
+		var now := int(world * DRAWINGS)
+		if now != drawing:
+			drawing = now
+			# For the shaders that nobody hands anything to: a burnt card, a portrait.
+			RenderingServer.global_shader_parameter_set("drawn_at", fposmod(held(world), 3600.0))
 
 
 ## Starts `name` on the player's hands. What an event's `hands` field does; call
@@ -912,7 +973,8 @@ func hand_pose(side: String, now: float = -1.0) -> Dictionary:
 	var playing := gesture_on(side, now)
 	if playing != "":
 		return pose_of(Content.gestures[playing], _since_gesture(now))
-	return pose_of(Content.gestures.get(REST, {}), now + (REST_OFFSET if side == "right" else 0.0))
+	# At rest they are part of the picture, and held with it; a gesture is the player's.
+	return pose_of(Content.gestures.get(REST, {}), held(now) + (REST_OFFSET if side == "right" else 0.0))
 
 
 ## The pose a gesture is in `t` seconds after it starts. Keys work as a `keys`
@@ -1156,15 +1218,14 @@ func _outline(half: Vector2, n: int) -> PackedVector2Array:
 	return pts
 
 
-## A white disc that fades to nothing at its edge — the particle every preset
-## uses until it is given a drawing. Made, not shipped, so there is no file to
-## go missing from an export.
-func _soft_dot(size: int) -> Texture2D:
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+## A white disc with an ink edge: what a preset with no drawing throws. Made, not
+## shipped, so there is no file to go missing from an export.
+func _cut_dot(size: int) -> Texture2D:
+	var img := Image.create(size, size, true, Image.FORMAT_RGBA8)
 	var c := (size - 1) * 0.5
 	for y in size:
 		for x in size:
-			var d := Vector2(x - c, y - c).length() / c
-			var a := clampf(1.0 - d, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, a * a))
+			var d := Vector2(x - c, y - c).length()
+			img.set_pixel(x, y, Color(Color("#120b14").lerp(Color.WHITE, clampf(c - 4.0 - d, 0.0, 1.0)), clampf(c - d, 0.0, 1.0)))
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)

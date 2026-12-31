@@ -12,7 +12,7 @@
 ##     every thing into nothing, and only a screenshot showed it;
 ##   - it is saved with the fight and still there after a reload, including when
 ##     the new session's clock is behind the old one's;
-##   - the card's journey is a copy of the card that frees itself, and there is
+##   - the card's journey is the card's own paper, which frees itself, and there is
 ##     no journey at all when motion is off.
 extends "res://tests/harness.gd"
 
@@ -156,13 +156,27 @@ func _test_the_room_is_saved_with_the_fight() -> void:
 	done()
 
 
+## The room keeps its printing under itself. It was called "Held", which is what the
+## reading calls the hand, and READ IT stopped working: the first one found was a viewport.
+func _test_the_printing_takes_nobody_elses_name() -> void:
+	var r := await _reading_with("Pour The Tea", 0)
+	check(r.find_child("Held", true, false) is Control, "the reading's own hand should be the thing called Held")
+	var room: Control = r.find_child("Room", true, false)
+	check(Vector2(room._sheet.size).distance_to(room.size) < 2.0 or room._sheet.size.x == int(room.FINEST), "the sheet should be the size of the screen: %s for %s" % [room._sheet.size, room.size])
+	r.free()
+	done()
+
+
 # ── the journey ──────────────────────────────────────────────────────────
 
-func _test_the_journey_is_a_copy_of_the_card_that_goes_away() -> void:
+func _test_the_journey_is_the_cards_own_paper() -> void:
 	var host := Control.new()
 	host.size = Vector2(1280, 720)
 	root.add_child(host)
-	var face: Control = load("res://scenes/UIKit.gd").card_face(content.get_card("Pour The Tea"), func(): pass)
+	# A ONCE card, which has a line of fire over its paper.
+	var once: Dictionary = content.get_card("Pour The Tea").duplicate(true)
+	once["exhaust"] = true
+	var face: Control = load("res://scenes/UIKit.gd").card_face(once, func(): pass)
 	face.position = Vector2(200, 500)
 	host.add_child(face)
 	await process_frame
@@ -175,9 +189,14 @@ func _test_the_journey_is_a_copy_of_the_card_that_goes_away() -> void:
 	check(str(rule.get("becomes", "")) == "their_cup", "Pour The Tea should have a rule")
 	feel.become(face, rule, Vector2(700, 300))
 	var ghosts := layer.get_children().filter(func(c): return c is PanelContainer and not already.has(c))
-	check(ghosts.size() == 1, "one copy of the card should be on its way, found %d" % ghosts.size())
+	check(ghosts.size() == 1, "one card should be on its way, found %d" % ghosts.size())
 	if ghosts.size() == 1:
 		var g: Control = ghosts[0]
+		# The paper is drawn from a signal, which a copy of the card does not have: a
+		# burning letter was a white rectangle.
+		var paper: Control = g.find_child("Sheet", true, false)
+		check(paper != null and not paper.draw.get_connections().is_empty(), "what comes apart should have the card's own paper")
+		check(g.find_children("*", "ColorRect", true, false).all(func(n): return n.material == null or not n.visible), "and no bare white rectangle over it")
 		check(g.material is ShaderMaterial, "the copy should come apart through the dissolve shader")
 		check(g.find_children("*", "CanvasItem", true, false).all(func(n): return n.use_parent_material),
 			"every part of the copy — its words too — should dissolve with it")

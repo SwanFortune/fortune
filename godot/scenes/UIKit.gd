@@ -760,10 +760,12 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 		if not wrap.has_focus():
 			style.border_color = base_border)
 	wrap.focus_entered.connect(func():
+		wrap.set_meta("since", Engine.get_process_frames())
 		# A card is mounted in gold, not ringed: there is no gold on it to be told from.
 		style.border_color = RIM if wrap.has_meta("mounted") else FOCUS
 		style.set_border_width_all(maxi(base_width, 3))
-		Audio.play("ui_move")
+		if not wrap.has_meta("quiet"):
+			Audio.play("ui_move")
 	)
 	wrap.focus_exited.connect(func():
 		style.border_color = base_border
@@ -775,7 +777,11 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 			# list. And a thing with something to say (a card in the hand) says it on
 			# the first tap and is played on the second.
 			if event.pressed:
-				wrap.set_meta("finger", [event.global_position, wrap.has_focus()])
+				# THE ENGINE GIVES IT THE FOCUS BEFORE THIS RUNS, on the same press: asking
+				# only whether it has it was always yes, and the first tap of every card
+				# played it. It had to have it before this frame.
+				wrap.set_meta("finger", [event.global_position,
+					wrap.has_focus() and int(wrap.get_meta("since", -1)) != Engine.get_process_frames()])
 				wrap.grab_focus()
 			elif wrap.has_meta("finger"):
 				var down: Array = wrap.get_meta("finger")
@@ -1922,7 +1928,8 @@ static func rule_note(caption: String, rule: String, flavour: String, tint: Colo
 	if brief:
 		# The rule alone, on a line with its element: the reading, where it is read
 		# over and over. What it is called goes to the hover with the flavour.
-		box.tooltip_text = "%s. %s" % [caption, flavour]
+		# Unless the line opens with it already: a note saying CANCER over "CANCER."
+		box.tooltip_text = "%s. %s" % [caption, flavour] if not rule.begins_with(caption) else flavour
 		var line := hbox(6)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var mark := kind_icon(kind, int(round(16 * text_scale)), tint.lightened(0.2)) if kind != "" else null
@@ -2214,6 +2221,7 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# Between the two numbers, nothing written: a card said once is burning there
 	# (_sheet()), and one that pierces has a needle through it.
 	var between := Control.new()
+	between.name = "Between"
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(between)
@@ -2258,12 +2266,28 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	well.item_rect_changed.connect(sheet.queue_redraw)
 	if c.get("pierce", false):
 		sheet.add_child(_needle())
+	wrap.set_meta("between", between)
 	if not enabled:
 		sheet.modulate = IN_THE_DARK
 	wrap.add_child(sheet)
 	if c.get("exhaust", false):
 		wrap.add_child(_ember(sheet))
 	return wrap
+
+
+## Whether what a card is worth stands beside its price rather than in the far corner.
+## In a full hand each card lies over the right of the one before, and the far corner is
+## what was under it: eight prices, and one figure to choose by.
+static func pack_figures(face: Control, packed: bool) -> void:
+	var between: Control = face.get_meta("between", null)
+	if between == null or (between.size_flags_horizontal == Control.SIZE_FILL) == packed:
+		return
+	between.size_flags_horizontal = Control.SIZE_FILL if packed else Control.SIZE_EXPAND_FILL
+	between.custom_minimum_size.x = 5.0 * card_scale() if packed else 0.0
+	var needle: Control = face.find_child("Needle", true, false)
+	if needle != null:
+		needle.set_meta("along", 0.26 if packed else 0.0)
+		needle.queue_redraw()
 
 
 ## The flats of the elements as they are on paper, which are the grounds of the card
@@ -2347,8 +2371,9 @@ static func _needle() -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		var k := card_scale()
-		var a := Vector2(c.size.x * 0.33, 17.0 * k)
-		var b := Vector2(c.size.x * 0.60, 6.0 * k)
+		var along: float = c.size.x * float(c.get_meta("along", 0.0))
+		var a := Vector2(c.size.x * 0.33 + along, 17.0 * k)
+		var b := Vector2(c.size.x * 0.60 + along, 6.0 * k)
 		var steel := Color("efe0bd")
 		var way := (b - a).normalized()
 		var across := Vector2(-way.y, way.x)

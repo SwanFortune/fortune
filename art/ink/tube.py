@@ -9,7 +9,7 @@ there are four here. The glass is wider than this and cuts a twelfth off the top
 as much off the bottom, so everything is drawn on 440 x 228 and then drawn in by FIT.
 Any picture will do in its place."""
 import sys
-sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "../blender"))
+sys.path.append(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "../blender"))                # last: there is a folk.py there too
 from cards_b import *
 from glyphs import ZODIAC
 W, H, FIT = 440, 228, .83

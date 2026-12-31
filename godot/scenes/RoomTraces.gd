@@ -11,7 +11,8 @@
 ##
 ## THE SCREEN IS REBUILT ON EVERY ACTION, so nothing here can animate by
 ## keeping a tween alive. Instead each thing carries the moment it `born`s, and
-## a new layer built mid-arrival simply does not draw it yet, then fades it in.
+## a new layer built mid-arrival simply does not draw it yet, then stands it up:
+## a drawing opens from its foot like a page of a pop-up book, or from its hook.
 ## A rattle works the same way: the fight carries when the room was last
 ## jolted, and whichever layer is on screen then does the shaking.
 ##
@@ -26,7 +27,7 @@ const Table := preload("res://scenes/Table.gd")
 ## visit of coins would otherwise bury the cloth.
 const MAX_TRACES := 10
 
-## Seconds a new thing takes to fade in once it has arrived, and how long a
+## Seconds a new thing takes to stand up once it has arrived, and how long a
 ## rattle lasts.
 const FADE_IN := 0.35
 const JOLT_FOR := 0.6
@@ -90,7 +91,8 @@ func refresh() -> void:
 
 
 func _draw() -> void:
-	var now := Time.get_ticks_msec()
+	# On the world's own drawings (Feel.DRAWINGS), like everything else that is paper.
+	var now := int(floorf(Time.get_ticks_msec() * Feel.DRAWINGS / 1000.0) * 1000.0 / Feel.DRAWINGS)
 	var h := size.y
 	var shake := clampf(1.0 - (now - jolt_at) / (JOLT_FOR * 1000.0), 0.0, 1.0)
 	var i := 0
@@ -182,17 +184,18 @@ static func draw_prop(c: CanvasItem, id: String, at: Vector2, h: float, a: float
 	if str(pre.get("tint", "")) == "element" and el != "":
 		tint = Color(str(Content.elements.get(el, {}).get("color", "#EAE4D7")))
 	var tex := Art.prop_texture(id)
+	var hung := str(pre.get("anchor", "center")) == "top"
 	var placed := Table.sprite_rect(id, [0.0, 0.0], Vector2(h * 16.0 / 9.0, h))
 	if tex != null and placed.size.x > 0.0:
 		# Drawn as it stands, with its shadow: its rect is measured from the spot
 		# by the drawing itself (art/ink/room.py).
-		c.draw_texture_rect(tex, Rect2(at + placed.position, placed.size), false, Color(1, 1, 1, a))
+		c.draw_texture_rect(tex, _unfolded(Rect2(at + placed.position, placed.size), a, hung), false)
 		return
 	if tex != null:
 		var w := u * float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
 		# Centred on its spot, or hung from it by its top edge (their coat).
-		var top_left := at - Vector2(w * 0.5, 0.0 if str(pre.get("anchor", "center")) == "top" else u * 0.5)
-		c.draw_texture_rect(tex, Rect2(top_left, Vector2(w, u)), false, Color(1, 1, 1, a))
+		var top_left := at - Vector2(w * 0.5, 0.0 if hung else u * 0.5)
+		c.draw_texture_rect(tex, _unfolded(Rect2(top_left, Vector2(w, u)), a, hung), false)
 		return
 	match str(pre.get("draw", "")):
 		"teacup":
@@ -211,6 +214,12 @@ static func draw_prop(c: CanvasItem, id: String, at: Vector2, h: float, a: float
 			_stones(c, at, u, a)
 		"paper":
 			_paper(c, at, u, a)
+
+
+## `r` when it is `a` of the way open: a little past its height, and back.
+static func _unfolded(r: Rect2, a: float, hung: bool) -> Rect2:
+	var tall := r.size.y * clampf(sin(a * PI * 0.62) / sin(PI * 0.62), 0.0, 1.2)
+	return Rect2(r.position.x, r.position.y if hung else r.end.y - tall, r.size.x, tall)
 
 
 ## The kinds of placeholder this file can draw. room.json's `draw` must be one

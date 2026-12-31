@@ -9,7 +9,7 @@ const RunHeader := preload("res://scenes/RunHeader.gd")
 
 ## How wide the reading's tally is allowed to be. Wide enough for the longest
 ## label and its number, narrow enough that they read as one line.
-const STAT_WIDTH := 460
+const STAT_WIDTH := 350
 
 ## The sitter's pronoun key, for the lines and notes that speak of them.
 var _says := "they"
@@ -35,24 +35,19 @@ func _ready() -> void:
 	root.add_child(hands)
 	var m := UIKit.margin(24)
 	root.add_child(m)
-	var v := UIKit.vbox(14)
+	var v := UIKit.vbox(14 if not Shape.low() else 5)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 66)
-	# Who it was, as they leave: mended, or as closed as they came.
-	var pair := UIKit.hbox(20)
-	var gone: Dictionary = res.get("sitter", {})
-	if not gone.is_empty():
-		var face := UIKit.sitter_portrait(gone, 1.0 if win else 0.0, Art.sitter_mood(gone, 1.0 if win else 0.0))
-		face.custom_minimum_size = UIKit.PORTRAIT_SLOT * 1.9
-		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pair.add_child(face)
-	pair.add_child(v)
+	v.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 36)
 	# The same bar as every other screen of a run, with the way out in it: this one had
 	# THE MENU instead, as big as the way on.
 	var page := UIKit.vbox(10)
 	m.add_child(page)
 	page.add_child(RunHeader.build(self))
-	var plate := UIKit.on_plate(pair)
+	# To the left: they are getting up behind the table, and the door they leave by is
+	# to the right of them. It used to be in the middle, with their framed portrait in it.
+	var plate := UIKit.on_plate(v)
+	plate.name = "Plate"
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	page.add_child(plate)
 
@@ -71,7 +66,7 @@ func _ready() -> void:
 	# A beat later, not now: the head has no place on screen until it has been
 	# laid out, and the burst is centred on it.
 	Feel.play_later(0.05, "sitter_win" if win else "sitter_lose", head)
-	v.add_child(UIKit.block(I18n.fill(UIKit.tr_line(res.get("title")), says), 27, UIKit.INK))
+	v.add_child(UIKit.block(I18n.fill(UIKit.tr_line(res.get("title")), says), 27 if not Shape.low() else 19, UIKit.INK))
 	var said_field: String = "win" if win else "fail"
 	v.add_child(UIKit.block(
 		I18n.sitter_field(sitter, said_field) if not sitter.is_empty() else res.get("said", ""),
@@ -81,12 +76,12 @@ func _ready() -> void:
 	# "Composure" sat at the far left and "36 / 36" at the far right, eleven
 	# hundred pixels away with the teacup and the Minitel drawn between them —
 	# a pair of numbers nobody can read as a pair, half of it over the artwork.
-	var stats := UIKit.vbox(4)
+	var stats := UIKit.vbox(4 if not Shape.low() else 1)
 	# BEGIN, not CENTER: everything else on this screen starts at the left
 	# margin, and a tally floating in the middle of the table reads as a
 	# different screen from the sentence above it.
 	stats.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	stats.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 66)
+	stats.custom_minimum_size.x = UIKit.fit(STAT_WIDTH * UIKit.text_scale, 36)
 	v.add_child(stats)
 	for line in res.get("lines", []):
 		var row := UIKit.hbox(12)
