@@ -70,9 +70,11 @@ port — every cue resolved to a file that was not in the pack — and that was
 found by listing the pack, not by listening. What is verified now is that every
 registered cue RESOLVES: `Audio._say_what_does_not_resolve()` says so at load and
 both `tests/run_all.sh` and `tests/smoke_export.sh` fail on the warning. Nothing
-verifies that it sounds right. The crossfades, the relative volumes, whether
-`ui_move` machine-guns on a keyboard player — all of that needs headphones. The
-smoke test runs under a dummy audio driver and could not hear it if it tried.
+verifies that it sounds right. All of it was made again to go with the drawn parlour,
+by arithmetic and by measurement: `tests/test_audio.gd` holds what can be measured
+(late, clipped, cut off, louder than its neighbour, sounding where a loop comes round).
+Whether it is any good needs a phone and headphones, and `docs/SOUND_GUIDE.md` ends
+with the five to judge first.
 
 **Nobody has felt the haptics.** The feel system
 (`autoload/Feel.gd`, `data/base/feel.json`, `docs/FEEL_GUIDE.md`) is built

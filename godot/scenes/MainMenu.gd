@@ -49,16 +49,18 @@ func _build() -> void:
 	# 720p window — a menu whose last entry you cannot reach is a bug, not a
 	# tight layout.
 	var v := UIKit.vbox(4 if Shape.low() else 12)
-	v.custom_minimum_size.x = UIKit.fit(MENU_WIDTH * UIKit.text_scale)
+	v.custom_minimum_size.x = UIKit.fit(MENU_WIDTH * UIKit.text_scale * (0.88 if Shape.low() else 1.0))
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 
-	v.add_child(UIKit.block(I18n.t("PARLOUR"), 36 if Shape.low() else 58, UIKit.GOLD))
+	var low := Shape.low()
+	v.add_child(UIKit.label(I18n.t("PARLOUR"), 46 if low else 68, UIKit.GOLD))
+	v.add_child(UIKit.moons((MENU_WIDTH * 0.88 if low else MENU_WIDTH) * UIKit.text_scale))
 	# The prototype's own words. What this build IS — a port, the engine, the
 	# version — belongs to the workshop, and the credits carry the version for a
 	# player writing a bug report.
-	if not Shape.low():
+	if not low:
 		v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 17, UIKit.INK))
 	if Mode.is_work():
 		v.add_child(UIKit.block(Version.full(), 11, UIKit.DIM))
@@ -103,16 +105,19 @@ func _build() -> void:
 	var begin := UIKit.button(_begin_label(), _begin)
 	if saved.is_empty():
 		UIKit.style_primary(begin)
+	else:
+		UIKit.quiet(begin, 18 if low else 21)
 	v.add_child(begin)
-	# Above LIBRARY on purpose: a player who has just arrived needs this more
-	# than they need the card editor, and a rules screen nobody finds is worth
-	# about as much as no rules screen.
-	# Two by two, under the one thing most people came for: as seven bars of one width
-	# they were a list to read.
+	# WORDS ON THE WALL, NOT BOXES: seven bars were the only thing on this screen that was
+	# not drawn. HOW TO PLAY first: a player who has just arrived needs it, and a rules
+	# screen nobody finds is worth about as much as no rules screen.
+	# Two by two on a phone, which has the height for four lines and not for seven, and in
+	# the work view, which has three more doors under them.
 	var others := GridContainer.new()
-	others.columns = 2
+	others.name = "Places"
+	others.columns = 2 if low or Mode.is_work() else 1
 	others.add_theme_constant_override("h_separation", 8)
-	others.add_theme_constant_override("v_separation", 8)
+	others.add_theme_constant_override("v_separation", 0 if not low else 4)
 	v.add_child(others)
 	others.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
 	others.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
@@ -120,6 +125,13 @@ func _build() -> void:
 	# know a code is a worse secret than an ordinary-looking machine that
 	# happens to answer to codes.
 	others.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
+	others.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
+	# A page in a browser is closed by closing it.
+	if not OS.has_feature("web"):
+		others.add_child(UIKit.button(I18n.t("QUIT"), _quit))
+	for b: Button in others.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.quiet(b, 18 if low else 21)
 	# THE WORKSHOP'S DOORS, in the work view only (Mode.gd): the studio, the
 	# card editor, the mod packs.
 	# ONE ROW for the three: as three more full-width entries they pushed QUIT
@@ -133,12 +145,6 @@ func _build() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			doors.add_child(b)
 		v.add_child(doors)
-	others.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
-	for b: Button in others.get_children():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A page in a browser is closed by closing it.
-	if not OS.has_feature("web"):
-		v.add_child(UIKit.button(I18n.t("QUIT"), _quit))
 
 	var edits := CardEdits.edit_count()
 	if edits > 0 and Mode.is_work():

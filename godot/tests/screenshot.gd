@@ -253,6 +253,10 @@ func _setup(name: String) -> void:
 						worn.append(m)
 						break
 			run.state["marks"] = worn
+		"read_taken":
+			# A card taken out of the hand by their sign before the reading starts.
+			_setup("read")
+			run.state["f"]["taken"] = run.state["f"]["hand"].pop_back()["n"]
 		"read_alone":
 			# The last card in hand, which floats above two open hands instead
 			# of being held — to see the gap between the fingertips and the card.

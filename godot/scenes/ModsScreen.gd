@@ -41,7 +41,7 @@ func _build() -> void:
 	m.add_child(outer)
 	UIKit.page_column(outer, MEASURE)
 
-	outer.add_child(UIKit.block(I18n.t("MODS"), 26, UIKit.GOLD))
+	outer.add_child(UIKit.page_head(I18n.t("MODS"), _back, [UIKit.button(I18n.t("RELOAD CONTENT"), _reload)]))
 	outer.add_child(UIKit.block(
 		I18n.t("Packs load in the order below. A later pack wins where two define the same card, sign or reader."),
 		12, UIKit.DIM))
@@ -58,11 +58,7 @@ func _build() -> void:
 	_where_section(v)
 	_workshop_section(v)
 
-	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
-	actions.add_child(UIKit.button(I18n.t("RELOAD CONTENT"), _reload))
-	outer.add_child(actions)
-	UIKit.focus_first(self)
+	UIKit.focus_first(scroll, self)
 
 
 # ── the pack list ───────────────────────────────────────────────────────

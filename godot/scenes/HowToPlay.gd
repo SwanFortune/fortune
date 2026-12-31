@@ -36,7 +36,8 @@ func _ready() -> void:
 	m.add_child(outer)
 	UIKit.page_column(outer)
 
-	outer.add_child(UIKit.block(I18n.t("HOW TO PLAY"), 26, UIKit.GOLD))
+	outer.add_child(UIKit.page_head(I18n.t("HOW TO PLAY"), _back, [UIKit.button(I18n.t("CREDITS"), func():
+		get_tree().change_scene_to_file("res://scenes/Credits.tscn"))]))
 
 	_scroll = UIKit.scroll()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -48,13 +49,7 @@ func _ready() -> void:
 	_scroll.add_child(v)
 	build_into(v)
 
-	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
-	actions.add_child(UIKit.button(I18n.t("CREDITS"), func():
-		get_tree().change_scene_to_file("res://scenes/Credits.tscn")
-	))
-	outer.add_child(actions)
-	UIKit.focus_first(self)
+	UIKit.focus_first(v, self)
 
 
 ## Fills `v` with the whole explanation. Shared with the in-run overlay
@@ -76,7 +71,7 @@ static func build_into(v: VBoxContainer) -> void:
 		var heading := UIKit.button(str(section[0]), func():
 			for other in bodies:
 				other.visible = other == body and not body.visible)
-		heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UIKit.quiet(heading, 18)
 		v.add_child(heading)
 		v.add_child(body)
 		bodies.append(body)

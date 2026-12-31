@@ -202,7 +202,7 @@ otherwise have nothing to put back.
 ## Sound
 
 `master_volume` and `muted` drove the real AudioServer master bus with nothing
-on it. There is now an `Audio.gd` autoload with nine named moments
+on it. There is now an `Audio.gd` autoload with named moments
 (`Audio.EVENTS`), a moddable `sounds` registry, and placeholder audio so the
 bus carries something.
 

@@ -455,6 +455,122 @@ func _test_a_finger_looks_before_it_buys() -> void:
 	done()
 
 
+## WHAT IS FOR SALE IS ALL ON THE SCREEN, whatever it is and however large the words: the
+## third of the apothecary's was cut, and what it cost was under the edge.
+func _test_the_offers_fit() -> void:
+	var settings: Node = root.get_node("Settings")
+	var was: Variant = settings.get_value("text_scale")
+	var locale: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var content: Node = root.get_node("Content")
+	for scale in [1.0, float(settings.DEFS["text_scale"][2])]:
+		settings.set_value("text_scale", scale)
+		for size in [PHONE, Vector2i(750, 342), Vector2i(860, 480)]:
+			root.size = size
+			shape.fit(Vector2(size))
+			for mark in [content.marks[9], content.marks[13], content.relics[2]]:
+				run.state = run.fresh("fits")
+				run.pick_reader(0)
+				run.take_pick(0)
+				run.state["pick"] = run.build_shop()
+				run.state["pick"]["opts"][1]["mark"] = mark
+				run.state["screen"] = "pick"
+				var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+				root.add_child(page)
+				for k in 5:
+					await process_frame
+				var said := "%s at %d%%, %s" % [size, int(scale * 100), mark["n"]]
+				var scroll: ScrollContainer = page.find_children("*", "ScrollContainer", true, false)[0]
+				var shown := scroll.get_global_rect().grow(1.0)
+				for tile: Control in page._tiles:
+					check(shown.encloses(tile.get_global_rect()), "%s: an offer is cut, %s in %s" % [said, tile.get_global_rect(), shown])
+				var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+				var about: Control = page.find_child("About", true, false)
+				check(window.encloses(about.get_global_rect()), "%s: what is said about them runs off, %s in %s" % [said, about.get_global_rect(), window])
+				page.queue_free()
+				await process_frame
+	settings.set_value("text_scale", was)
+	settings.set_value("locale", locale)
+	done()
+
+
+## A FINGER HITS WHAT IS THIRTY-SIX UNITS HIGH: the sliders were eighteen.
+func _test_everything_is_as_tall_as_a_finger() -> void:
+	_sit_down()
+	for path in ["MainMenu", "SettingsMenu", "HowToPlay", "Records", "Credits", "RunOver", "PickScreen", "ModsScreen"]:
+		if path == "PickScreen":
+			run.state["pick"] = run.build_shop()
+		var screen: Node = load("res://scenes/%s.tscn" % path).instantiate()
+		root.add_child(screen)
+		for part in (screen._sections().size() if path == "SettingsMenu" else 1):
+			if path == "SettingsMenu":
+				screen._select(part)
+			for i in 3:
+				await process_frame
+			for c: Control in screen.find_children("*", "Control", true, false):
+				if c.focus_mode == Control.FOCUS_NONE or not c.is_visible_in_tree() or c is ScrollContainer or c.is_queued_for_deletion():
+					continue
+				# The header's have room round them that is theirs (RunHeader.Chip).
+				if c is Button and c.get_script() != null:
+					continue
+				check(c.size.y >= 35.5, "%s %d: %s '%s' is %d high" % [path, part, c.get_class(), c.text if c is Button else "", c.size.y])
+		screen.queue_free()
+		await process_frame
+	done()
+
+
+## THE CARD THEIR SIGN TOOK is seen going, once, clear of the plate and of the hand.
+func _test_a_card_that_slips_is_seen_going() -> void:
+	for size in [PHONE, Vector2i(1280, 720)]:
+		root.size = size
+		shape.fit(Vector2(size))
+		_sit_down()
+		var f: Dictionary = run.state["f"]
+		run.state["seed"] = "slips %s" % size
+		f["taken"] = f["hand"].pop_back()["n"]
+		for again in 2:
+			var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+			root.add_child(reading)
+			for k in 5:
+				await process_frame
+			var gone: Control = reading.find_child("Slipped", true, false)
+			check((gone != null) == (again == 0), "%s: built %d times, it should be said once" % [size, again + 1])
+			if gone != null:
+				# Where it comes to rest, not on its way there.
+				await create_timer(1.2).timeout
+				var here := gone.get_global_rect()
+				check(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(here), "%s: off the screen at %s" % [size, here])
+				for other in ["Plate", "Strip"]:
+					check(not here.intersects((reading.find_child(other, true, false) as Control).get_global_rect()), "%s: it is over the %s" % [size, other])
+				for face: Control in reading._faces.values():
+					check(not here.intersects(face.get_global_rect()), "%s: it is over a card, %s on %s" % [size, here, face.get_global_rect()])
+			reading.queue_free()
+			await process_frame
+	done()
+
+
+## A code found lies over nothing that is being read or pressed.
+func _test_a_slip_is_out_of_the_way() -> void:
+	var slips: Node = root.get_node("Slips")
+	for size in [PHONE, Vector2i(1280, 720)]:
+		root.size = size
+		shape.fit(Vector2(size))
+		_sit_down()
+		run.state["pick"] = run.build_shop()
+		var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+		root.add_child(page)
+		slips.clear()
+		slips._waiting.append(root.get_node("Content").minitel_codes.keys()[0])
+		slips._next()
+		await create_timer(1.0).timeout
+		var here: Rect2 = slips.showing().get_global_rect().grow(-4.0)
+		check(not here.intersects(page.find_child("About", true, false).get_global_rect()), "%s: the slip is on what the choice does" % size)
+		slips.clear()
+		page.queue_free()
+		await process_frame
+	done()
+
+
 ## On a phone the plate about the person comes down as far as the cards, and both the sum
 ## and what a card does were written across it.
 func _test_nothing_is_written_over_the_plate() -> void:

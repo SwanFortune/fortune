@@ -57,7 +57,7 @@ const SEARCH_SETTLE := 0.2
 var _search_settles: Timer
 var _list_box: VBoxContainer
 var _heading_box: HBoxContainer
-var _actions_box: HBoxContainer
+var _actions_box: HFlowContainer
 var _editor_box: VBoxContainer
 var _summary_label: Label
 
@@ -70,12 +70,7 @@ func _ready() -> void:
 	var v := UIKit.vbox(8)
 	m.add_child(v)
 
-	var head := UIKit.hbox(12)
-	var title := UIKit.block(I18n.t("LIBRARY"), 24, UIKit.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	head.add_child(UIKit.button(I18n.t("BACK"), _back))
-	v.add_child(head)
+	v.add_child(UIKit.page_head(I18n.t("LIBRARY"), _back))
 
 	_summary_label = UIKit.block("", 11, UIKit.DIM)
 	v.add_child(_summary_label)
@@ -88,7 +83,7 @@ func _ready() -> void:
 	v.add_child(split)
 
 	var left := UIKit.scroll()
-	left.custom_minimum_size = Vector2(430, 430)
+	left.custom_minimum_size = Vector2(430, 430) if not Shape.low() else Vector2(330, 200)
 	split.add_child(left)
 	_list_box = UIKit.vbox(4)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -96,7 +91,7 @@ func _ready() -> void:
 
 	var right := UIKit.scroll()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.custom_minimum_size = Vector2(0, 430)
+	right.custom_minimum_size = Vector2(0, 430 if not Shape.low() else 200)
 	split.add_child(right)
 	_editor_box = UIKit.vbox(6)
 	_editor_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -443,7 +438,10 @@ func _rebuild_editor() -> void:
 		_editor_box.add_child(_flag_row(c, key, I18n.t(FLAGS[key])))
 
 	_editor_box.add_child(_gap())
-	_actions_box = UIKit.hbox(8)
+	# On two lines rather than off the side.
+	_actions_box = HFlowContainer.new()
+	_actions_box.add_theme_constant_override("h_separation", 8)
+	_actions_box.add_theme_constant_override("v_separation", 8)
 	_editor_box.add_child(_actions_box)
 	_fill_actions(c)
 
@@ -661,7 +659,7 @@ func _effect_row(c: Dictionary, e: Dictionary) -> Control:
 	if typical > 0:
 		var use := UIKit.button(str(typical), func(): _apply(field, typical))
 		use.tooltip_text = I18n.t("The usual amount for this effect.")
-		use.custom_minimum_size = Vector2(52, 28)
+		use.custom_minimum_size = Vector2(52, UIKit.FINGER)
 		use.disabled = int(c.get(field, 0)) == typical
 		use.set_meta(TYPICAL_KEY, [field, typical])
 		row.add_child(use)

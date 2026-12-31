@@ -43,7 +43,8 @@ each one (the test fails otherwise, both ways).
 A line in the ledger gets one of pierce, bank or link, in that order of
 precedence, plus `card_exhaust` if the card is a ONCE card.
 
-Each entry can name any of three things, and any can be left out:
+Each entry can name any of these, and any can be left out. `sound` is a moment in
+`sounds.json`, heard on the same instant (`docs/SOUND_GUIDE.md`):
 
 ```json
 "card_pierce": { "particles": "shards", "color": "element", "motion": "jolt", "haptic": "thud" }

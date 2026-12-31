@@ -12,7 +12,8 @@ const UIKit := preload("res://scenes/UIKit.gd")
 
 
 ## How wide one offer stands, and the line that introduces them.
-const OFFER_WIDTH := 316.0
+const OFFER_WIDTH := 250.0
+const TOLD_WIDTH := 860.0
 const SAID_WIDTH := 660.0
 const CARD_ZOOM := 1.5
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 		said.add_child(UIKit.block(_said(pick, "body"), 14, UIKit.INK))
 	var plate := UIKit.on_plate(said, 8 if low else 14, 0.74)
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_air(plate)
 	v.add_child(plate)
 
 	match str(pick.get("kind", "")):
@@ -50,8 +52,9 @@ func _ready() -> void:
 			_what_came_of_it(pick, v)
 			return
 
-	# SIDE BY SIDE, each standing under its own picture: a choice is a
-	# comparison, and three rows down the page made the eye do it from memory.
+	# SIDE BY SIDE, each a picture, a name and a price, and the words of the one you are
+	# on under all of them, with the button that takes it: the same as at the door. Each
+	# used to carry its own, and on a phone the third of them was cut.
 	var opts: Array = pick.get("opts", [])
 	var scroll := UIKit.scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -63,55 +66,161 @@ func _ready() -> void:
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(middle)
-	var list := UIKit.hbox(16)
+	var list := UIKit.hbox(12 if low else 18)
+	list.name = "Offers"
 	list.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_child(list)
+	middle.add_child(UIKit.for_mounts(list))
 	# Never wider between them than the screen, whatever the interface size.
-	var room := (get_viewport_rect().size.x - 64.0) / maxf(1.0, opts.size()) - 16.0
-	var wide := minf(OFFER_WIDTH * UIKit.text_scale, room)
+	var asked: bool = pick.get("kind", "") == "rest"
+	var room := (get_viewport_rect().size.x - 64.0) / maxf(1.0, opts.size()) - 18.0
+	var wide := minf((316.0 if asked else (212.0 if low else OFFER_WIDTH)) * UIKit.text_scale, room)
+	# WHAT EACH OF THEM SAYS, one over the other in one place, which is as tall as the
+	# longest: the offers would have moved under the pointer that was reading them.
+	_told = MarginContainer.new()
+	_told.name = "Told"
+	_told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_told.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in opts.size():
-		var one := _opt_button(opts[i], i)
+		var words := UIKit.vbox(2)
+		_told.add_child(words)
+		var one := _opt_button(opts[i], i, words)
 		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		one.custom_minimum_size.x = wide
 		# All as tall as the tallest: they are the same kind of thing.
 		one.size_flags_vertical = Control.SIZE_FILL
 		list.add_child(one)
+		_tiles.append(one)
+		_able.append(_can(opts[i]))
 		UIKit.animate_in(one, 0.07 * i)
 
-	var foot := UIKit.hbox(14)
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(foot)
-	if low:
-		# A FINGER'S FIRST PRESS LOOKS, and this takes it: one touch on the way to
-		# reading what a thing does bought it.
-		_go = UIKit.button(I18n.t("CHOOSE"), func(): _take(_on))
-		_go.name = "Go"
-		# What is outlined is what it takes: the first one that can be, to begin with.
-		_on = opts.find_custom(func(o): return int(o.get("cost", 0)) <= int(Run.state["coin"]))
-		_go.disabled = _on < 0
-		_go.custom_minimum_size.x = 200 * UIKit.text_scale
-		UIKit.style_primary(_go)
-		foot.add_child(_go)
+	# LOOKING, THEN A BUTTON, whatever is in the hand: one click on the way to reading what
+	# a thing does bought it. Whoever knows what they want clicks twice, or presses Enter.
+	_go = UIKit.button(I18n.t("CHOOSE"), func(): _take(_on))
+	_go.name = "Go"
+	_go.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
+	UIKit.style_primary(_go)
+	var acts := UIKit.hbox(12)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	acts.add_child(_go)
 	if pick.get("skippable", false):
 		var skip := UIKit.button(UIKit.tr_line(pick.get("skipLabel", "SKIP")), _skip)
-		skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		skip.custom_minimum_size.x = (200 if low else 300) * UIKit.text_scale
-		foot.add_child(skip)
+		skip.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
+		acts.add_child(skip)
+	if asked:
+		# An answer has nothing under it: what it leads to is told once it is given.
+		v.add_child(_told)
+		_told.visible = false
+		v.add_child(acts)
+	else:
+		v.add_child(_under(_told, acts))
+	_make_room(scroll, middle)
+	# What is outlined is what it takes: the first one that can be, to begin with.
+	_look_at(maxi(0, opts.find_custom(func(o): return _can(o))))
 	# The offers, not the run header above them. See Map.gd.
-	UIKit.focus_first(list)
+	if not _tiles.is_empty():
+		UIKit.focus_first(_tiles[_on])
+	else:
+		UIKit.focus_first(self)
+
+
+## The plate under a choice: what the one you are on says, and what can be done about it.
+## Beside each other on a phone, where under each other they took a row from the offers.
+func _under(says: Control, acts: Control) -> Control:
+	var low := Shape.low()
+	var foot := BoxContainer.new()
+	foot.vertical = not low
+	foot.add_theme_constant_override("separation", 14 if low else 10)
+	foot.custom_minimum_size.x = 0.0 if low else TOLD_WIDTH * UIKit.text_scale
+	foot.add_child(says)
+	foot.add_child(acts)
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	acts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var plate := UIKit.on_plate(foot, 8 if low else 14, 0.86)
+	plate.name = "About"
+	_air(plate)
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL if low else Control.SIZE_SHRINK_CENTER
+	return plate
+
+
+## THE PICTURES GIVE WAY when a line more of words, or larger ones, would put a price under
+## the edge: nothing on this screen is worth scrolling for.
+func _make_room(scroll: Control, middle: Control) -> void:
+	# A wrapped line only knows its height once it has been given a width.
+	for i in 2:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	var over := middle.get_combined_minimum_size().y - scroll.size.y
+	var stands: Array = find_children("Stand", "Control", true, false)
+	if over <= 0.0 or stands.is_empty():
+		return
+	for s: Control in stands:
+		var k := maxf(0.5, 1.0 - (over + 1.0) / s.custom_minimum_size.y)
+		(s.get_child(0) as Control).scale = Vector2(k, k)
+		s.custom_minimum_size *= k
+
+
+## `top` in a box of its own that can be made smaller with it.
+static func _stand(top: Control) -> Control:
+	var s := Control.new()
+	s.name = "Stand"
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.custom_minimum_size = top.custom_minimum_size
+	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	s.add_child(top)
+	top.size = top.custom_minimum_size
+	return s
+
+
+## Off the second rule at the sides, where a plate is low and its words begin at the edge.
+static func _air(plate: Control) -> void:
+	var box: StyleBoxFlat = plate.get_theme_stylebox("panel")
+	box.content_margin_left = maxf(box.content_margin_left, 15.0)
+	box.content_margin_right = maxf(box.content_margin_right, 15.0)
+
+
+## What is offered, and what each of them says, in the same order.
+var _tiles: Array[Control] = []
+## Which of them can be paid for. Kept: the highlight leaves a thing after it has been taken.
+var _able: Array[bool] = []
+var _told: MarginContainer
+
+
+static func _can(o: Dictionary) -> bool:
+	return int(o.get("cost", 0)) <= int(Run.state["coin"])
+
+
+## The offer at `i` is the one the button takes, and stays outlined when the highlight
+## goes to the button.
+func _look_at(i: int) -> void:
+	_on = i
+	_tell(i)
+	_go.disabled = i < 0 or i >= _able.size() or not _able[i]
+	for k in _tiles.size():
+		var edge: StyleBoxFlat = _tiles[k].get_theme_stylebox("panel")
+		edge.border_color = UIKit.FOCUS if k == i else Color(UIKit.GOLD, 0.45)
+		edge.set_border_width_all(4 if k == i else 2)
+		_tiles[k].modulate = Color.WHITE if k == i else Color(0.80, 0.77, 0.80)
+		_tiles[k].queue_redraw()
+
+
+## The words of the offer at `i`. A pointer passing over one reads it and does not choose it.
+func _tell(i: int) -> void:
+	for k in _told.get_child_count():
+		(_told.get_child(k) as Control).self_modulate.a = 1.0
+		(_told.get_child(k) as Control).modulate.a = 1.0 if k == i else 0.0
 
 
 ## THE WHOLE DECK ON THE TABLE, to choose what goes in the fire. Being on a card says what
 ## it does; pressing it holds it out, and the button burns it: there is no taking it back.
 func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	var opts: Array = pick["opts"]
-	var rule := UIKit.block("", 15, UIKit.INK)
+	var low := Shape.low()
+	var rule := UIKit.block("", 16, UIKit.INK)
 	rule.name = "Rule"
-	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if low else HORIZONTAL_ALIGNMENT_CENTER
 	rule.custom_minimum_size.y = 24 * UIKit.text_scale
-	rule.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.9))
-	rule.add_theme_constant_override("outline_size", 6)
 	if pick.has("what"):
 		var plate: Control = v.get_child(1).get_child(0)
 		for said in [["name", UIKit.GOLD], ["text", UIKit.INK]]:
@@ -126,24 +235,26 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	fan.add_theme_constant_override("h_separation", 10)
 	fan.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(UIKit.for_mounts(fan))
-	v.add_child(rule)
 	_go = UIKit.button(I18n.t("BURN IT"), func(): _burn(fan))
 	_go.name = "Go"
 	_go.disabled = true
-	_go.custom_minimum_size.x = 220 * UIKit.text_scale
+	_go.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
 	UIKit.style_primary(_go)
 	for i in opts.size():
-		var face := UIKit.card_face(opts[i]["card"], _hold_out.bind(i, fan))
+		var face := UIKit.small_card(opts[i]["card"], _hold_out.bind(i, fan), 0.76 if low else 1.0)
 		face.set_meta("tip_off", true)
 		var says := str(face.get_meta("line", "")).replace("\n", " ")
 		for on: String in ["mouse_entered", "focus_entered"]:
 			face.connect(on, func(): rule.text = says)
 		fan.add_child(face)
-	var foot := UIKit.hbox(14)
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(foot)
-	foot.add_child(_go)
-	foot.add_child(UIKit.button(UIKit.tr_line(pick["skipLabel"]), _skip))
+	# The same plate as under every other choice: what it does, and the button.
+	var acts := UIKit.hbox(12)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	acts.add_child(_go)
+	var keep := UIKit.button(UIKit.tr_line(pick["skipLabel"]), _skip)
+	keep.custom_minimum_size = _go.custom_minimum_size
+	acts.add_child(keep)
+	v.add_child(_under(rule, acts))
 	UIKit.focus_first(fan)
 
 
@@ -164,7 +275,6 @@ func _burn(fan: Control) -> void:
 	_go.disabled = true
 	var face: Control = fan.get_child(_on)
 	var fire := {"how": "burn", "becomes": "ash", "haptic": "thud"}
-	Audio.play("card_discard")
 	Feel.become(face, fire, face.get_global_rect().get_center() - Vector2(0, 60))
 	face.modulate.a = 0.0
 	# On a clock of this screen's own, which dies with it.
@@ -238,7 +348,7 @@ func _picture(tex: Texture2D) -> Control:
 	pic.texture = tex
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(120, 170) * (0.55 if Shape.low() else 1.0)
+	pic.custom_minimum_size = Vector2(150, 170) * (0.66 if Shape.low() else 1.0)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pic
 
@@ -246,7 +356,7 @@ func _picture(tex: Texture2D) -> Control:
 ## A mark nobody has painted, where it will be worn: your hand with that and nothing else
 ## on it. The tile was a paragraph on a plank.
 func _on_a_hand(mk: Dictionary) -> Control:
-	var tall := 170.0 * (0.62 if Shape.low() else 1.0)
+	var tall := 170.0 * (0.66 if Shape.low() else 1.0)
 	var box := Control.new()
 	box.name = "OnAHand"
 	box.clip_contents = true
@@ -263,10 +373,9 @@ func _on_a_hand(mk: Dictionary) -> Control:
 
 
 func _press(i: int) -> void:
-	if _go == null or not Shape.by_touch:
+	_look_at(i)
+	if not Shape.by_touch and not _go.disabled:
 		_take(i)
-		return
-	_on = i
 
 
 ## One of the pick's three lines, in the player's language.
@@ -313,16 +422,20 @@ func _opt_said(o: Dictionary, i: int, field: String) -> String:
 	return I18n.content("%s/opt%d" % [id, i], field, english)
 
 
-func _opt_button(o: Dictionary, i: int) -> Control:
+## One offer: what it looks like, what it is called and what it costs. What there is to
+## read about it goes into `told`.
+func _opt_button(o: Dictionary, i: int, told: VBoxContainer) -> Control:
 	# An option may name its card or mark rather than carry a copy — see
 	# Run.resolve_named(). Resolved HERE as well as in take_pick() so the row a
 	# player reads and the thing they get are the same object; a named card
 	# rendered through the "neither a card nor a mark" branch below would show
 	# its own name as flavour text and no rules at all.
 	o = Run.resolve_named(o)
-	var lines: Array = []
+	var low := Shape.low()
+	var on_it: Array = []
+	var about: Array = []
 	var cost := int(o.get("cost", 0))
-	var afford := cost <= int(Run.state["coin"])
+	var afford := _can(o)
 	var tooltip := ""
 	# The card itself, big, where it is chosen: what you are deciding to hold
 	# for the rest of the run.
@@ -334,37 +447,42 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	var asked: bool = pick.get("kind", "") == "rest"
 	if asked:
 		var before := Profile.knows(Run.answer_id(pick, i))
-		lines.append([_opt_said(o, i, "kind"), 20, UIKit.INK])
+		on_it.append([_opt_said(o, i, "kind"), 20, UIKit.INK])
 		if before and o.has("card"):
-			lines.append([I18n.card_name(o["card"]), 14, UIKit.GOLD])
+			on_it.append([I18n.card_name(o["card"]), 14, UIKit.GOLD])
 		elif before and o.has("mark"):
-			lines.append([I18n.content("mark/" + Art.slug(str(o["mark"]["n"])), "n", str(o["mark"]["n"])), 14, UIKit.GOLD])
+			on_it.append([I18n.content("mark/" + Art.slug(str(o["mark"]["n"])), "n", str(o["mark"]["n"])), 14, UIKit.GOLD])
 	elif o.has("card"):
 		var c: Dictionary = o["card"]
-		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		# Not its price: that is on the corners of the face standing above, at
 		# half again the size it has in the hand.
 		# One nobody has said has a "?" on its corner, and its own line to go by.
 		var known := Profile.knows_card(c)
+		about.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
 		if known:
-			lines.append([UIKit.card_text(c), 14, UIKit.INK])
-		top = UIKit.big_card(c, CARD_ZOOM if not Shape.low() else 1.0, afford)
-		if c.get("fl", "") != "" and (not known or not Shape.low()):
-			lines.append([I18n.card_flavor(c), 11 if known else 14, UIKit.DIM if known else UIKit.INK])
+			about.append([UIKit.card_text(c), 15 if low else 16, UIKit.INK])
+		top = UIKit.big_card(c, _zoom(), afford)
+		# The plate says what the card does: its own tip said it again, over the question.
+		# What is left to tip is what the words mean.
+		top.tooltip_text = ""
+		top.remove_meta("tip")
+		if c.get("fl", "") != "" and (not known or not low):
+			about.append([I18n.card_flavor(c), 13 if known else (15 if low else 16), UIKit.DIM if known else UIKit.INK])
 		tooltip = UIKit.card_keyword_tooltip(c)
 	elif o.has("mark"):
 		var mk: Dictionary = o["mark"]
-		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
-		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "n", str(mk.get("n",""))), 16, UIKit.INK])
-		lines.append([I18n.content("mark/" + Art.slug(str(mk.get("n",""))), "text", str(mk.get("text",""))) if Profile.knows(Run.mark_id(mk))
-			else I18n.t("You have never worn it."), 14, UIKit.INK])
+		var id := "mark/" + Art.slug(str(mk.get("n", "")))
+		on_it.append([I18n.content(id, "n", str(mk.get("n", ""))), 15 if low else 16, UIKit.INK])
+		about.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
+		about.append([I18n.content(id, "text", str(mk.get("text", ""))) if Profile.knows(Run.mark_id(mk))
+			else I18n.t("You have never worn it."), 15 if low else 16, UIKit.INK])
 		top = _picture(Art.mark_texture(str(mk.get("n", ""))))
 		if top == null:
 			top = _on_a_hand(mk)
 	else:
-		lines.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
-		lines.append([_opt_said(o, i, "name"), 20, UIKit.INK])
-		lines.append([_opt_said(o, i, "text"), 14, UIKit.INK])
+		on_it.append([_opt_said(o, i, "name"), 15 if low else 16, UIKit.INK])
+		about.append([_opt_said(o, i, "kind"), 11, UIKit.GOLD])
+		about.append([_opt_said(o, i, "text"), 15 if low else 16, UIKit.INK])
 		if o.get("burn", false):
 			top = _picture(Art.prop_texture("ash"))
 
@@ -372,21 +490,37 @@ func _opt_button(o: Dictionary, i: int) -> Control:
 	# about it, and the events lean on that line. The branches above print the
 	# card or the mark, not the option, so without this those words are lost.
 	if not asked and (o.has("card") or o.has("mark")) and str(o.get("text", "")) != "":
-		lines.append([_opt_said(o, i, "text"), 11, UIKit.DIM])
+		about.append([_opt_said(o, i, "text"), 13, UIKit.DIM])
 
-	# WHAT IT COSTS AND WHAT IT GIVES, right under what it is: it was the last line, in
-	# the smallest letters, and on a phone it was below the edge.
-	var sums: Array = []
+	# WHAT IT COSTS AND WHAT IT GIVES, on the thing itself: it is what they are compared by.
 	if cost > 0:
-		sums.append([I18n.t("%s centimes") % cost, 16, UIKit.GOLD if afford else UIKit.RED.lightened(0.15)])
+		on_it.append([I18n.t("%s centimes") % cost, 17, UIKit.GOLD if afford else UIKit.RED.lightened(0.15)])
 	if not asked or Profile.knows(Run.answer_id(pick, i)):
-		sums.append_array(_sums(o))
-	for k in sums.size():
-		lines.insert(mini(lines.size(), (1 if o.has("card") else 2) + k), sums[k])
+		on_it.append_array(_sums(o))
 
-	var made := UIKit.offer(lines, _press.bind(i), afford, tooltip, top)
-	made.focus_entered.connect(func(): _on = i)
+	for line in about:
+		if str(line[0]).strip_edges() == "":
+			continue
+		var l := UIKit.block(line[0], line[1], line[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if low else HORIZONTAL_ALIGNMENT_CENTER
+		told.add_child(l)
+
+	# What is out of reach can be looked at too: a finger had no way to read it.
+	var made := UIKit.offer(on_it, _press.bind(i), true, tooltip, _stand(top) if top != null else null)
+	made.set_meta("two_clicks", true)
+	# A finger cannot point without pressing, and it pressed to read the plate.
+	if Shape.by_touch:
+		made.set_meta("tip_off", true)
+	made.focus_entered.connect(_look_at.bind(i))
+	made.focus_exited.connect(func(): _look_at(_on))
+	made.mouse_entered.connect(_tell.bind(i))
+	made.mouse_exited.connect(func(): _look_at(_on))
 	return made
+
+
+## How big the cards stand: as big as leaves room under them for the words.
+func _zoom() -> float:
+	return (0.90 if Shape.low() else CARD_ZOOM) / maxf(1.0, UIKit.text_scale)
 
 
 func _take(i: int) -> void:

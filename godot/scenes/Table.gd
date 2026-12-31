@@ -5,7 +5,7 @@
 ## THE HANDS ARE NOT DECORATION: they are where the marks live. A mark won in a
 ## run is a ring, a tattoo, a scar or a boon, and it goes on a finger and stays
 ## there. Each of the four kinds knows where it belongs:
-##   RING    a band around a finger, the metal tinted by what it does
+##   RING    a band around a finger, each with its own metal and its own setting (RINGS)
 ##   TATTOO  ink on the back of the hand
 ##   SCAR    a pale line across the knuckles
 ##   BOON    a small warm glow above the hand — the one that is not a mark on
@@ -494,8 +494,10 @@ static func mark_places(marks: Array, palm: Vector2, fingers: Array, h: float, f
 			on_finger["thumb"] = tier + 1
 			place["finger"] = thumb
 			place["tier"] = tier
-			place["at"] = _ring_point(thumb, tier) if kind == "RING" else _along(thumb, 0.45)
-			place["turn"] = _angle_of(thumb)
+			# Ink goes past the knuckle, where no ring is worn: the bird was behind one.
+			var bare: Array = [thumb[1], thumb[3]] if kind != "RING" and thumb.size() > 3 else thumb
+			place["at"] = _ring_point(thumb, tier) if kind == "RING" else _along(bare, 0.30 + 0.16 * slot if bare != thumb else 0.45)
+			place["turn"] = _angle_of(bare)
 		else:
 			match where:
 				"nails":
@@ -508,12 +510,12 @@ static func mark_places(marks: Array, palm: Vector2, fingers: Array, h: float, f
 					# Two to a row on the side the lamp is on, clear of the knuckles
 					# above and the wrist below: ink on the dark side is not seen.
 					place["at"] = palm + Vector2((0.025 + float(slot % 2) * 0.120) * flip,
-						-0.080 + float(slot / 2) * 0.115 + float(slot % 2) * 0.045) * h
+						-0.095 + float(slot / 2) * 0.115 + float(slot % 2) * 0.030) * h
 				"wrist":
 					# The very bottom of the screen, where the hand becomes an arm.
 					# A bracelet is a band across it; ink sits above that.
 					place["at"] = palm + Vector2((0.0 if kind == "RING" else 0.05 * flip + float(slot % 2) * -0.12 * flip) * h,
-						((0.185 if kind == "RING" else 0.10) - float(slot) * 0.036) * h)
+						((0.185 - float(slot) * 0.036) if kind == "RING" else 0.115 + float(slot / 2) * 0.085) * h)
 				"knuckles":
 					place["at"] = palm + Vector2(0, -0.200 * h - float(slot) * 0.055 * h)
 				"above":
@@ -534,7 +536,14 @@ const MARK_ART_SIZE := {"finger": 0.11, "thumb": 0.12, "back": 0.16, "wrist": 0.
 
 static func _draw_marks(c: Control, marks: Array, palm: Vector2, fingers: Array, h: float, flip: float,
 		thumb: Array = [], xf: Transform2D = Transform2D.IDENTITY) -> void:
-	for place in mark_places(marks, palm, fingers, h, flip, thumb):
+	var places := mark_places(marks, palm, fingers, h, flip, thumb)
+	# TWO PICTURES ON THE BACK OF A HAND ARE READ, and five lying over each other are a
+	# stain: past two they are drawn smaller, down to what still reads.
+	var crowd := {}
+	for where in ["back", "wrist"]:
+		var many := places.filter(func(p): return str(p["place"]) == where and str(p["kind"]) != "RING").size()
+		crowd[where] = clampf((2.3 if where == "back" else 1.4) / maxf(1.0, many), 0.66, 1.0)
+	for place in places:
 		var at: Vector2 = place["at"]
 		var tint: Color = place["tint"]
 		var where := str(place["place"])
@@ -543,7 +552,7 @@ static func _draw_marks(c: Control, marks: Array, palm: Vector2, fingers: Array,
 		var art: Texture2D = Art.mark_texture(str(place["n"])) if str(place["n"]) != "" else null
 		if art != null:
 			var key := "finger" if FINGERS.has(where) else where
-			var side := float(MARK_ART_SIZE.get(key, 0.14)) * h
+			var side := float(MARK_ART_SIZE.get(key, 0.14)) * h * float(crowd.get(where, 1.0))
 			for point in place.get("tips", [at]):
 				c.draw_set_transform_matrix(xf * Transform2D(float(place["turn"]), point))
 				c.draw_texture_rect(art, Rect2(Vector2(-side, -side) * 0.5, Vector2(side, side)), false)
@@ -552,9 +561,9 @@ static func _draw_marks(c: Control, marks: Array, palm: Vector2, fingers: Array,
 		match str(place["kind"]):
 			"RING":
 				if where == "wrist":
-					_draw_bracelet(c, at, tint, h)
+					_draw_bracelet(c, at, ring_look(place), h)
 				else:
-					_draw_ring(c, place["finger"], at, tint, h)
+					_draw_ring(c, place["finger"], at, ring_look(place), h)
 			"TATTOO":
 				if where == "nails":
 					for f: Array in fingers:
@@ -582,9 +591,60 @@ static func _angle_of(finger: Array) -> float:
 	return ((finger[1] as Vector2) - (finger[0] as Vector2)).angle() + PI * 0.5
 
 
-## A bracelet: a band across the wrist, with the same one highlight a ring has.
-static func _draw_bracelet(c: Control, at: Vector2, tint: Color, h: float) -> void:
-	_draw_band(c, at, Vector2(0.158 * h, 0.0), Vector2(0, 0.040 * h), tint, 0.034 * h)
+## A bracelet: a band across the wrist.
+static func _draw_bracelet(c: Control, at: Vector2, look: Dictionary, h: float) -> void:
+	_draw_band(c, at, Vector2(0.158 * h, 0.0), Vector2(0, 0.040 * h), look, 0.034 * h)
+
+
+## EVERY RING IS A DIFFERENT RING. Six of them were one gold band, and a player with three
+## could not have said which was which. What it is made of, what is set in it, and how
+## heavy it is, for the ones the game hands out; a pack's takes one of these by its name.
+const RINGS := {
+	"A Silver Ring": {"metal": Color("cdd6e0"), "set": "moon", "with": Color("f4f7ff"), "heavy": 0.85},
+	"A Borrowed Ring": {"metal": Color("c8703c"), "set": "stone", "with": Color("2f7fb4"), "heavy": 0.80},
+	"A Thumb Ring": {"metal": Color("a9773c"), "set": "notches", "with": Color("ffd48a"), "heavy": 1.45},
+	"The Widow's Wedding Band": {"metal": Color("f2c274"), "set": "enamel", "with": Color("2a1530"), "heavy": 1.20},
+	"A Dead Man's Signet": {"metal": Color("e0a23a"), "set": "seal", "with": Color("c23a2b"), "heavy": 1.00},
+	"The Sergeant's Thumb Ring": {"metal": Color("7f90a6"), "set": "chevron", "with": Color("c23a2b"), "heavy": 1.35},
+	"A Debt Collector's Band": {"metal": Color("d99a3a"), "set": "coins", "with": Color("ffd48a"), "heavy": 1.00},
+}
+
+
+static func ring_look(m: Dictionary) -> Dictionary:
+	var n := str(m.get("n", ""))
+	if RINGS.has(n):
+		return RINGS[n]
+	var look: Dictionary = RINGS.values()[absi(n.hash()) % RINGS.size()].duplicate()
+	if str(m.get("el", "")) != "":
+		look["with"] = _mark_color(m)
+	return look
+
+
+## A mark by itself, to be looked at off the hand: its picture, or the ring whole.
+static func token(m: Dictionary, side: float) -> Control:
+	var c := Control.new()
+	c.name = "Token"
+	c.custom_minimum_size = Vector2(side, side)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art: Texture2D = Art.mark_texture(str(m.get("n", "")))
+	c.draw.connect(func():
+		var box := Rect2((c.size - Vector2(side, side)) * 0.5, Vector2(side, side))
+		var mid := box.get_center()
+		if art != null:
+			# Ink is black, and was drawn for a hand: here it has skin under it.
+			c.draw_circle(mid, side * 0.5, CUT, true, -1.0, true)
+			c.draw_circle(mid, side * 0.47, UNDER_INK, true, -1.0, true)
+			c.draw_texture_rect(art, box.grow(-side * 0.13), false)
+		elif str(m.get("kind", "")) == "RING":
+			_draw_band(c, mid + Vector2(0, side * -0.11), Vector2(side * 0.34, 0), Vector2(0, side * -0.34), ring_look(m), side * 0.115, true)
+		elif str(m.get("on", "")) == "nails":
+			for step in [[side * 0.30, CUT], [side * 0.26, UNDER_INK]]:
+				c.draw_circle(mid - Vector2(0, side * 0.12), step[0], step[1], true, -1.0, true)
+				c.draw_rect(Rect2(mid.x - step[0], mid.y - side * 0.12, step[0] * 2.0, side * 0.56), step[1])
+			_draw_nail(c, [mid + Vector2(0, side * 0.6), mid + Vector2(0, side * 0.5), side * 0.36, mid - Vector2(0, side * 0.36)], _mark_color(m))
+		else:
+			_draw_boon(c, mid, side * 0.2, _mark_color(m)))
+	return c
 
 
 ## Where a ring sits on `finger` ([root, knuckle, width]) — `tier` 0 just below
@@ -594,41 +654,109 @@ static func _ring_point(finger: Array, tier: int) -> Vector2:
 		return Vector2.ZERO
 	var root: Vector2 = finger[0]
 	var knuckle: Vector2 = finger[1]
-	return root.lerp(knuckle, maxf(0.18, 0.62 - 0.22 * float(tier)))
+	return root.lerp(knuckle, maxf(0.14, 0.64 - 0.26 * float(tier)))
 
 
 ## A band around a finger, below the knuckle so it reads as worn rather than
 ## balanced on the end. `finger` is [root, knuckle, width].
-static func _draw_ring(c: Control, finger: Array, at: Vector2, tint: Color, h: float) -> void:
+static func _draw_ring(c: Control, finger: Array, at: Vector2, look: Dictionary, h: float) -> void:
 	if finger.size() < 3:
 		return
 	var along := ((finger[1] as Vector2) - (finger[0] as Vector2)).normalized()
 	var across: Vector2 = Vector2(-along.y, along.x) * (float(finger[2]) * 1.20)
-	_draw_band(c, at, across, -along * float(finger[2]) * 0.36, tint, 0.030 * h)
+	_draw_band(c, at, across, -along * float(finger[2]) * 0.36, look, 0.030 * h)
 
 
 ## The colours the hands are cut in (art/ink/ink.py), for what is worn on them.
 const CUT := Color("120b14")
 const RED_INK := Color("c23a2b")
+const UNDER_INK := Color("f0c993")
 
 
 ## A band of metal round something round: the near half of a circle seen from a
 ## little above. Flat, with an ink edge, the outer third in shadow and one cut of light.
-static func _draw_band(c: Control, at: Vector2, across: Vector2, bow: Vector2, tint: Color, thick: float) -> void:
-	var part := func(from: float, to: float) -> PackedVector2Array:
+## Then what is set in it. `whole` draws the far half too, for a ring off its finger.
+static func _draw_band(c: Control, at: Vector2, across: Vector2, bow: Vector2, look: Dictionary, thick: float, whole := false) -> void:
+	var tint: Color = look["metal"]
+	var with: Color = look["with"]
+	var kind := str(look["set"])
+	var unit := thick
+	thick *= float(look["heavy"])
+	var on := func(t: float, side := 1.0) -> Vector2:
+		var a := PI * t
+		return at - across * cos(a) + bow * sin(a) * side - bow * 0.5
+	var part := func(from: float, to: float, side := 1.0) -> PackedVector2Array:
 		var pts := PackedVector2Array()
-		for i in 13:
-			var a := PI * lerpf(from, to, i / 12.0)
-			pts.append(at - across * cos(a) + bow * sin(a) - bow * 0.5)
+		for i in 17:
+			pts.append(on.call(lerpf(from, to, i / 16.0), side))
 		return pts
-	var ink := maxf(1.2, thick * 0.30)
+	var ink := maxf(1.2, unit * 0.30)
+	if whole:
+		c.draw_polyline(part.call(-0.02, 1.02, -1.0), CUT, thick + ink * 2.0, true)
 	c.draw_polyline(part.call(0.0, 1.0), CUT, thick + ink * 2.0, true)
-	for end: float in [0.0, 1.0]:
-		c.draw_circle(part.call(end, end)[0], (thick + ink * 2.0) * 0.5, CUT, true, -1.0, true)
-	c.draw_polyline(part.call(0.02, 0.98), tint, thick, true)
-	var outside := across.x * at.direction_to(at + across).x > 0.0
+	if whole:
+		c.draw_polyline(part.call(-0.02, 1.02, -1.0), tint.darkened(0.30), thick, true)
+	else:
+		for end: float in [0.0, 1.0]:
+			c.draw_circle(on.call(end), (thick + ink * 2.0) * 0.5, CUT, true, -1.0, true)
+	c.draw_polyline(part.call(0.0 if whole else 0.02, 1.0 if whole else 0.98), tint, thick, true)
+	var outside := across.x * at.direction_to(at + across).x > 0.0 and not whole
 	c.draw_polyline(part.call(0.02, 0.30) if outside else part.call(0.70, 0.98), tint.darkened(0.45), thick, true)
 	c.draw_polyline(part.call(0.42, 0.66), tint.lightened(0.55), thick * 0.30, true)
+
+	# The setting stands on the middle of the band, toward the fingertip.
+	var up := (bow if whole else -bow).normalized() if bow.length() > 0.01 else Vector2.UP
+	var side_ := across.normalized()
+	var seat: Vector2 = on.call(0.5)
+	var put := func(points: Array, by: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for p: Vector2 in points:
+			pts.append(seat + (side_ * p.x + up * p.y) * by)
+		return pts
+	match kind:
+		"stone":
+			var r := unit * 1.10
+			for step in [[r + ink, CUT], [r, tint.lightened(0.25)], [r * 0.76, CUT], [r * 0.66, with]]:
+				c.draw_circle(seat + up * unit * 0.45, step[0], step[1], true, -1.0, true)
+			c.draw_circle(seat + up * unit * 0.70 - side_ * r * 0.22, r * 0.2, with.lightened(0.7), true, -1.0, true)
+		"moon":
+			var moon: Array = []
+			for i in 13:
+				moon.append(Vector2.from_angle(lerpf(PI * 0.98, PI * 2.02, i / 12.0)) * 1.35 + Vector2(0, 0.95))
+			for i in 13:
+				moon.append(Vector2.from_angle(lerpf(PI * 2.02, PI * 0.98, i / 12.0)) * Vector2(1.05, 0.62) + Vector2(0, 1.05))
+			var pts: PackedVector2Array = put.call(moon, unit * 0.95)
+			var edge := pts.duplicate()
+			edge.append(pts[0])
+			c.draw_polyline(edge, CUT, ink * 2.2, true)
+			c.draw_colored_polygon(pts, with)
+		"notches":
+			for t: float in [0.18, 0.34, 0.5, 0.66, 0.82]:
+				var p: Vector2 = on.call(t)
+				c.draw_line(p - up * thick * 0.42, p + up * thick * 0.42, CUT, maxf(1.0, unit * 0.24), true)
+		"enamel":
+			c.draw_polyline(part.call(0.0, 1.0), with, thick * 0.46, true)
+			c.draw_polyline(part.call(0.44, 0.58), with.lightened(0.35), thick * 0.16, true)
+		"seal":
+			var face := [Vector2(-1.15, -0.55), Vector2(-0.75, 1.35), Vector2(0.75, 1.35), Vector2(1.15, -0.55)]
+			var pts: PackedVector2Array = put.call(face, unit * 1.10)
+			var edge := pts.duplicate()
+			edge.append(pts[0])
+			c.draw_polyline(edge, CUT, ink * 2.4, true)
+			c.draw_colored_polygon(pts, tint)
+			var m := seat + up * unit * 0.42
+			c.draw_circle(m, unit * 0.72, CUT, true, -1.0, true)
+			c.draw_circle(m, unit * 0.58, with, true, -1.0, true)
+		"chevron":
+			for lift: float in [-0.15, 0.55]:
+				c.draw_polyline(put.call([Vector2(-1.1, lift - 0.55), Vector2(0, lift + 0.25), Vector2(1.1, lift - 0.55)], unit), CUT, maxf(1.4, unit * 0.62), true)
+				c.draw_polyline(put.call([Vector2(-1.0, lift - 0.50), Vector2(0, lift + 0.25), Vector2(1.0, lift - 0.50)], unit), with, maxf(1.0, unit * 0.34), true)
+		"coins":
+			for t: float in [0.24, 0.5, 0.76]:
+				var p: Vector2 = on.call(t) - up * thick * (1.05 if not whole else -0.8)
+				c.draw_circle(p, unit * 0.62 + ink * 0.8, CUT, true, -1.0, true)
+				c.draw_circle(p, unit * 0.62, with, true, -1.0, true)
+				c.draw_circle(p, unit * 0.22, tint.darkened(0.35), true, -1.0, true)
 
 
 ## What is rubbed under a nail, or painted on it: the nail itself, in the mark's colour.

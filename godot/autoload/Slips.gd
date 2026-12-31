@@ -1,16 +1,16 @@
 ## Autoload. The scrap of paper a Minitel code is found on.
 ##
-## Slides in at the foot of the screen when Minitel.gd says a code was found, stays
+## Slides in under the header when Minitel.gd says a code was found, stays
 ## long enough to be read, and goes. It takes no input and stops nothing: whoever
 ## misses it has it in the directory, which is what it is telling them.
 extends CanvasLayer
 
 const SHOWN_FOR := 6.5
 const WIDTH := 330.0
-const FOOT := Vector2(26, 22)
 ## On a phone it was over the third reward and the way on, for all of that time.
 const SHOWN_LOW := 3.0
-const UNDER_THE_HEADER := 52.0
+const UNDER_THE_HEADER := 60.0
+const EDGE := 22.0
 
 var _waiting: Array[String] = []
 var _slip: Control = null
@@ -49,16 +49,12 @@ func _next() -> void:
 		return
 	var slip := _slip
 	slip.reset_size()
-	# The bottom right: every screen's own buttons are down the left or in the middle.
-	var rest: Vector2 = get_viewport().get_visible_rect().size - FOOT - slip.size
-	var stay := SHOWN_FOR
-	var away := Vector2(0, slip.size.y + 60)
-	if Shape.low():
-		# Under the header at the right, over the Minitel it is about. In the middle of
-		# the top it covered the header, and whoever was getting up to leave.
-		rest = Vector2(get_viewport().get_visible_rect().size.x - slip.size.x - 10.0, UNDER_THE_HEADER)
-		stay = SHOWN_LOW
-		away = Vector2(slip.size.x + 60, 0)
+	# Under the header at the right, over the Minitel it is about, whatever the window: at
+	# the foot of the screen it lay on the plate that says what a choice does.
+	var low := Shape.low()
+	var rest := Vector2(get_viewport().get_visible_rect().size.x - slip.size.x - (10.0 if low else EDGE), UNDER_THE_HEADER - (8.0 if low else 0.0))
+	var stay := SHOWN_LOW if low else SHOWN_FOR
+	var away := Vector2(slip.size.x + 60, 0)
 	slip.pivot_offset = slip.size * 0.5
 	slip.position = rest
 	slip.rotation = -0.022

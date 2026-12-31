@@ -1556,11 +1556,13 @@ func _test_the_piles_and_the_marks_can_be_read() -> void:
 	header._show_marks(reading)
 	await process_frame
 	var over: Node = header.open_overlay(reading)
-	var rule: Label = over.find_child("Rule", true, false)
+	var rule: Node = over.find_child("Rule", true, false)
 	var tiles: Array = over.find_children("*", "PanelContainer", true, false).filter(func(c): return c.focus_mode == Control.FOCUS_ALL)
 	check(tiles.size() == content.marks.size(), "every mark should have its tile, %d of %d" % [tiles.size(), content.marks.size()])
 	tiles[-1].grab_focus()
-	check(rule.text.ends_with(root.get_node("I18n").content("mark/" + root.get_node("Art").slug(content.marks[-1]["n"]), "text", content.marks[-1]["text"])), "the one you are on should say its rule, says %s" % rule.text)
+	for field in ["n", "text"]:
+		var want: String = root.get_node("I18n").content("mark/" + root.get_node("Art").slug(content.marks[-1]["n"]), field, content.marks[-1][field])
+		check(_text_of(rule).contains(want), "the one you are on should say its %s, says %s" % [field, _text_of(rule)])
 	reading.queue_free()
 	await process_frame
 	done()
@@ -3069,6 +3071,92 @@ func _test_a_mark_is_shown_worn_and_the_number_is_dialled() -> void:
 	check(tube._prefix_field.text == "3615" and root.gui_get_focus_owner() == tube._code_field, "the number should be dialled and the code waiting")
 	tube.queue_free()
 	await process_frame
+	done()
+
+
+## EVERY RING IS A DIFFERENT RING, and the bird on the thumb is not behind one: six gold
+## bands, and a picture nobody could see.
+func _test_no_two_rings_are_alike() -> void:
+	var TableScript := load("res://scenes/Table.gd")
+	var seen := {}
+	for m in content.marks + content.relics:
+		if m["kind"] != "RING":
+			continue
+		check(TableScript.RINGS.has(m["n"]), "'%s' has no look of its own" % m["n"])
+		var look: Dictionary = TableScript.ring_look(m)
+		for part in ["metal", "set"]:
+			var key := "%s %s" % [part, look[part]]
+			check(not seen.has(key), "'%s' and '%s' have the same %s" % [m["n"], seen.get(key, ""), part])
+			seen[key] = m["n"]
+	var h := 120.0
+	var worn: Array = [{"kind": "RING", "on": "thumb", "n": "a"}, {"kind": "TATTOO", "on": "thumb", "n": "b"}, {"kind": "RING", "on": "thumb", "n": "c"}]
+	var hand: Dictionary = TableScript.hand_parts(Vector2(300, h), h, 1.0, 1.0)
+	var places: Array = TableScript.mark_places(worn, hand["palm"], hand["fingers"], h, 1.0, hand["thumb"])
+	var ink: Vector2 = places[1]["at"]
+	for i in [0, 2]:
+		# Half of the picture, and half of the band.
+		var room: float = (TableScript.MARK_ART_SIZE["thumb"] * 0.5 + 0.02) * h
+		check(ink.distance_to(places[i]["at"]) > room, "ring %d lies on the ink of the thumb: %s from it, wants %s" % [i, ink.distance_to(places[i]["at"]), room])
+	done()
+
+
+## With everything on at once no picture on a hand lies on another: the sailor's anchor was
+## drawn over the flame, and the thread over the tide.
+func _test_the_ink_on_a_hand_can_be_told_apart() -> void:
+	var TableScript := load("res://scenes/Table.gd")
+	var h := 120.0
+	var by_hand := {}
+	for p in TableScript.worn(Vector2(900, h), content.marks + content.relics):
+		if p["place"] in ["back", "wrist"] and p["kind"] != "RING":
+			by_hand.get_or_add(p["hand"], []).append(p)
+	check(by_hand.size() == 2, "both hands should have ink on them")
+	for hand in by_hand:
+		var on: Array = by_hand[hand]
+		for i in on.size():
+			for j in i:
+				check(on[i]["at"].distance_to(on[j]["at"]) > 0.08 * h, "'%s' lies on '%s'" % [on[i]["n"], on[j]["n"]])
+	done()
+
+
+## ONE CLICK LOOKS AND TWO TAKE, and so does Enter: a click on the way to reading what a
+## thing does bought it.
+func _test_a_click_does_not_buy() -> void:
+	for way in ["two clicks", "enter", "the button"]:
+		run.state = run.fresh("click")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["coin"] = 60
+		run.state["pick"] = run.build_shop()
+		run.state["screen"] = "pick"
+		var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+		root.add_child(page)
+		for k in 3:
+			await process_frame
+		var second: Control = page._tiles[1]
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		second.gui_input.emit(click)
+		check(int(run.state["coin"]) == 60, "one click bought it")
+		for face: Control in page.find_children("Stand", "Control", true, false):
+			var tip: Control = root.get_node("Tips").speaker(face.get_child(0))
+			check(tip == null or page._tiles.has(tip), "a card's tip says again what the plate says")
+		check(page._on == 1, "and it should be the one that is looked at, that is %d" % page._on)
+		check(page._told.get_child(1).modulate.a == 1.0 and page._told.get_child(0).modulate.a == 0.0, "and the one that is told about")
+		match way:
+			"two clicks":
+				click.double_click = true
+				second.gui_input.emit(click)
+			"enter":
+				var key := InputEventAction.new()
+				key.action = "ui_accept"
+				key.pressed = true
+				second.gui_input.emit(key)
+			"the button":
+				page.find_child("Go", true, false).pressed.emit()
+		check(int(run.state["coin"]) < 60, "%s should have taken it" % way)
+		page.queue_free()
+		await process_frame
 	done()
 
 

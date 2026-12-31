@@ -28,7 +28,9 @@ func _ready() -> void:
 	m.add_child(outer)
 	UIKit.page_column(outer)
 
-	outer.add_child(UIKit.block(I18n.t("CREDITS"), 26, UIKit.GOLD))
+	# Where the art is credited is where the person making it will look.
+	outer.add_child(UIKit.page_head(I18n.t("CREDITS"), _back,
+		[UIKit.button(I18n.t("STUDIO"), func(): Nav.goto_studio())] if Mode.is_work() else []))
 	# The version a bug report needs; the engine beside it is the workshop's.
 	outer.add_child(UIKit.block(Version.full() if Mode.is_work() else Version.string(), 12, UIKit.DIM))
 
@@ -45,12 +47,6 @@ func _ready() -> void:
 	var HowToPlay = load("res://scenes/HowToPlay.gd")
 	HowToPlay.render_sections(v, Version.credits())
 
-	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
-	# Where the art is credited is where the person making it will look.
-	if Mode.is_work():
-		actions.add_child(UIKit.button(I18n.t("STUDIO"), func(): Nav.goto_studio()))
-	outer.add_child(actions)
 	UIKit.focus_first(self)
 
 

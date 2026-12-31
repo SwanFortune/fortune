@@ -1,194 +1,249 @@
 #!/usr/bin/env python3
-"""Dev tool: writes the PLACEHOLDER music and room tone in assets/audio/.
+"""Dev tool: makes the score and the room, the loops in assets/audio/.
 
-    python3 tests/gen_music.py        (run from the godot/ directory)
+    python3 tests/gen_music.py [name ...]       (godot/; needs numpy, and ffmpeg for .ogg)
 
-The looping half of what tests/gen_sounds.py does for the one-shots, and the
-same deal: these are stand-ins so that the two new volume sliders, the MUSIC and
-AMBIENCE buses, the crossfades in autoload/Audio.gd and the per-screen cues in
-autoload/Nav.gd all drive something rather than nothing. They are not a score.
-See docs/SOUND_GUIDE.md, which names the CC0 sources a real track can come from.
+The looping half of tests/gen_sounds.py, made of the same strings, felt and music box, in
+the same small room and the same five notes. Stand-ins as those are: nobody has listened
+to them. docs/SOUND_GUIDE.md says how to put a real track in the place of one.
 
-WHY THESE ARE SYNTHESISED AND NOT DOWNLOADED: the container this was written in
-has no route to freesound, OpenGameArt, Pixabay or incompetech — every one of
-them fails to connect. Dropping a real file in is one copy and one `status`
-change; nothing here has to be re-run for it.
+ONE LITTLE TUNE, and it is everywhere: the box plays scraps of it on the menu, it starts
+and stops on the map, it is under the table while somebody is being mended
+(`the_table_warm`), and it is only ever FINISHED when they go home whole (`sitter_win` in
+gen_sounds.py). At the end of a run it falls.
 
-EVERY LOOP IS SEAMLESS, which is the whole difficulty with a placeholder that
-plays for an hour: the waveform has to arrive back where it started. Two rules
-do it — the pitched parts use periods that divide the loop exactly, and the
-noise parts crossfade their own tail over their own head.
+SPARSE. Whoever plays has this on for an hour and is reading: it is mostly room between
+notes. No two notes stand at the same distance, so nobody counts them.
 
-Deliberately stdlib-only (no numpy, no ffmpeg), for the same reason as
-gen_sounds.py: a generator that needs an install is one nobody runs.
+EVERY LOOP COMES ROUND IN SILENCE. On a desktop the engine joins the end to the
+beginning on the exact sample, and any loop that is a circle will do. IN A BROWSER IT
+DOES NOT: the page is told the sound has ended, and starts it again, a few thousandths of
+a second late and more on a slow phone, so a string held over the join is cut and struck
+again. So the music takes a breath there and the rain holds off a moment (`Bed.heard`,
+`hush`), as both do anyway, and there is nothing at the join to cut. What has not died
+away by then still goes round to the beginning (`Bed.lay`).
+
+.OGG, WHERE THESE WERE .WAV. The page is downloaded on phones: twice the length for the
+same weight, and the engine loops an .ogg on the exact sample.
 """
 import math
-import pathlib
-import random
-import struct
-import wave
+import subprocess
+import sys
 
-# HALF the sample rate of the one-shots. These are minutes long where a knock is
-# a fifth of a second, and 44.1kHz placeholders would put five megabytes of
-# stand-in audio in the repository. Nothing here has content above 8kHz anyway.
+import numpy as np
+
+import gen_sounds as g
+from gen_sounds import A2, A3, A4, C3, C4, C5, D3, D4, D5, E3, E4, E5, G3, G4, OUT
+
+#: Half the rate the one-shots are made at, and the one they are kept at: nothing here has anything over 8 kHz.
 SR = 22050
-OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "audio"
-random.seed(11)  # fixed, so re-running produces byte-identical files
 
 
-def write(name, samples, peak=0.5):
-    m = max(1e-9, max(abs(s) for s in samples))
-    data = b"".join(
-        struct.pack("<h", int(max(-1, min(1, s / m * peak)) * 32767)) for s in samples
-    )
-    OUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUT / (name + ".wav")), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(data)
-    print("%-16s %5.1fs  %6.0f kB" % (name + ".wav", len(samples) / SR, len(data) / 1024))
+class Bed:
+    """A loop being filled. What runs past its end comes round to its beginning."""
+
+    def __init__(self, seconds):
+        self.x = np.zeros(int(seconds * SR))
+        self.seconds = seconds
+
+    def lay(self, what, at, gain=1.0):
+        n = len(self.x)
+        np.add.at(self.x, (int(at * SR) + np.arange(len(what))) % n, what * gain)
+
+    def heard(self, wet=0.34, away=2.2):
+        """In the room, going round: three times the loop, and the middle one kept. And
+        quiet where it comes round: `away` seconds to die away, and in again gently."""
+        three = np.concatenate([self.x] * 3)
+        out = g.room(three, wet, 0.30, 0.6, SR)
+        n = len(self.x)
+        return g.soft(out, 6500, 40, SR)[n:2 * n] * hush(self.seconds, away)
 
 
-def loop_safe(freq, seconds):
-    """The nearest frequency to `freq` that fits a whole number of cycles into
-    `seconds` — which is what makes a sustained note loop without a click."""
-    cycles = max(1, round(freq * seconds))
-    return cycles / seconds
+def hush(seconds, away):
+    t = np.arange(int(seconds * SR)) / SR
+    comes = np.clip((t - 0.02) / 0.4, 0.0, 1.0)
+    goes = np.clip((seconds - 0.04 - t) / away, 0.0, 1.0)
+    return np.sin(0.5 * math.pi * comes) ** 2 * np.sin(0.5 * math.pi * goes) ** 2
 
 
-def note(buf, seconds, freq, at, dur, gain, harmonics=(1.0, 0.3, 0.12)):
-    """A soft plucked note, added into `buf` and WRAPPING PAST THE END back to
-    the start — a note struck near the end of the loop has to still be ringing
-    when the loop comes round, or every pass has a hole in it."""
-    n = len(buf)
-    f = loop_safe(freq, seconds)
-    for i in range(int(dur * SR)):
-        t = i / SR
-        # Slow attack, long decay: a hammer on a felt string, not a pluck.
-        a = min(1.0, t / 0.06)
-        e = a * math.exp(-t / (dur * 0.42))
-        s = sum(h * math.sin(2 * math.pi * f * (k + 1) * t) for k, h in enumerate(harmonics))
-        buf[(int(at * SR) + i) % n] += s * e * gain
-
-
-def drone(buf, seconds, freq, gain, wobble=0.0):
-    """A sustained tone under everything. Wobble is a slow detune, itself on a
-    period that divides the loop, so it comes back to where it started."""
-    n = len(buf)
-    f = loop_safe(freq, seconds)
-    w = loop_safe(0.11, seconds) if wobble else 0.0
-    for i in range(n):
-        t = i / SR
-        detune = 1.0 + wobble * math.sin(2 * math.pi * w * t) if wobble else 1.0
-        buf[i] += gain * (
-            math.sin(2 * math.pi * f * detune * t) + 0.35 * math.sin(2 * math.pi * f * 2 * detune * t)
-        )
-
-
-def rain(seconds, lp=0.06, gain=1.0, drips=0):
-    """Filtered noise, wrapped: the last second is crossfaded over the first, so
-    the loop point is inside a fade rather than at a seam."""
+def around(rng, seconds, low, high):
+    """Noise that is already a circle: made of whole waves, so its end meets its start."""
     n = int(seconds * SR)
-    tail = int(1.0 * SR)
-    raw = [random.uniform(-1, 1) for _ in range(n + tail)]
-    out = []
-    y = 0.0
-    for x in raw:
-        y += lp * (x - y)          # one-pole low pass — weather, not hiss
-        out.append(y)
-    for i in range(tail):          # crossfade the tail back over the head
-        f = i / tail
-        out[i] = out[i] * f + out[n + i] * (1 - f)
-    out = out[:n]
-    for _ in range(drips):         # the odd heavier drop off the gutter
-        at = random.randrange(n)
-        for i in range(int(0.05 * SR)):
-            e = math.exp(-i / (0.012 * SR))
-            out[(at + i) % n] += 0.5 * e * random.uniform(-1, 1)
-    return [v * gain for v in out]
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    much = 1.0 / np.sqrt(1.0 + (low / np.maximum(f, 1e-3)) ** 4) / np.sqrt(1.0 + (f / high) ** 3)
+    turn = np.exp(2j * math.pi * rng.random(len(f)))
+    x = np.fft.irfft(much * turn, n)
+    return x / np.sqrt(np.mean(x ** 2))
 
 
-def crackle(seconds, rate=14):
-    """A grate: a low breath with small sharp pops in it, all wrapped."""
-    n = int(seconds * SR)
-    out = rain(seconds, lp=0.012, gain=0.7)
-    for _ in range(int(rate * seconds)):
-        at = random.randrange(n)
-        amp = random.uniform(0.15, 1.0)
-        for i in range(int(0.03 * SR)):
-            e = math.exp(-i / (0.004 * SR))
-            out[(at + i) % n] += amp * e * random.uniform(-1, 1)
-    return out
+def slow(rng, seconds, waves=5):
+    """0..1, rising and falling lazily, and round."""
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum(np.sin(2 * math.pi * k * t / seconds + rng.uniform(0, 6.28)) / k ** 0.7 for k in range(1, waves + 1))
+    return (x - x.min()) / (x.max() - x.min())
 
 
-def bed(seconds):
-    return [0.0] * int(seconds * SR)
+def chord(b, rng, notes, at, last, gain, dark=700.0):
+    """Strings coming and going under the rest: a floor, not a hum, so they are kept low."""
+    for f in notes:
+        b.lay(g.string(rng, f, last, min(2.4, last * 0.35), min(3.2, last * 0.45), dark, 3, SR), at + 0.15 * rng.random(), 0.6 * gain)
 
 
-def main():
-    # A minor, mostly: the game is melancholic and warm, not spooky. Frequencies
-    # are A2/C3/E3/A3/B3/D4 — a small hand-span on an out-of-tune upright.
-    A2, C3, E3, G3, A3, B3, D4, E4 = 110.0, 130.8, 164.8, 196.0, 220.0, 246.9, 293.7, 329.6
+def box(b, notes, gain):
+    for at, f, a in notes:
+        b.lay(g.tine(f, 2.2, 0.8, SR), at, a * gain)
 
-    # THE PARLOUR — the menu and everything outside a run. A room with the lamp
-    # on and nobody in it yet: one chord, arriving slowly, twice a loop.
-    s = 16.0
-    b = bed(s)
-    drone(b, s, A2, 0.10, wobble=0.004)
-    for at, f in [(0.0, A3), (1.6, C3), (3.4, E3), (8.0, A3), (9.7, B3), (11.6, E3)]:
-        note(b, s, f, at, 5.0, 0.30)
-    write("parlour", b, peak=0.45)
 
-    # THE EVENING — the map. Walking pace: a low pulse on the half-bar and the
-    # same chord opening up a step at a time.
-    s = 16.0
-    b = bed(s)
-    drone(b, s, A2, 0.07)
-    for k in range(8):
-        note(b, s, A2, k * 2.0, 1.4, 0.22, harmonics=(1.0, 0.15))
-    for at, f in [(1.0, E3), (3.0, G3), (5.0, A3), (7.0, B3), (9.0, A3), (11.0, G3), (13.0, E3), (15.0, D4)]:
-        note(b, s, f, at, 2.6, 0.20)
-    write("the_evening", b, peak=0.42)
+def keys(b, notes, gain):
+    for at, f, a in notes:
+        b.lay(g.felt(f, 2.8, SR), at, a * gain)
 
-    # THE TABLE — a reading. The quietest of the three by a long way: somebody
-    # is talking over this and the cards are the event, so it is nearly a drone
-    # with one note every four seconds to say time is passing.
-    s = 16.0
-    b = bed(s)
-    drone(b, s, A2, 0.12, wobble=0.003)
-    drone(b, s, E3, 0.05)
-    for at, f in [(0.5, A3), (4.5, E3), (8.5, C3), (12.5, E3)]:
-        note(b, s, f, at, 4.5, 0.13, harmonics=(1.0, 0.2, 0.05))
-    write("the_table", b, peak=0.34)
 
-    # THE MAYOR — the last half hour of the third night, and the only track
-    # allowed to be uncomfortable. A tritone under the root, and a pulse that
-    # does not quite line up with it.
-    s = 12.0
-    b = bed(s)
-    drone(b, s, A2, 0.13, wobble=0.010)
-    drone(b, s, 155.6, 0.07, wobble=0.014)   # E flat: the interval that will not settle
-    for k in range(9):
-        note(b, s, A2, k * 1.3, 1.1, 0.20, harmonics=(1.0, 0.4, 0.25))
-    write("the_mayor", b, peak=0.46)
+# ── the score ────────────────────────────────────────────────────────────
 
-    # AFTER — the end of a run. What is left when the knocking stops: the same
-    # chord as the parlour, falling instead of rising, with more air round it.
-    s = 16.0
-    b = bed(s)
-    drone(b, s, A2, 0.08, wobble=0.002)
-    for at, f in [(0.0, E4), (2.4, B3), (5.0, A3), (8.4, E3), (12.0, C3)]:
-        note(b, s, f, at, 6.0, 0.26)
-    write("after", b, peak=0.42)
+def parlour(rng):
+    # The lamp is on and nobody is in yet. Two breaths of strings, and the box trying its tune.
+    b = Bed(36.0)
+    chord(b, rng, (A2, E3, C4), 0.0, 10.5, 0.15)
+    chord(b, rng, (C3, G3, E4), 9.2, 10.0, 0.13)
+    chord(b, rng, (D3, A3), 18.4, 9.5, 0.15)
+    chord(b, rng, (E3, G3, A2), 27.0, 10.5, 0.12)
+    box(b, ((2.1, E4, .8), (2.75, G4, .7), (3.4, A4, .9), (6.9, C5, .6), (11.6, G4, .7), (12.3, E4, .6), (15.8, D5, .5), (16.5, C5, .6), (20.6, A4, .8), (21.3, G4, .6), (22.6, D4, .6), (29.4, E4, .7), (30.1, G4, .6), (32.2, A4, .5)), 0.34)
+    keys(b, ((0.4, A2, .8), (9.7, C3, .7), (18.8, D3, .7), (27.3, E3, .6)), 0.30)
+    return b.heard()
 
-    # THE ROOM — rain on the window of a small house in bad weather, under
-    # everything, all night. Long enough not to hear the loop.
-    write("rain", rain(12.0, lp=0.05, drips=9), peak=0.36)
 
-    # And the grate, for the hours indoors.
-    write("fire", crackle(10.0), peak=0.30)
+def the_evening(rng):
+    # The night's page in front of you. A plucked string walking, not in a hurry, and
+    # looking up now and then.
+    b = Bed(32.0)
+    walk = ((0.0, A2), (1.38, E3), (2.7, A3), (4.1, G3), (5.6, C3), (7.0, G3), (8.35, C4), (11.2, D3), (12.6, A3), (13.9, D4), (15.4, C4),
+            (17.0, E3), (18.4, G3), (19.7, E3), (22.4, A2), (23.8, C3), (25.1, E3), (26.5, G3), (28.0, E3))
+    for at, f in walk:
+        t = np.arange(int(1.3 * SR)) / SR
+        p = sum(np.exp(-t / (0.42 / k ** 0.6)) / k ** 1.7 * np.sin(2 * math.pi * k * f * t) for k in range(1, 8)) * g.struck(t, 0.005)
+        b.lay(p * np.minimum(1.0, (1.3 - t) / 0.2), at, 0.27 + 0.05 * rng.random())
+    chord(b, rng, (A2, E3), 0.0, 12.0, 0.085)
+    chord(b, rng, (D3, A3), 11.0, 9.0, 0.08)
+    chord(b, rng, (E3, C4), 20.5, 12.0, 0.075)
+    box(b, ((9.1, E4, .7), (9.6, G4, .7), (10.1, A4, .8), (16.1, C5, .6), (21.0, A4, .6), (21.6, G4, .6)), 0.30)
+    return b.heard()
+
+
+def the_table(rng):
+    # A reading. Somebody is talking over this: one long low string, and a key now and then.
+    b = Bed(32.0)
+    chord(b, rng, (A2,), 0.0, 14.0, 0.26, 480)
+    chord(b, rng, (E3,), 5.0, 13.0, 0.12, 520)
+    chord(b, rng, (A2,), 12.5, 12.0, 0.24, 480)
+    chord(b, rng, (G3,), 18.0, 9.0, 0.08, 560)
+    chord(b, rng, (A2, E3), 22.5, 12.0, 0.17, 480)
+    keys(b, ((3.2, A3, .7), (8.9, E3, .7), (10.0, G3, .45), (17.3, D3, .6), (24.6, E3, .7), (28.1, A3, .4)), 0.30)
+    return b.heard()
+
+
+def the_table_warm(rng):
+    # What comes in over the_table as whoever sits there is mended, exactly as long as it
+    # and in step: the third that makes the chord kind, and the tune on the box, which
+    # does not finish. Finishing it is what going home is for.
+    b = Bed(32.0)
+    chord(b, rng, (C4, E4), 0.5, 9.5, 0.13, 900)
+    chord(b, rng, (C3, G3, E4), 9.0, 9.5, 0.12, 900)
+    chord(b, rng, (C4, D4), 18.0, 7.5, 0.11, 900)
+    chord(b, rng, (C3, G3, C4), 24.5, 8.0, 0.13, 900)
+    box(b, ((1.6, E4, .8), (2.15, G4, .8), (2.7, A4, .9), (4.6, C5, .8), (5.2, A4, .7), (5.8, G4, .7), (12.4, E4, .7), (12.95, G4, .7), (13.5, C5, .8), (15.4, D5, .6), (16.0, C5, .7),
+            (20.4, A4, .7), (21.0, G4, .7), (22.9, E4, .6), (26.2, G4, .7), (26.8, A4, .8), (29.3, C5, .6)), 0.34)
+    return b.heard()
+
+
+def the_mayor(rng):
+    # The last half hour of the third night. Uneasy and not frightening: a clock in the
+    # next room that is a little late, and one note that would rather be its neighbour.
+    b = Bed(24.0)
+    chord(b, rng, (A2,), 0.0, 13.0, 0.26, 420)
+    chord(b, rng, (A2,), 11.5, 13.5, 0.26, 420)
+    chord(b, rng, (116.54,), 5.0, 8.0, 0.10, 420)
+    chord(b, rng, (E3,), 14.0, 9.0, 0.09, 500)
+    chord(b, rng, (155.56,), 18.5, 5.0, 0.06, 500)
+    for i in range(15):
+        w = g.wood(rng, [(196, 0.8, 0.03), (331, 0.5, 0.02), (560, 0.3, 0.012)], 0.25, 900, SR)
+        b.lay(w, 1.5 * i + (0.11 if i % 2 else 0.0), 0.10 if i % 4 else 0.15)
+    keys(b, ((2.9, E3, .7), (9.2, C3, .7), (10.4, A2, .7), (16.4, G3, .5), (17.1, E3, .6), (20.8, D3, .5)), 0.34)
+    return b.heard()
+
+
+def after(rng):
+    # The knocking has stopped. The tune comes down the stairs, with room round it.
+    b = Bed(34.0)
+    chord(b, rng, (C3, G3), 0.0, 11.5, 0.14)
+    chord(b, rng, (A2, E3), 10.0, 12.0, 0.16)
+    chord(b, rng, (D3, A3), 20.5, 8.0, 0.11)
+    chord(b, rng, (A2, E3, C4), 27.0, 8.5, 0.12)
+    keys(b, ((0.8, E4, .7), (1.9, C4, .6), (3.2, A3, .8), (6.4, G3, .6), (10.6, A2, .8), (12.8, D4, .6), (13.9, C4, .6), (15.3, G3, .7), (20.9, D3, .7), (23.6, A3, .5), (24.9, G3, .5), (27.6, A2, .8)), 0.36)
+    box(b, ((8.1, E4, .5), (17.9, C5, .4), (18.7, A4, .5), (30.4, G4, .4), (31.0, E4, .5)), 0.28)
+    return b.heard()
+
+
+# ── the room ─────────────────────────────────────────────────────────────
+
+def rain(rng):
+    # The room itself: weather on the far side of the glass, and drops off the gutter.
+    secs = 40.0
+    b = Bed(secs)
+    b.x += around(rng, secs, 180, 900) * 0.10 * (0.55 + 0.45 * slow(rng, secs))
+    b.x += around(rng, secs, 900, 2600) * 0.030 * (0.35 + 0.65 * slow(rng, secs, 7))
+    b.x += around(rng, secs, 50, 140) * 0.07
+    # On the pane, each a small tick on glass.
+    for _ in range(int(9 * secs)):
+        t = np.arange(int(0.03 * SR)) / SR
+        f = rng.uniform(700, 2400)
+        b.lay(np.exp(-t / rng.uniform(0.002, 0.006)) * np.sin(2 * math.pi * f * t), secs * rng.random(), 0.11 * rng.random() ** 3)
+    # Off the gutter, into something that was left out.
+    for at in (3.1, 6.6, 11.9, 15.2, 21.7, 24.4, 31.0, 36.3):
+        t = np.arange(int(0.12 * SR)) / SR
+        f = rng.uniform(430, 620)
+        b.lay(np.exp(-t / 0.022) * np.sin(2 * math.pi * f * t * (1 + 1.3 * t)) * g.struck(t, 0.002), at, 0.10)
+    return b.heard(0.2)
+
+
+def fire(rng):
+    # The glow behind whoever is there, and it burns as they do: embers, close, and the
+    # small breath of a stove.
+    secs = 22.0
+    b = Bed(secs)
+    b.x += around(rng, secs, 70, 260) * 0.09 * (0.5 + 0.5 * slow(rng, secs, 9))
+    busy = slow(rng, 20.0, 6)
+    pops = g.embers(rng, 20.0, lambda t: 2.0 + 9.0 * busy[np.minimum((t * SR).astype(int), len(busy) - 1)] ** 2, 3600, SR)
+    b.lay(np.tanh(pops * 1.6) * 0.5, 1.0, 0.55)
+    return b.heard(0.2)
+
+
+#: The average loudness each is brought to. The balance between them is `gain_db`.
+LOUD = -29.0
+#: How much is spent on each: the noises need more to sound like nothing.
+QUALITY = {"rain": 0, "fire": 0}
+LOOPS = (parlour, the_evening, the_table, the_table_warm, the_mayor, after, rain, fire)
+
+
+def write(name, x):
+    x = x - np.mean(x)
+    x = x * 10 ** ((LOUD - 10 * math.log10(np.mean(g.weighed(x, SR) ** 2))) / 20)
+    top = np.max(np.abs(x))
+    if top > 0.6:
+        x = x * 0.6 / top
+    raw = np.round(x * 32767).astype("<i2").tobytes()
+    out = OUT / (name + ".ogg")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-map_metadata", "-1",
+                    "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(QUALITY.get(name, 1)), str(out)],
+                   input=raw, check=True)
+    print("%-18s %5.1fs %6.0f kB  peak %5.1f" % (name, len(x) / SR, out.stat().st_size / 1024, 20 * math.log10(np.max(np.abs(x)))))
+
+
+def main(only):
+    for made in LOOPS:
+        if not only or made.__name__ in only:
+            write(made.__name__, made(g.dice(made.__name__)))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

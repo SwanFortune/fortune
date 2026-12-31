@@ -160,7 +160,7 @@ procedural placeholder, so the game always runs and improves piece by piece.
 godot --headless --path godot -s tests/gen_art_manifest.gd   # refresh the checklist after content changes
 ```
 
-Sound works the same way. The nine moments the game announces are listed in
+Sound works the same way. The moments the game announces are listed in
 `data/base/sounds.json` and **`docs/SOUND_GUIDE.md` is the brief**. What ships
 today is placeholder audio, marked as such; drop a real file into
 `assets/audio/` and set that entry's status to `"final"`. No import step and no
@@ -168,7 +168,9 @@ editor needed — both loaders read from bytes at runtime, which is also the onl
 way a mod's own art or audio can work at all.
 
 ```
-python3 tests/gen_sounds.py                                  # regenerate the placeholders
+python3 tests/gen_sounds.py                                  # regenerate the placeholders (needs numpy)
+python3 tests/gen_music.py                                   # and the loops (numpy, ffmpeg)
+python3 tests/hear_sounds.py --sheet /tmp/sounds.png         # what can be measured of them
 ```
 
 **Whoever draws or animates starts in the studio**: CREDITS → STUDIO, or

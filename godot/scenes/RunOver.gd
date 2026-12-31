@@ -27,22 +27,39 @@ func _ready() -> void:
 		# The way on is under the page, not at the end of it: it was below the fold.
 		var whole := UIKit.vbox(8)
 		m.add_child(whole)
-		var page := UIKit.scroll()
-		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		whole.add_child(page)
+		row_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		whole.add_child(row_wrap)
 		foot = UIKit.hbox(12)
 		whole.add_child(foot)
-		page.add_child(row_wrap)
 	else:
 		m.add_child(row_wrap)
 	var v := UIKit.vbox(12)
 	v.custom_minimum_size.x = UIKit.fit(COLUMN * UIKit.text_scale, 66)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	row_wrap.add_child(UIKit.on_plate(v))
+	if Shape.low():
+		# EACH TURNS ON ITS OWN, inside its own frame: in one roll the frames themselves
+		# went under the buttons, and the list went up with the page beside it.
+		var page := UIKit.scroll()
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page.custom_minimum_size.x = v.custom_minimum_size.x + 12.0
+		var clear := MarginContainer.new()
+		clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clear.add_theme_constant_override("margin_right", 12)
+		v.custom_minimum_size.x = 0.0
+		v.alignment = BoxContainer.ALIGNMENT_BEGIN
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 7)
+		clear.add_child(v)
+		page.add_child(clear)
+		var plate := UIKit.on_plate(page, 14)
+		plate.size_flags_vertical = Control.SIZE_FILL
+		row_wrap.add_child(plate)
+	else:
+		row_wrap.add_child(UIKit.on_plate(v))
 
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("head")), 15, UIKit.GOLD))
-	v.add_child(UIKit.block(UIKit.tr_line(over.get("title")), 25, UIKit.INK))
+	v.add_child(UIKit.block(UIKit.tr_line(over.get("title")), 21 if Shape.low() else 25, UIKit.INK))
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("body")), 13, UIKit.DIM))
 
 	# WHAT BECAME OF THE VILLAGE, AND OF YOU. The run is nine people and which
@@ -109,15 +126,18 @@ func _ready() -> void:
 ## the ending is about, and putting it below four stat rows would make it the
 ## footnote to a scoreboard, which is the wrong way round.
 const LEDGER_WIDTH := 400.0
+const LEDGER_LOW := 380.0
 
 func _the_ledger(ledger: Array) -> Control:
 	var col := UIKit.vbox(10)
-	col.custom_minimum_size.x = UIKit.fit(LEDGER_WIDTH * UIKit.text_scale, 66)
+	var low := Shape.low()
+	# A phone at the largest text has not the width for both at their own: the list gives.
+	col.custom_minimum_size.x = LEDGER_WIDTH * UIKit.text_scale if not low else minf(LEDGER_LOW * UIKit.text_scale, get_viewport_rect().size.x - COLUMN * UIKit.text_scale - 120.0)
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	if ledger.is_empty():
 		return col
-	var sheet := UIKit.on_plate(col)
+	var sheet := UIKit.on_plate(col, 14 if low else 18)
 	col.add_child(UIKit.block(I18n.t("WHO SAT DOWN"), 11, UIKit.GOLD))
 	var scroll := UIKit.scroll()
 	col.add_child(scroll)
@@ -153,6 +173,12 @@ func _the_ledger(ledger: Array) -> Control:
 		var want := minf(list.get_combined_minimum_size().y, 430.0)
 		if absf(scroll.custom_minimum_size.y - want) > 0.5:
 			scroll.custom_minimum_size.y = want
+	if low:
+		# The other sheet's height: the two are one open book.
+		sheet.size_flags_vertical = Control.SIZE_FILL
+		sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		return sheet
 	list.minimum_size_changed.connect(fit)
 	fit.call()
 	return sheet

@@ -52,8 +52,9 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Deuxième tour : visages des arcanes et des signes distincts, marques dessinées,
       animation en papier découpé à 12 dessins par seconde, téléphone (un appui regarde,
       un bouton pose), contenu du jeu allégé de moitié environ.
-- [ ] Troisième tour : apothicaire sans défilement sur téléphone, bagues toutes pareilles,
-      sons, clarté des règles, performance sur un vrai téléphone.
+- [x] Troisième tour : sons refaits (28 moments, personne ne les a écoutés : les cinq à
+      juger d'abord sont dans `docs/SOUND_GUIDE.md`), apothicaire sur téléphone, une
+      forme par bague, menu et écrans restants, un clic regarde et un bouton prend.
 - [x] On choisit la carte à brûler, et on ne paie que si elle brûle.
 
 ### 1. Erreurs nettes (UX, texte)
@@ -119,6 +120,9 @@ débutant 46 %.
 - PERCE doit-il ignorer tous les signes, ou seulement les murs ?
 - Annoncer en main ce que la carte rapportera vraiment (moins de calcul mental) ?
 - « Soirée » veut dire une nuit, une partie et une pause : quel vocabulaire ?
+
+- Réunir le résultat et la récompense sur un seul écran (une pression de moins par
+  visiteur ; risque : qu'on saute l'adieu) ?
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 

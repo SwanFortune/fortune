@@ -16,9 +16,6 @@ const Table := preload("res://scenes/Table.gd")
 
 var _return_scene: String = "res://scenes/MainMenu.tscn"
 var _section := 0
-## Set once the rail has been used, so the initial build focuses the rail and
-## every later one focuses the pane the player just opened.
-var _focus_pane := false
 
 
 func _ready() -> void:
@@ -38,28 +35,39 @@ func _build() -> void:
 	var outer := UIKit.vbox(12)
 	m.add_child(outer)
 
-	outer.add_child(UIKit.block(I18n.t("SETTINGS"), 26, UIKit.GOLD))
+	UIKit.page_column(outer, PAGE)
+	var head := UIKit.page_head(I18n.t("SETTINGS"), _back)
+	outer.add_child(head)
 
-	var body := UIKit.hbox(20)
+	var body := UIKit.hbox(14 if Shape.low() else 24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
 	body.add_child(_rail())
 
+	# The settings on a sheet, with what the one you are on does at the foot of it.
+	var sheet := UIKit.vbox(6)
+	var plate := UIKit.on_plate(sheet, 14 if Shape.low() else 20, 0.86)
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	plate.size_flags_vertical = Control.SIZE_FILL
+	body.add_child(plate)
 	var scroll := UIKit.scroll()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(scroll)
-	var pane := UIKit.vbox(8)
+	sheet.add_child(scroll)
+	var pane := UIKit.vbox(2 if Shape.low() else 8)
 	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(pane)
 	_build_pane(pane)
 
-	outer.add_child(_help_line(pane))
-	outer.add_child(_actions())
-	if _focus_pane:
-		UIKit.focus_first(scroll)
-	else:
-		UIKit.focus_first(self)
+	sheet.add_child(_help_line(pane))
+	sheet.add_child(_actions())
+	# The settings, not the rail: the section open and the one the highlight was on were
+	# two marked lines beside each other.
+	UIKit.focus_first(scroll, self)
+
+
+## How wide the page is held, rail and sheet together.
+const PAGE := 1040.0
 
 
 ## What the setting you are on does, in one place under all of them.
@@ -99,17 +107,11 @@ func _rail() -> Control:
 	for i in sections.size():
 		var idx := i
 		var b := UIKit.button(I18n.t(str(sections[i]["title"])), func(): _select(idx))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UIKit.quiet(b, 17 if Shape.low() else 19)
 		# The selected entry is gold and cannot be re-pressed. Disabling it is
 		# what keeps keyboard focus from parking on the row that does nothing,
 		# and it reads as "you are here" without needing a separate marker.
 		if i == _section:
-			# `font_disabled_color` is the theme item Button actually reads when
-			# disabled — `font_color` alone leaves the selected entry rendered
-			# DIMMER than its neighbours, which is the exact opposite of what
-			# "you are here" should look like.
-			b.add_theme_color_override("font_color", UIKit.GOLD)
-			b.add_theme_color_override("font_disabled_color", UIKit.GOLD)
 			b.disabled = true
 		v.add_child(b)
 	return v
@@ -117,7 +119,6 @@ func _rail() -> Control:
 
 func _select(index: int) -> void:
 	_section = index
-	_focus_pane = true
 	_build()
 
 
@@ -320,7 +321,7 @@ func _language_row() -> Control:
 		i += 1
 	opt.select(selected)
 	UIKit.style_text(opt, 14)
-	opt.custom_minimum_size.x = 200
+	opt.custom_minimum_size = Vector2(200, UIKit.FINGER)
 	opt.item_selected.connect(func(idx: int):
 		# No I18n.reload() here: I18n already listens to Settings.changed for
 		# the locale key, so calling it would reload the tables twice.
@@ -343,7 +344,7 @@ func _keybind_row(action: String, caption: String) -> Control:
 	var b := Button.new()
 	UIKit.style_text(b)
 	UIKit.style_button(b)
-	b.custom_minimum_size = Vector2(150 * UIKit.text_scale, 32)
+	b.custom_minimum_size = Vector2(150 * UIKit.text_scale, UIKit.FINGER)
 	b.text = Settings.key_label(action)
 	b.pressed.connect(func():
 		armed = true
@@ -367,7 +368,7 @@ func _keybind_row(action: String, caption: String) -> Control:
 		Settings.clear_keybind(action)
 		b.text = Settings.key_label(action)
 	)
-	reset.custom_minimum_size = Vector2(100, 32)
+	reset.custom_minimum_size = Vector2(100, UIKit.FINGER)
 	row.add_child(reset)
 
 	# The pad button, shown and not editable. Only the keyboard binding is
@@ -383,7 +384,6 @@ func _keybind_row(action: String, caption: String) -> Control:
 
 func _actions() -> Control:
 	var row := UIKit.hbox(10)
-	row.add_child(UIKit.button(I18n.t("BACK"), _back))
 	# Per-section reset first: it is the one someone actually wants after
 	# breaking their video settings, and it does not cost them their keybinds.
 	row.add_child(UIKit.button(I18n.t("RESET THIS SECTION"), _reset_section))

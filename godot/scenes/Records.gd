@@ -18,6 +18,8 @@ const UIKit := preload("res://scenes/UIKit.gd")
 const Table := preload("res://scenes/Table.gd")
 
 const SCROLL_STEP := 60
+## How wide the page is held: seven likenesses and what is between them.
+const PAGE := 1000.0
 
 var _return_scene: String = "res://scenes/MainMenu.tscn"
 var _scroll: ScrollContainer
@@ -31,13 +33,8 @@ func _ready() -> void:
 	var outer := UIKit.vbox(12)
 	m.add_child(outer)
 
-	var top := UIKit.hbox(14)
-	var heading := UIKit.block(I18n.t("WHAT YOU HAVE DONE"), 26, UIKit.GOLD)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(heading)
-	var back := UIKit.button(I18n.t("BACK"), _back)
-	back.add_to_group(UIKit.WAY_OUT)
-	top.add_child(back)
+	UIKit.page_column(outer, PAGE)
+	var top := UIKit.page_head(I18n.t("WHAT YOU HAVE DONE"), _back)
 	outer.add_child(top)
 
 	_scroll = UIKit.scroll()
@@ -45,7 +42,12 @@ func _ready() -> void:
 	outer.add_child(_scroll)
 	var v := UIKit.vbox(10)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(v)
+	# Clear of the bar at the side.
+	var clear := MarginContainer.new()
+	clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clear.add_theme_constant_override("margin_right", 14)
+	clear.add_child(v)
+	_scroll.add_child(clear)
 
 	# SAID ONCE, AT THE TOP, when there is genuinely nothing to report. A page of
 	# a dozen zeros is not wrong, but it reads as a scoreboard rather than as an
@@ -63,7 +65,7 @@ func _ready() -> void:
 	v.add_child(_the_readers())
 
 	# The way out, not the list: nothing in the list can be pressed.
-	UIKit.focus_first(back, self)
+	UIKit.focus_first(top, self)
 
 
 ## The three things that can be running, side by side. Each one says what it is
@@ -94,7 +96,7 @@ func _streak_card(key: String, caption: String, under: String, tint: Color) -> C
 	# Lit while it is running, and the house surface once it is not: a streak of
 	# nothing should not look like an achievement.
 	panel.add_theme_stylebox_override("panel", UIKit.surface(
-		UIKit.warm(UIKit.PANEL, 0.04), Color(tint, 0.45 if now > 0 else 0.12), 1, 12))
+		Color(UIKit.PANEL, 0.96), Color(tint, 0.95) if now > 0 else Color(UIKit.GOLD, 0.35), 2, 12, 1.0))
 	UIKit.ruled(panel)
 	var col := UIKit.vbox(2)
 	panel.add_child(col)
@@ -130,13 +132,13 @@ func _tallies() -> Control:
 	box.add_child(UIKit.block(I18n.t("ALTOGETHER"), 13, UIKit.GOLD))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("h_separation", 48)
 	grid.add_theme_constant_override("v_separation", 4)
-	# SHRINK, not EXPAND: given the whole window the two columns split it in
-	# half and each number ends up six hundred pixels from the words it belongs
-	# to, which is a table nobody can read across.
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(grid)
+	# As wide as the page, which is held (PAGE): given the whole window each number was
+	# six hundred pixels from the words it belongs to.
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(UIKit.on_plate(grid, 14, 0.8))
+	(box.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for line in [
 		[I18n.t("Evenings finished"), str(finished)],
 		[I18n.t("Three nights, whole"), "%d%s" % [won, ("  ·  %d%%" % int(round(100.0 * won / finished))) if finished > 0 else ""]],
@@ -158,11 +160,11 @@ func _tallies() -> Control:
 
 func _tally(label: String, value: String) -> Control:
 	var row := UIKit.hbox(8)
-	row.custom_minimum_size.x = (400 if Shape.low() else 470) * UIKit.text_scale
-	var l := UIKit.block(label, 12, UIKit.DIM)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := UIKit.block(label, 14, UIKit.DIM)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
-	var r := UIKit.label(value, 13, UIKit.INK)
+	var r := UIKit.label(value, 15, UIKit.INK)
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(r)
 	return row
@@ -187,7 +189,7 @@ func _the_readers() -> Control:
 		var col := UIKit.vbox(2)
 		col.name = "Reader_" + str(r.get("k", ""))
 		col.set_meta("done", did)
-		col.custom_minimum_size.x = 82 * UIKit.text_scale
+		col.custom_minimum_size.x = (PAGE - 14.0) / 7.0 - 9.0
 		var face := Art.reader_texture(r)
 		var likeness: Control
 		if face != null:
@@ -204,8 +206,8 @@ func _the_readers() -> Control:
 				initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				likeness = initial
 			likeness.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		likeness.custom_minimum_size.y = 88
-		likeness.modulate = Color.WHITE if did else Color(0.45, 0.42, 0.40, 0.45)
+		likeness.custom_minimum_size.y = 112
+		likeness.modulate = Color.WHITE if did else Color(0.52, 0.46, 0.55, 0.85)
 		col.add_child(likeness)
 		var name_ := UIKit.label(I18n.reader_field(r, "sign"), 10, UIKit.INK if did else UIKit.DIM)
 		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

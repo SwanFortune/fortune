@@ -368,32 +368,37 @@ static func _show_marks(host: Node) -> void:
 		if marks.is_empty():
 			v.add_child(UIKit.block(I18n.t("Nothing on your hands yet. Rings and marks come from elites, events and the apothecary."), 13, UIKit.DIM))
 			return
-		# Their names, and the rule of the one you are on. A full-width row each showed
-		# six of nineteen.
+		# EACH AS IT IS DRAWN, and the words of the one you are on: a box a name each was
+		# a table of twenty-one lines, and nothing on it looked like what is on the hand.
 		var scroll := UIKit.scroll()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 8)
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(grid)
-		var rule := UIKit.block("", 16, UIKit.INK)
+		var all := HFlowContainer.new()
+		all.name = "Worn"
+		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		all.add_theme_constant_override("h_separation", 10)
+		all.add_theme_constant_override("v_separation", 10)
+		scroll.add_child(UIKit.for_mounts(all))
+		var rule := UIKit.vbox(2)
 		rule.name = "Rule"
-		rule.custom_minimum_size.y = 50 * UIKit.text_scale
+		rule.custom_minimum_size.y = 58 * UIKit.text_scale
+		var called := UIKit.block("", 20, UIKit.GOLD)
+		var does := UIKit.block("", 16, UIKit.INK)
+		rule.add_child(called)
+		rule.add_child(does)
+		var Table = load("res://scenes/Table.gd")
+		var side := (54.0 if Shape.low() else 74.0) * UIKit.text_scale
 		for mk in marks:
-			var el = mk.get("el")
-			var col: Color = UIKit.el_color(el) if el != null and el != "" else UIKit.GOLD
 			var id := "mark/" + Art.slug(str(mk.get("n", "")))
-			var tile := UIKit.panel_button([
-				[I18n.content(id, "n", str(mk.get("n", ""))), 15, col],
-				[I18n.t(str(mk.get("kind", ""))), 10, UIKit.DIM],
-			], func(): pass, true)
-			var text := "%s — %s" % [I18n.content(id, "n", str(mk.get("n", ""))), I18n.content(id, "text", str(mk.get("text", "")))]
-			_says_in(tile, text, rule)
-			if rule.text == "":
-				rule.text = text
-			grid.add_child(tile)
+			var name_ := I18n.content(id, "n", str(mk.get("n", "")))
+			var text := I18n.content(id, "text", str(mk.get("text", "")))
+			var tile := UIKit.panel_button([Table.token(mk, side)], func(): pass, true)
+			tile.size_flags_horizontal = Control.SIZE_FILL
+			_says_in(tile, name_, called)
+			_says_in(tile, text, does)
+			if called.text == "":
+				called.text = name_
+				does.text = text
+			all.add_child(tile)
 		v.add_child(rule)
 	)

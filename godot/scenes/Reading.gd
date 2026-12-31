@@ -137,7 +137,6 @@ func _ready() -> void:
 	v.add_child(_rules)
 	if Shape.low():
 		_the_fold(who, plate, f)
-	_the_notices(f, v)
 
 	_said_so_far(f, sim, page if not Shape.low() else root)
 	# Room for what a card does, said over the card itself (_say_over()).
@@ -165,6 +164,7 @@ func _ready() -> void:
 	# Last, so they are over the page's containers: the things on the table.
 	_the_room_to_touch(root)
 	root.add_child(_over)
+	_what_slipped(f, root)
 
 
 ## WHO IS SITTING THERE, across the table: scenes/Sitter.gd. On the Room and under
@@ -348,27 +348,60 @@ func _the_energy(f: Dictionary) -> Control:
 	return v
 
 
-## What happened to the hand before the player could start: a card the sitter's
-## sign took.
+## THE CARD THEIR SIGN TOOK, going. It leaves the hand for the person who has it now, in
+## the empty air beside them, with a line under it, and is gone in the time it takes to be
+## read. It was a sentence in brackets on the plate about the person: cut there on a phone,
+## and under what the first card says.
 ##
-## Added into `v` rather than returned: on an ordinary turn there is nothing to
-## say, and an empty container would still take a gap in the column.
-##
-## There is room for one line under the pace before the plate scrolls at 720p, and
-## the card that was taken used to be the line under the fold. Said until the first
-## card is laid: from then on the pills need the height, and it has been read.
-func _the_notices(f: Dictionary, v: Control) -> void:
-	if f.get("taken", null) != null and f["cross"].is_empty():
-		# The card by its name in the player's language, not the English key it
-		# is stored under.
-		var taken: Dictionary = Content.get_card(str(f["taken"]))
-		var taken_name: String = I18n.card_name(taken) if not taken.is_empty() else str(f["taken"])
-		v.add_child(UIKit.block(I18n.t("(%s slips out of your hand before you can start.)") % taken_name, 11, UIKit.RED))
+## Once a reading, however often this screen is built again: it is news, not a state.
+const SLIP_FOR := 3.2
+static var _seen_slip := ""
 
-	# What the last reading discarded is heard, and counted in "Set aside" above.
-	# It was a line here too, gone in two seconds, and it made the plate scroll.
+func _what_slipped(f: Dictionary, root: Control) -> void:
+	# What the last reading discarded is heard, and counted in "Set aside".
 	if not f.get("_justDiscarded", []).is_empty():
 		Audio.play("card_discard")
+	var this := "%s|%s" % [_visit(), f["turn"]]
+	if f.get("taken", null) == null or not f["cross"].is_empty() or _seen_slip == this:
+		return
+	_seen_slip = this
+	var low := Shape.low()
+	var gone := UIKit.vbox(4)
+	gone.name = "Slipped"
+	gone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The card by its name in the player's language, not the English key it
+	# is stored under.
+	var taken: Dictionary = Content.get_card(str(f["taken"]))
+	var called: String = I18n.card_name(taken) if not taken.is_empty() else str(f["taken"])
+	if not taken.is_empty():
+		gone.add_child(UIKit.big_card(taken, 0.66 if low else 0.9))
+	var line := UIKit.label(I18n.t("%s slips out of your hand.") % called, 14, UIKit.INK)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var plate := UIKit.on_plate(line, 6, 0.9)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gone.add_child(plate)
+	root.add_child(gone)
+	gone.reset_size()
+	# And again once the name on the card has been laid out: until then it is a word a line.
+	get_tree().process_frame.connect(gone.reset_size, CONNECT_ONE_SHOT)
+	# To the right of their face and clear of the hand, where nothing is said yet.
+	var screen := get_viewport_rect().size
+	var at := Vector2(clampf(screen.x * 0.5 + (FACE_HALF if low else 190.0) * UIKit.text_scale, 0.0, screen.x - gone.size.x - 10.0),
+		(54.0 if low else 84.0) * UIKit.text_scale)
+	gone.position = at
+	if UIKit.motion_off():
+		get_tree().create_timer(SLIP_FOR).timeout.connect(gone.queue_free)
+		return
+	gone.modulate.a = 0.0
+	gone.position = at + Vector2(0, 90)
+	var t := UIKit.bound_tween(gone)
+	t.set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(gone, "modulate:a", 1.0, UIKit.dur(0.25))
+	t.tween_property(gone, "position", at, UIKit.dur(0.7))
+	t.chain().tween_interval(SLIP_FOR)
+	t.chain().tween_property(gone, "modulate:a", 0.0, UIKit.dur(0.5))
+	t.tween_property(gone, "position", at + Vector2(-60, -24), UIKit.dur(0.5)).set_ease(Tween.EASE_IN)
+	t.chain().tween_callback(gone.queue_free)
 
 
 ## Where the plate about the person ends, from the left of the window.
@@ -1547,7 +1580,6 @@ func _reveal() -> void:
 	if absorbed > 0:
 		at += REVEAL_WALL - REVEAL_LINE
 		_strike(at, sum, "+%d" % applied, why, "%s  −%d" % [I18n.t("Their denial holds it off"), absorbed], UIKit.RED.lightened(0.2), null)
-		_beat(at, "card_discard")
 		Feel.play_later(at, "wall_absorb", sum)
 
 	# And what actually reaches them, which is the number that mattered all along: it

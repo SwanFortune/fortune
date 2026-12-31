@@ -512,6 +512,25 @@ static func _switch(on: bool) -> Texture2D:
 	return _knobs[key]
 
 
+## THE TOP OF A PAGE: what it is, and the way out of it at the other end of the line, in
+## the same place on every one of them. It was at the foot of some, where it took a row
+## from the page, and at the top of others.
+static func page_head(title: String, back: Callable, others: Array = []) -> HBoxContainer:
+	var top := hbox(10)
+	var heading := block(title, 26, GOLD)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(heading)
+	for b: Button in others:
+		top.add_child(b)
+	var out := button(I18n.t("BACK"), back)
+	out.name = "Back"
+	out.add_to_group(WAY_OUT)
+	top.add_child(out)
+	for b in top.get_children():
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return top
+
+
 ## THE thing to do on a screen: a flat of amber in a double line of ink, its words in ink.
 ## At most one per screen, or it means nothing.
 static func style_primary(b: Button) -> void:
@@ -526,6 +545,73 @@ static func style_primary(b: Button) -> void:
 		b.add_theme_color_override(c, CUT)
 	b.add_theme_font_override("font", font("cry"))
 	b.add_theme_font_size_override("font_size", maxi(b.get_theme_font_size("font_size"), int(round(19 * text_scale))))
+
+
+## A LINE OF A LIST RATHER THAN A BOX: the words alone, and beside the one you are on the
+## lozenge every handle in the game is made of, with a rule under it. For a column of
+## places to go, which as boxes were a form to fill in.
+static func quiet(b: Button, size: int = 19) -> void:
+	b.set_meta("quiet_line", true)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var none := surface(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0)
+		_padded(none, 28, 4).content_margin_right = 6
+		b.add_theme_stylebox_override(state, none)
+	b.add_theme_font_override("font", font("cry"))
+	b.add_theme_font_size_override("font_size", int(round(size * text_scale)))
+	b.add_theme_color_override("font_color", INK)
+	for state: String in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(state, GOLD)
+	b.add_theme_color_override("font_outline_color", Color(BG, 0.85))
+	b.add_theme_constant_override("outline_size", 6)
+	b.custom_minimum_size.y = maxf(FINGER, size * text_scale * 1.7)
+	b.draw.connect(func():
+		var here := b.has_focus() or b.is_hovered() or b.disabled
+		if not here:
+			return
+		var mid := b.size.y * 0.5
+		var d := 7.0
+		var at := Vector2(11.0, mid)
+		var loz := PackedVector2Array([at - Vector2(0, d), at + Vector2(d, 0), at + Vector2(0, d), at - Vector2(d, 0)])
+		b.draw_colored_polygon(loz, FOCUS if b.has_focus() else GOLD)
+		var wide := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+		b.draw_line(Vector2(28.0, b.size.y - 4.0), Vector2(28.0 + wide, b.size.y - 4.0), Color(GOLD, 0.9), 2.0))
+	for s: String in ["focus_entered", "focus_exited", "mouse_entered", "mouse_exited"]:
+		b.connect(s, b.queue_redraw)
+
+
+## As low as anything a finger has to find should be, in the canvas's units.
+const FINGER := 36.0
+
+
+## The moon's month on a line, as round the door: under a title.
+static func moons(width: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(width, 18)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var y := c.size.y * 0.5
+		var mid := width * 0.5
+		for side: float in [-1.0, 1.0]:
+			c.draw_line(Vector2(mid + side * 62.0, y), Vector2(mid + side * mid, y), AMBER, 2.0)
+		for i in range(-2, 3):
+			var at := Vector2(mid + i * 25.0, y)
+			var r := 8.0 if i == 0 else 6.0
+			c.draw_circle(at, r + 1.5, CUT, true, -1.0, true)
+			c.draw_circle(at, r, Color("5a2c48"), true, -1.0, true)
+			var lit := PackedVector2Array()
+			# Lit from the right as it grows, from the left as it goes.
+			var toward := -signf(float(i)) if i != 0 else 1.0
+			var full := 1.0 if i == 0 else (0.0 if absi(i) == 1 else -0.55)
+			for k in 13:
+				var a := lerpf(-PI * 0.5, PI * 0.5, k / 12.0)
+				lit.append(at + Vector2(cos(a) * toward, sin(a)) * r)
+			for k in 13:
+				var a := lerpf(PI * 0.5, -PI * 0.5, k / 12.0)
+				lit.append(at + Vector2(-cos(a) * toward * full, sin(a)) * r)
+			c.draw_colored_polygon(lit, FOCUS))
+	return c
 
 
 ## `inside` on a plate of its own width, for a column of words over the wall.
@@ -547,6 +633,14 @@ static func big_card(c: Dictionary, zoom: float, enabled: bool = true) -> Contro
 	face.custom_minimum_size = card_face_size()
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_zoom = 1.0
+	return face
+
+
+## A card to be pressed, `zoom` times its size in the hand: a whole deck on a phone.
+static func small_card(c: Dictionary, on_pressed: Callable, zoom: float) -> Control:
+	_zoom = zoom
+	var face := card_face(c, on_pressed)
 	_zoom = 1.0
 	return face
 
@@ -651,7 +745,7 @@ static func button(text: String, on_pressed: Callable) -> Button:
 		on_pressed.call()
 	)
 	b.focus_entered.connect(func(): Audio.play("ui_move"))
-	b.custom_minimum_size = Vector2(0, 38)
+	b.custom_minimum_size = Vector2(0, FINGER + 2.0)
 	style_button(b)
 	return b
 
@@ -794,6 +888,11 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 			# switches to the keyboard carries on from where they clicked rather
 			# than from wherever focus happened to be left.
 			wrap.grab_focus()
+			# What takes something for good is looked at first, by a mouse as by a finger:
+			# one click is on it, and two of them take it.
+			if wrap.has_meta("two_clicks") and not event.double_click:
+				wrap.accept_event()
+				return
 			Audio.play("ui_press")
 			on_pressed.call()
 			wrap.accept_event()
@@ -1047,7 +1146,7 @@ static func dur(seconds: float) -> float:
 ## The width of the caption column every settings row starts with. Scales with
 ## text_scale, or a 30% larger caption is clipped by a column sized for 100%.
 static func caption_width() -> float:
-	return 190.0 * text_scale
+	return 214.0 * text_scale
 
 
 ## A comfortable measure for prose: past roughly this width the eye loses the
@@ -1086,6 +1185,11 @@ static func page_column(page: Control, measure: float = READING_MEASURE) -> void
 	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var fit := func() -> void:
 		var room: float = page.get_parent_area_size().x
+		# What the margins take is not room: a page as wide as the window had its way out
+		# half off the side.
+		if room > 0.0 and page.get_parent() is MarginContainer:
+			for side in ["margin_left", "margin_right"]:
+				room -= (page.get_parent() as Control).get_theme_constant(side)
 		var want := measure * text_scale
 		page.custom_minimum_size.x = minf(want, room) if room > 0.0 else want
 	fit.call()
@@ -1103,8 +1207,11 @@ static func setting_row(caption: String, help: String) -> HBoxContainer:
 	# column of paragraphs.
 	row.set_meta("help", help)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var cap := label(caption, 13, INK)
+	# As tall as a finger, whatever is on it: the bars were eighteen units high.
+	row.custom_minimum_size.y = FINGER
+	var cap := label(caption, 14, INK)
 	cap.custom_minimum_size.x = caption_width()
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(cap)
 	return row
 
@@ -1132,7 +1239,7 @@ static func setting_choice(key: String, caption: String, help: String, values: A
 			selected = i
 	opt.select(selected)
 	style_text(opt, 14)
-	opt.custom_minimum_size.x = 200
+	opt.custom_minimum_size = Vector2(200, FINGER)
 	opt.item_selected.connect(func(idx: int):
 		Settings.set_value(key, opt.get_item_metadata(idx))
 		if on_changed.is_valid():
@@ -1158,7 +1265,7 @@ static func setting_slider(key: String, caption: String, help: String, fmt: Call
 	slider.max_value = float(def[2])
 	slider.step = 1.0 if whole else 0.05
 	slider.value = float(Settings.get_value(key))
-	slider.custom_minimum_size = Vector2(260, 18)
+	slider.custom_minimum_size = Vector2(260, FINGER)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(slider)
 
@@ -1189,6 +1296,7 @@ static func setting_toggle(key: String, caption: String, help: String, on_toggle
 
 	var box := CheckButton.new()
 	style_switch(box)
+	box.custom_minimum_size.y = FINGER
 	box.button_pressed = bool(Settings.get_value(key))
 	row.add_child(box)
 
