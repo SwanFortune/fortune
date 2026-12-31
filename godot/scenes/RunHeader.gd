@@ -192,7 +192,7 @@ static func _overlay(host: Node, title: String, build_body: Callable, small := f
 	# ever met does. The scrim was inert, so the only way out with a mouse was
 	# to find the CLOSE button.
 	var scrim := ColorRect.new()
-	scrim.color = Color(0, 0, 0, 0.66)
+	scrim.color = Color(UIKit.CUT, 0.74)
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.gui_input.connect(func(event: InputEvent):
@@ -204,13 +204,8 @@ static func _overlay(host: Node, title: String, build_body: Callable, small := f
 	var m := UIKit.margin(48)
 	layer.add_child(m)
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UIKit.BG
-	style.set_content_margin_all(18)
-	style.set_border_width_all(1)
-	style.border_color = Color(UIKit.GOLD, 0.4)
-	panel.add_theme_stylebox_override("panel", style)
-	UIKit.wood(panel)
+	panel.add_theme_stylebox_override("panel", UIKit.surface(UIKit.BG, Color(UIKit.GOLD, 0.9), 2, 18, 1.0))
+	UIKit.ruled(panel)
 	if small:
 		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -292,10 +287,10 @@ static func _show_deck(host: Node) -> void:
 			for part in [[I18n.t("Left to draw"), f["draw"]], [I18n.t("In your hand"), f["hand"] + f["cross"]], [I18n.t("Set aside"), f["disc"]]]:
 				if not part[1].is_empty():
 					all.add_child(UIKit.block("%s · %d" % [part[0], part[1].size()], 13, UIKit.GOLD))
-					all.add_child(_fan_of(part[1], rule))
+					all.add_child(UIKit.for_mounts(_fan_of(part[1], rule)))
 		else:
 			all.add_child(UIKit.block("%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
-			all.add_child(_fan_of(deck, rule))
+			all.add_child(UIKit.for_mounts(_fan_of(deck, rule)))
 		v.add_child(rule)
 	)
 

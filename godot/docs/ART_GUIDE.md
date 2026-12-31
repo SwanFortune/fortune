@@ -23,11 +23,13 @@ Anything with no art yet keeps rendering the current placeholder, so the game
 is always runnable — art can land one piece at a time, in any order.
 
 **Your PNG always wins.** Much of the game already has a picture: a `.webp`,
-rendered from a 3D model of the parlour, status `wip` in the manifest. Those are
-stand-ins, made so the game can be judged with something in every frame. Save
+drawn by a script, status `wip` in the manifest: a tarot woodcut seen at night by one
+lamp. `art/ink/reference.webp` is the look the author chose, and `art/ink/README.md` its
+nine rules and its palette: start there. Those are stand-ins you can draw over, replace
+or push further. Save
 `the-moon.png` beside `the-moon.webp` and yours is the one shown; delete yours
-and the render comes back. Never edit a `.webp`: it is written again by the
-scripts in `art/blender/` (`art/blender/README.md`).
+and ours comes back. Never edit a `.webp`: it is written again by the
+scripts in `art/ink/`.
 
 ---
 
@@ -63,7 +65,7 @@ scripts in `art/blender/` (`art/blender/README.md`).
   as they arrive, `<slug>-softer.png` once a third of the way there, and
   `<slug>-mended.png` near the end. The game fades from one to the next as the
   reading lands. Only the first is needed: draw one, and it is their face
-  throughout — a render never takes over from a drawing halfway.
+  throughout — ours never takes over from a drawing halfway.
 - **Readers** are the fortune-teller the player chooses to *be*, shown on the
   sign-select screen.
 
@@ -82,7 +84,7 @@ That is made of pictures laid over each other, all the same square, in
 
 A missing mood uses the plain one. **A single drawn portrait wins over all of it**: put
 `sitter/<slug>.png` in and that is what is shown, framed, as before. Ours come from
-`art/blender/folk.py`, which renders the pieces and the portrait together.
+`art/ink/folk.py`, which draws the pieces and the portrait together.
 
 ### The card back — **488 × 736 px**, 2:3 portrait (the card's own shape), PNG (RGBA)
 
@@ -365,7 +367,7 @@ What the 3615 screen shows is two pictures, the same size, one over the other:
 
 It is a Minitel that grew: dark wet bark, moss, roots plaited round the glass,
 branches, river stones for keys, a phial of sap at the side. No teeth and no eyes; it is a kind
-thing. Paint `minitel_front.png` and the rendered glow is left out rather than
+thing. Paint `minitel_front.png` and our glow is left out rather than
 laid on a drawing it does not follow; paint `minitel_glow.png` too and yours
 breathes. If the glass moves, say where it is in `layout.json`
 (`minitel_front.glass`: left, top, width, height, as fractions of the picture,

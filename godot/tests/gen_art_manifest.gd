@@ -101,6 +101,10 @@ func _initialize() -> void:
 	add.call({}, "ui/card-back", "ui", "The back of every card", {})
 	add.call({}, "ui/seal", "ui", "The wax a card's price is pressed into", {"pixels": "128x128"})
 	add.call({}, "ui/paper", "ui", "The paper every card is printed on", {"pixels": "366x552"})
+	add.call({}, "ui/energy", "ui", "An energy still to be spent", {"pixels": "128x128"})
+	add.call({}, "ui/energy-spent", "ui", "The place where an energy was", {"pixels": "128x128"})
+	for kind in ["fire", "water", "earth", "air", "shifting", "every"]:
+		add.call({}, "ui/sign-" + kind, "ui", "The sign of a card's kind, on its face: " + kind, {"pixels": "64x64"})
 
 	var boss: Dictionary = content.boss
 	if not boss.is_empty():

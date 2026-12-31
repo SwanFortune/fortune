@@ -39,12 +39,10 @@ Three are none of those:
 The names are also save and locale keys, which is why this is a question and
 not a fix.
 
-**The game's look is a stand-in until the author and the illustrator say it is
-not.** The room, 56 cards, the readers' medallions, the sitters and the things on
-the table are 3D renders (`art/blender/`), every one replaceable by a PNG of the
-same name (`docs/ART_GUIDE.md`). Whether they are a mood board for the drawings,
-or some of them stay — the room, say, with drawn cards and faces on top of it — is
-a question about what the game should look like, not about code.
+**The game's look is chosen; who draws it is not settled.** Ink line, flat colour and
+hatching by lamplight (`art/ink/reference.webp`), chosen by the author over wooden people
+in a 3D room. Every picture is drawn by a script and replaceable by a PNG of the same name
+(`docs/ART_GUIDE.md`). Which of them the illustrator redraws is theirs and the author's.
 
 **Is the harder evening the one the author wants?** The climb and Pisces' tide
 were retuned from measurements (`docs/PORTING_NOTES.md`, "Whole evenings"). To

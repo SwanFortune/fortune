@@ -99,7 +99,7 @@ func reader_id(reader: Dictionary) -> String:
 
 
 ## Where the picture for `id` is. A PNG IS SOMEBODY'S DRAWING and wins: what the
-## repository ships is rendered (art/blender/) and saved as .webp, so dropping
+## repository ships is drawn by script (art/ink/) and saved as .webp, so dropping
 ## <slug>.png beside it is all it takes to replace one, and taking the PNG away
 ## brings the render back.
 func path_of(id: String) -> String:

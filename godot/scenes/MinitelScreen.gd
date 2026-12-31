@@ -20,9 +20,9 @@ const PHOSPHOR := Color(0.62, 0.95, 0.78)
 const PHOSPHOR_DIM := Color(0.62, 0.95, 0.78, 0.5)
 const PHOSPHOR_WARN := Color(0.95, 0.78, 0.42)
 
-## The machine itself, a picture (room/minitel_front, art/blender/minitel.py) with
-## a dark tube the game prints on. Where the glass is in it comes from the same
-## camera, by way of layout.json.
+## The machine itself, a picture (room/minitel_front, art/ink/room.py) with a
+## dark tube the game prints on. Where the glass is in it comes from the same drawing,
+## by way of layout.json.
 ##
 ## Over it lies room/minitel_glow: the sap and the caps, alone, on black. The
 ## machine is alive, and this is how it says so: the light in it breathes, and
@@ -241,7 +241,8 @@ func _spores() -> Control:
 		var now := Time.get_ticks_msec() / 1000.0 * Settings.animation_scale()
 		for i in SPORES:
 			var life := fposmod(now / (7.0 + i % 3) + i * 0.37, 1.0)
-			var from := Vector2(0.10 + 0.021 * (i % 6), 0.10) if i < 7 else Vector2(0.70 + 0.03 * (i % 3), 0.13)
+			# From under the caps, on the left of the case and on the right.
+			var from := Vector2(0.20 + 0.026 * (i % 6), 0.10) if i < 6 else Vector2(0.67 + 0.035 * (i % 4), 0.11)
 			var at := (from + Vector2(0.02 * sin(now * 0.7 + i * 2.1), -0.17 * life)) * c.size
 			var r := 1.3 + (i % 3) * 0.5
 			c.draw_circle(at, r * 2.6, Color(PHOSPHOR, 0.14 * sin(PI * life)))

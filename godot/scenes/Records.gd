@@ -95,7 +95,7 @@ func _streak_card(key: String, caption: String, under: String, tint: Color) -> C
 	# nothing should not look like an achievement.
 	panel.add_theme_stylebox_override("panel", UIKit.surface(
 		UIKit.warm(UIKit.PANEL, 0.04), Color(tint, 0.45 if now > 0 else 0.12), 1, 12))
-	UIKit.wood(panel)
+	UIKit.ruled(panel)
 	var col := UIKit.vbox(2)
 	panel.add_child(col)
 	col.add_child(UIKit.block(caption, 11, UIKit.DIM))

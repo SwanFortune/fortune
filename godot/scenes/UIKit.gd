@@ -16,40 +16,44 @@ extends RefCounted
 ## Both palettes are defined below in NORMAL and HIGH; these are the live
 ## values, and they start as NORMAL so a screen built before Settings has run
 ## (the tools, a test that never touches Settings) still has real colours.
-static var BG := Color(0.08, 0.07, 0.09)
-static var PANEL := Color(0.13, 0.12, 0.14)
-static var INK := Color(0.92, 0.9, 0.84)
-static var DIM := Color(0.92, 0.9, 0.84, 0.74)
-static var GOLD := Color(0.83, 0.69, 0.22)
-## The keyboard/gamepad focus ring. Distinct from GOLD so a focused row is
-## still tellable apart from a row that is merely gold-accented.
-static var FOCUS := Color(0.45, 0.78, 0.95)
+static var BG := Color("150c1c")
+static var PANEL := Color("201129")
+static var INK := Color("fff0cc")
+static var DIM := Color(1.0, 0.94, 0.80, 0.76)
+static var GOLD := Color("f2c274")
+## The keyboard/gamepad focus ring. It is the lamp too, but paler than GOLD and
+## half as thick again, so a focused row is tellable from one that is only edged.
+static var FOCUS := Color("ffe9b4")
 
 ## What a card is printed on, and in. PAPER multiplies the sheet
 ## (assets/art/ui/paper.webp).
 static var PAPER := Color(1, 1, 1)
-static var PAPER_INK := Color(0.17, 0.10, 0.07)
-static var PAPER_DIM := Color(0.17, 0.10, 0.07, 0.72)
-## The wax a card's price is pressed into, and the ink its restore is written in.
-const WAX := Color(0.55, 0.12, 0.13)
-const PAPER_GREEN := Color(0.16, 0.38, 0.17)
+static var PAPER_INK := Color("120b14")
+static var PAPER_DIM := Color(0.07, 0.04, 0.08, 0.78)
+## A card nobody can pay for is the whole card in the dark, words and all: ink on
+## dusky paper is still ink on paper. It was the ink that faded, and the name went.
+const IN_THE_DARK := Color(0.62, 0.55, 0.60)
+## The wax a card's price is pressed into.
+const WAX := Color("c23a2b")
+## The outline of everything, and the flat of a lit button (art/ink/ink.py).
+const CUT := Color("120b14")
+const AMBER := Color("e0a23a")
+const RIM := Color("ffd48a")
 
 ## Multiplies every font size handed out by label()/block(), and the card face
 ## with them so the words still fit inside it. Driven by Settings.text_scale.
 static var text_scale := 1.0
 
-## The game's own look: warm off-white on near-black, with a lot of the
-## secondary text carried at 55% alpha. That reads as a parlour at night and is
-## genuinely hard to see for anyone who cannot pick low-contrast greys off a
-## dark ground.
+## The game's own look, from art/ink/reference.webp: lamplight on plum so dark it
+## is nearly ink. Secondary text is the same cream, carried at three quarters.
 const NORMAL := {
-	"paper": Color(1, 1, 1), "paper_ink": Color(0.17, 0.10, 0.07), "paper_dim": Color(0.17, 0.10, 0.07, 0.72),
-	"bg": Color(0.08, 0.07, 0.09),
-	"panel": Color(0.13, 0.12, 0.14),
-	"ink": Color(0.92, 0.9, 0.84),
-	"dim": Color(0.92, 0.9, 0.84, 0.74),
-	"gold": Color(0.83, 0.69, 0.22),
-	"focus": Color(0.45, 0.78, 0.95),
+	"paper": Color(1, 1, 1), "paper_ink": Color("120b14"), "paper_dim": Color(0.07, 0.04, 0.08, 0.78),
+	"bg": Color("150c1c"),
+	"panel": Color("201129"),
+	"ink": Color("fff0cc"),
+	"dim": Color(1.0, 0.94, 0.80, 0.76),
+	"gold": Color("f2c274"),
+	"focus": Color("ffe9b4"),
 }
 
 ## High contrast. Not a filter over the above — a second set of chosen values.
@@ -124,12 +128,12 @@ static func card_keyword_tooltip(c: Dictionary) -> String:
 	if c.get("pierce", false):
 		lines.append(I18n.t(KEYS["denial"]))
 	return "\n\n".join(lines)
-const GREEN := Color(0.56, 0.75, 0.45)
-const RED := Color(0.82, 0.42, 0.38)
+const GREEN := Color("b4c777")
+const RED := Color("e8745a")
 ## The denial wall's colour, taken from the source prototype's own bar
 ## (oklch(0.62 0.13 300), line ~728). Violet is not used anywhere else, which is
 ## the point: on the composure bar it is the one segment that is not yours.
-const VIOLET := Color(0.55, 0.42, 0.78)
+const VIOLET := Color("9a7fd0")
 
 
 ## Every screen starts by calling this, which makes it the one hook that is
@@ -183,7 +187,7 @@ static func root_control(room: String = "table", pan: float = 0.0) -> Control:
 	return c
 
 
-## A dark gradient down one side of the screen, so a column of text can sit on
+## The dark gathered down one side of the screen, so a column of text can sit on
 ## a drawn room and still be read.
 ##
 ## The alternative is a scrim over the WHOLE backdrop, which is what a first
@@ -202,7 +206,7 @@ static func side_scrim(width: float, strength: float = 0.55) -> Control:
 			# Solid at the edge, gone by `width`. Squared so it holds its
 			# darkness under the text and falls away quickly past it.
 			c.draw_rect(Rect2(0, 0, width * (1.0 - f), c.size.y),
-				Color(0, 0, 0, strength / float(steps)))
+				Color(BG, strength / float(steps)))
 	)
 	c.resized.connect(func(): c.queue_redraw())
 	return c
@@ -212,7 +216,8 @@ static func side_scrim(width: float, strength: float = 0.55) -> Control:
 
 ## The game's three hands. Alegreya, a book face with a large x-height, for
 ## everything that is read; IM Fell English, cut from seventeenth-century type,
-## for what is announced; VT323 for the Minitel, which was never set in either.
+## for what is announced ("cry" is the same, spaced, for the one lit button of a
+## screen); VT323 for the Minitel, which was never set in either.
 ## All three are under the SIL Open Font License (assets/fonts/OFL-*.txt) and
 ## credited in Version.credits().
 const FONT_FILES := {
@@ -220,6 +225,7 @@ const FONT_FILES := {
 	"bold": "Alegreya-Bold.ttf",
 	"italic": "Alegreya-MediumItalic.ttf",
 	"title": "IMFellEnglish-Regular.ttf",
+	"cry": "IMFellEnglish-Regular.ttf",
 	"tube": "VT323-Regular.ttf",
 }
 static var _fonts := {}
@@ -246,7 +252,7 @@ static func font(name: String) -> Font:
 		return ThemeDB.fallback_font
 	# The title face has no figures of its own. The engine's stood in for them, and the
 	# night, the scores and the records were in two families at once.
-	f.fallbacks = [ThemeDB.fallback_font] if name != "title" else [font("bold"), ThemeDB.fallback_font]
+	f.fallbacks = [ThemeDB.fallback_font] if name not in ["title", "cry"] else [font("bold"), ThemeDB.fallback_font]
 	var cut := FontVariation.new()
 	cut.base_font = f
 	# LINING FIGURES. Both book faces default to old-style ones, in which a zero
@@ -256,6 +262,8 @@ static func font(name: String) -> Font:
 	if name == "bold":
 		# Set in capitals on buttons and captions, which want air between them.
 		cut.spacing_glyph = 1
+	elif name == "cry":
+		cut.spacing_glyph = 2
 	f = cut
 	_fonts[name] = f
 	return f
@@ -353,20 +361,20 @@ static func style_text(c: Control, base: int = BUTTON_FONT_SIZE) -> void:
 
 # ── surfaces ────────────────────────────────────────────────────────────
 #
-# Everything in the game that is a box comes out of this section. The look is
-# one sentence: warm dark paper, rounded a little, a hairline of ink around it
-# and a soft shadow under it, gold only where something is live.
+# Everything in the game that is a box comes out of this section. The look is one
+# sentence: a flat of near-black plum with square corners and a double rule of gold,
+# the way a title is framed on a playing card. Nothing is textured, rounded or shaded.
 #
 # Every colour derives from the LIVE palette (see apply_palette) rather than
 # being written out, so the high-contrast setting keeps working without a
 # second set of boxes to maintain.
 
-## How round everything is. One number: a game with three corner radii in it
-## looks like three games.
-const RADIUS := 6
-## The lift under a panel. Small — this is a table with paper on it, not a
-## phone with cards floating over it.
-const SHADOW := 7
+## Under this much height a box has one rule: two would be a frame round nothing.
+const DOUBLE_FROM := 34.0
+## How far inside the edge the second rule runs.
+const RULE_IN := 5.0
+## A row lower than this is one of many, and keeps to one rule.
+const ROW_UNDER := 130.0
 
 ## The group every "leave this screen for the main menu" control belongs to.
 ##
@@ -388,30 +396,46 @@ static func surface(fill: Color, border: Color = Color(0, 0, 0, 0), width: int =
 		pad: int = 10, shadow: float = 0.0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
-	box.set_corner_radius_all(RADIUS)
 	box.set_content_margin_all(pad)
 	box.border_color = border
 	box.set_border_width_all(width if border.a > 0.0 else 0)
 	if shadow > 0.0:
-		box.shadow_color = Color(0, 0, 0, 0.45 * shadow)
-		box.shadow_size = int(SHADOW * shadow)
-		box.shadow_offset = Vector2(0, 2)
+		# Not a shadow: the line of ink everything in the room is drawn inside.
+		box.shadow_color = Color(CUT, 0.9)
+		box.shadow_size = 3
 	return box
 
 
-static var _wood: ShaderMaterial = null
-
-## Makes a panel or a button out of something (assets/shaders/wood.gdshader). One
-## material for all of them. Not in high contrast, which asks for flat.
-static func wood(c: Control) -> void:
-	if bool(Settings.get_value("high_contrast")):
-		c.material = null
+## The second rule, inside the edge of a panel or a button. It takes its colour from
+## the edge the box has at this moment, so hover and focus carry it with them.
+##
+## It is drawn on the control's own `draw`, over the box and under the children: a
+## StyleBoxFlat has one border, and a second box to hold a line would be a node per panel.
+static func ruled(c: Control) -> void:
+	if c.has_meta("ruled"):
 		return
-	if _wood == null:
-		_wood = ShaderMaterial.new()
-		_wood.shader = load("res://assets/shaders/wood.gdshader")
-		_wood.set_shader_parameter("grain", Art.texture("ui/wood"))
-	c.material = _wood
+	c.set_meta("ruled", true)
+	c.draw.connect(_draw_rule.bind(c))
+
+
+static func _draw_rule(c: Control) -> void:
+	if c.size.y < DOUBLE_FROM or c.size.x < DOUBLE_FROM:
+		return
+	var state := "panel"
+	if c is Button:
+		var b: Button = c
+		state = "disabled" if b.disabled else ("pressed" if b.button_pressed or b.get_draw_mode() == BaseButton.DRAW_PRESSED else ("hover" if b.is_hovered() else "normal"))
+		# A dark button has one rule until it is about to be pressed.
+		if not b.has_meta("primary") and state != "hover" and not b.has_focus():
+			return
+	var box := c.get_theme_stylebox(state) as StyleBoxFlat
+	if box == null or box.border_color.a <= 0.0:
+		return
+	# A row of a list has one until it is pointed at: a list of them was a grille.
+	if c.has_meta("row") and c.size.y < ROW_UNDER and box.border_color.a < 1.0:
+		return
+	var tone := Color(box.border_color, box.border_color.a * (0.9 if c.has_meta("primary") else 0.5))
+	c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(-RULE_IN - 0.5), tone, false, 1.0)
 
 
 ## Dresses a Button. Godot's default theme is a grey slab with square-ish
@@ -426,40 +450,82 @@ static func wood(c: Control) -> void:
 ## air either side of it. Equal padding all round adds height to every button in
 ## the game, which is enough to push the last entry off the main menu.
 static func style_button(b: Button, weight: float = 1.0) -> void:
-	wood(b)
+	ruled(b)
 	var pad_x := int(16 * weight)
 	var pad_y := int(5 * weight)
+	var edge := 2 if weight >= 1.0 else 1
+	# Focus is drawn OVER the state box, so it is a ring and nothing else.
+	var ring := surface(Color(0, 0, 0, 0), FOCUS, 3, 0)
+	ring.set_expand_margin_all(2)
 	var states := {
-		"normal": surface(Color(warm(PANEL, 0.07), 0.86), Color(GOLD, 0.28), 1, 0, weight),
-		"hover": surface(Color(warm(PANEL, 0.22), 0.95), Color(GOLD, 0.85), 1, 0, weight),
-		# Pressed loses the shadow: the paper is under your finger, not floating.
-		"pressed": surface(Color(warm(PANEL, 0.02), 0.95), Color(GOLD, 0.5), 1, 0),
-		"disabled": surface(Color(PANEL, 0.45), Color(INK, 0.08), 1, 0),
-		# Focus is drawn OVER the state box, so it is a ring and nothing else.
-		"focus": surface(Color(0, 0, 0, 0), FOCUS, 2, 0),
+		"normal": surface(Color(PANEL, 0.96), Color(GOLD, 0.62), edge, 0, weight),
+		"hover": surface(Color(PANEL.lerp(GOLD, 0.16), 1.0), GOLD, edge, 0, weight),
+		"pressed": surface(BG, GOLD, edge, 0),
+		"disabled": surface(Color(PANEL, 0.80), Color(INK, 0.16), edge, 0),
+		"focus": ring,
 	}
 	for state in states:
 		b.add_theme_stylebox_override(state, _padded(states[state], pad_x, pad_y))
 	b.add_theme_font_override("font", font("bold"))
 	b.add_theme_color_override("font_color", INK)
-	b.add_theme_color_override("font_hover_color", Color(1, 0.96, 0.86))
+	b.add_theme_color_override("font_hover_color", INK)
 	b.add_theme_color_override("font_pressed_color", GOLD)
 	b.add_theme_color_override("font_focus_color", INK)
-	b.add_theme_color_override("font_disabled_color", Color(INK, 0.35))
+	b.add_theme_color_override("font_disabled_color", Color(INK, 0.45))
+	if b is OptionButton:
+		_style_list((b as OptionButton).get_popup())
 
 
-## THE thing to do on a screen: a button in gold with the words cut out of it.
+## The list an OptionButton opens: the engine's was a grey slab with radio dots.
+static func _style_list(list: PopupMenu) -> void:
+	list.add_theme_stylebox_override("panel", surface(BG, Color(GOLD, 0.9), 2, 8, 1.0))
+	list.add_theme_stylebox_override("hover", surface(AMBER, CUT, 2, 0))
+	list.add_theme_font_override("font", font("bold"))
+	list.add_theme_font_size_override("font_size", type_size(14))
+	list.add_theme_color_override("font_color", INK)
+	list.add_theme_color_override("font_hover_color", CUT)
+	list.add_theme_constant_override("v_separation", 10)
+	for pair in [["radio_checked", _knob(AMBER)], ["radio_unchecked", _knob(PANEL)]]:
+		list.add_theme_icon_override(pair[0], pair[1])
+
+
+## A switch: a lozenge at one end of a slot or at the other, lit when it is on.
+static func style_switch(box: CheckButton) -> void:
+	for pair in [["unchecked", false], ["checked", true]]:
+		box.add_theme_icon_override(pair[0], _switch(pair[1]))
+		box.add_theme_icon_override(pair[0] + "_disabled", _switch(pair[1]))
+	var ring := surface(Color(0, 0, 0, 0), FOCUS, 2, 0)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		box.add_theme_stylebox_override(state, surface(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 4))
+	box.add_theme_stylebox_override("focus", ring)
+
+
+static func _switch(on: bool) -> Texture2D:
+	var key := "%s %s" % [on, GOLD.to_html(false)]
+	if not _knobs.has(key):
+		var img := Image.new()
+		var at := 34 if on else 10
+		img.load_svg_from_string(('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="20"><rect x="4" y="5" width="36" height="10" fill="#%s" stroke="#%s" stroke-width="1.6"/>'
+			+ '<path d="M%d 1.5 l8.5 8.5 l-8.5 8.5 l-8.5 -8.5 Z" fill="#%s" stroke="#120b14" stroke-width="2.4"/></svg>')
+			% ["8a5a3a" if on else "120b14", GOLD.to_html(false), at, (FOCUS if on else Color("b8a0a8")).to_html(false)])
+		_knobs[key] = ImageTexture.create_from_image(img)
+	return _knobs[key]
+
+
+## THE thing to do on a screen: a flat of amber in a double line of ink, its words in ink.
 ## At most one per screen, or it means nothing.
 static func style_primary(b: Button) -> void:
-	for pair in [["normal", GOLD], ["hover", GOLD.lightened(0.25)], ["pressed", GOLD.darkened(0.2)]]:
-		var box := surface(pair[1], Color(1, 0.93, 0.72, 0.8), 1, 0, 1.0 if pair[0] != "pressed" else 0.0)
-		if pair[0] == "hover":
-			box.shadow_color = Color(GOLD, 0.35)
-			box.shadow_size = 12
-			box.shadow_offset = Vector2.ZERO
-		b.add_theme_stylebox_override(pair[0], _padded(box, 22, 6))
+	b.set_meta("primary", true)
+	var lit := AMBER if BG != HIGH["bg"] else GOLD
+	for pair in [["normal", lit], ["hover", lit.lerp(FOCUS, 0.45)], ["pressed", lit.darkened(0.18)]]:
+		b.add_theme_stylebox_override(pair[0], _padded(surface(pair[1], CUT, 3, 0), 22, 6))
+	# Out, and still where it was: the same button with the lamp off it.
+	b.add_theme_stylebox_override("disabled", _padded(surface(Color("46272f"), CUT, 3, 0), 22, 6))
+	b.add_theme_color_override("font_disabled_color", Color("c79f86"))
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Color(0.13, 0.07, 0.04))
+		b.add_theme_color_override(c, CUT)
+	b.add_theme_font_override("font", font("cry"))
+	b.add_theme_font_size_override("font_size", maxi(b.get_theme_font_size("font_size"), int(round(19 * text_scale))))
 
 
 ## `inside` on a plate of its own width, for a column of words over the wall.
@@ -512,9 +578,13 @@ static func offer(lines: Array, on_pressed: Callable, enabled: bool, tooltip: St
 static func plate(pad: int = 14, alpha: float = 0.74) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := surface(Color(BG.r * 0.8, BG.g * 0.75, BG.b * 0.7, alpha), Color(GOLD, 0.16), 1, pad, 1.0)
+	# `alpha` is how much of the room a caller would let through. Most of what is asked
+	# for is given up: a flat with the wallpaper in it is not a flat. Never a line of
+	# one unit on a phone, where a unit is less than a pixel and the line went.
+	var box := surface(Color(BG, lerpf(alpha, 1.0, 0.75)), Color(GOLD, 0.9), 2 if pad > 6 or Shape.low() else 1, pad, 1.0)
 	p.add_theme_stylebox_override("panel", box)
-	wood(p)
+	if pad > 6:
+		ruled(p)
 	return p
 
 
@@ -528,37 +598,44 @@ static func _padded(box: StyleBoxFlat, x: int, y: int) -> StyleBoxFlat:
 
 ## Dresses an HSlider. Godot's default is a hairline with a white dot on it,
 ## which is the one control on the settings screen that still looked like a
-## dialog box. A dark pill, gold behind the grabber, and a gold grabber.
+## dialog box. A flat track, amber as far as it goes, and a lozenge on it.
 static func style_slider(sl: HSlider) -> void:
-	var track := surface(Color(0, 0, 0, 0.38), Color(INK, 0.10), 1, 0)
-	track.set_corner_radius_all(4)
+	var track := surface(Color("3a2036"), Color(0, 0, 0, 0), 0, 0)
 	track.content_margin_top = 4
 	track.content_margin_bottom = 4
 	sl.add_theme_stylebox_override("slider", track)
-	var filled := surface(Color(GOLD, 0.55), Color(0, 0, 0, 0), 0, 0)
-	filled.set_corner_radius_all(4)
+	var filled := surface(AMBER, Color(0, 0, 0, 0), 0, 0)
 	sl.add_theme_stylebox_override("grabber_area", filled)
 	sl.add_theme_stylebox_override("grabber_area_highlight", filled)
-	var knob := surface(GOLD, Color(0, 0, 0, 0.5), 1, 0)
-	knob.set_corner_radius_all(7)
-	knob.content_margin_left = 7
-	knob.content_margin_right = 7
-	knob.content_margin_top = 7
-	knob.content_margin_bottom = 7
-	sl.add_theme_stylebox_override("grabber", knob)
-	sl.add_theme_stylebox_override("grabber_highlight", knob)
+	for pair in [["grabber", GOLD], ["grabber_highlight", FOCUS]]:
+		sl.add_theme_icon_override(pair[0], _knob(pair[1]))
+	var ring := surface(Color(0, 0, 0, 0), FOCUS, 2, 0)
+	ring.set_expand_margin_all(4)
+	sl.add_theme_stylebox_override("focus", ring)
+
+
+static var _knobs := {}
+
+## A slider's handle: a lozenge with an ink edge. HSlider draws a picture there, never
+## a stylebox, and the engine's white dot stood on every slider while a box was styled.
+static func _knob(tone: Color) -> Texture2D:
+	if not _knobs.has(tone):
+		var img := Image.new()
+		img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M10 1.5 L18.5 10 L10 18.5 L1.5 10 Z" fill="#%s" stroke="#120b14" stroke-width="2.4"/></svg>' % tone.to_html(false))
+		_knobs[tone] = ImageTexture.create_from_image(img)
+	return _knobs[tone]
 
 
 ## Dresses a LineEdit — the Minitel's two fields and the Library's search box.
 ## Same reason as style_button(): the default is a grey slab.
 static func style_field(e: LineEdit) -> void:
-	e.add_theme_stylebox_override("normal", surface(Color(BG, 0.85), Color(INK, 0.14), 1, 8))
-	e.add_theme_stylebox_override("focus", surface(Color(BG, 0.85), FOCUS, 2, 8))
+	e.add_theme_stylebox_override("normal", surface(BG, Color(GOLD, 0.5), 1, 8))
+	e.add_theme_stylebox_override("focus", surface(BG, FOCUS, 3, 8))
 	e.add_theme_stylebox_override("read_only", surface(Color(BG, 0.5), Color(INK, 0.07), 1, 8))
 	e.add_theme_font_override("font", font("body"))
 	e.add_theme_font_size_override("font_size", type_size(14))
 	e.add_theme_color_override("font_color", INK)
-	e.add_theme_color_override("font_placeholder_color", Color(INK, 0.30))
+	e.add_theme_color_override("font_placeholder_color", Color(INK, 0.55))
 	e.add_theme_color_override("caret_color", GOLD)
 
 
@@ -607,7 +684,23 @@ static func scroll() -> ScrollContainer:
 	# of the Library's 80 controls and the last four readers on the sign screen
 	# could not be reached at all without a mouse.
 	s.follow_focus = true
+	var bar := s.get_v_scroll_bar()
+	bar.add_theme_stylebox_override("scroll", _padded(surface(Color("3a2036"), Color(0, 0, 0, 0), 0, 0), 3, 0))
+	for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(state, _padded(surface(Color("8a5a3a") if state == "grabber" else AMBER, Color(0, 0, 0, 0), 0, 0), 3, 0))
 	return s
+
+
+## `inside` with the room a mounted card needs round it. For cards in a list that
+## scrolls: a list cuts what stands out of it, and the first card lost a side of its gold.
+static func for_mounts(inside: Control) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, int(MOUNT) + 1)
+	m.add_child(inside)
+	return m
 
 
 static func margin(px: int = 24) -> MarginContainer:
@@ -659,18 +752,17 @@ static func make_interactive(wrap: Control, style: StyleBoxFlat, on_pressed: Cal
 	wrap.focus_mode = Control.FOCUS_ALL
 
 	wrap.mouse_entered.connect(func():
-		style.bg_color = Color(base_bg.lightened(0.10), minf(1.0, base_bg.a + 0.08))
-		style.shadow_color = Color(GOLD, 0.28)
-		style.shadow_size = 12)
-	var base_shadow := style.shadow_color
-	var base_size := style.shadow_size
+		style.bg_color = Color(base_bg.lerp(GOLD, 0.12), base_bg.a)
+		if not wrap.has_focus():
+			style.border_color = RIM if wrap.has_meta("mounted") else GOLD)
 	wrap.mouse_exited.connect(func():
 		style.bg_color = base_bg
-		style.shadow_color = base_shadow
-		style.shadow_size = base_size)
+		if not wrap.has_focus():
+			style.border_color = base_border)
 	wrap.focus_entered.connect(func():
-		style.border_color = FOCUS
-		style.set_border_width_all(maxi(base_width, 2))
+		# A card is mounted in gold, not ringed: there is no gold on it to be told from.
+		style.border_color = RIM if wrap.has_meta("mounted") else FOCUS
+		style.set_border_width_all(maxi(base_width, 3))
 		Audio.play("ui_move")
 	)
 	wrap.focus_exited.connect(func():
@@ -856,17 +948,15 @@ static func panel_button(lines: Array, on_pressed: Callable, enabled: bool = tru
 	var wrap := PanelContainer.new()
 	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrap.tooltip_text = tooltip
-	# A sheet of paper on the table, not a slab: the same surface every button
-	# and card face uses, with a hairline of ink round it and a little shadow
-	# under it. See the surfaces section at the top of this file.
-	var edge := Color(GOLD, 0.22 if enabled else 0.08)
+	# The same flat and the same double rule as every other box: see the surfaces
+	# section at the top of this file.
+	var edge := Color(GOLD, 0.60 if enabled else 0.22)
 	if accent.a > 0.0:
-		edge = Color(accent, 0.6 if enabled else 0.2)
-	var style := surface(
-		Color(warm(PANEL, 0.05), 0.90) if enabled else Color(PANEL, 0.93),
-		edge, 1, 12, 1.0 if enabled else 0.0)
+		edge = Color(accent, 0.9 if enabled else 0.35)
+	var style := surface(PANEL if enabled else Color(BG, 0.94), edge, 2, 12, 1.0 if enabled else 0.0)
 	wrap.add_theme_stylebox_override("panel", style)
-	wood(wrap)
+	wrap.set_meta("row", true)
+	ruled(wrap)
 
 	make_interactive(wrap, style, on_pressed, enabled)
 
@@ -1092,6 +1182,7 @@ static func setting_toggle(key: String, caption: String, help: String, on_toggle
 	row.set_meta("setting", key)
 
 	var box := CheckButton.new()
+	style_switch(box)
 	box.button_pressed = bool(Settings.get_value(key))
 	row.add_child(box)
 
@@ -1118,44 +1209,37 @@ static func bar(from_ratio: float, to_ratio: float, fg: Color, w: float = 260, h
 		duration: float = 0.5, projected: float = 0.0, absorbed: float = 0.0) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, h)
-	# A track and a fill, both pills. Two hard-edged rectangles is what a
-	# progress bar looks like in a settings dialog; this one sits under a
-	# person's name on a table in a room, and a rounded end costs nothing.
-	var track := Panel.new()
-	var track_box := surface(Color(0, 0, 0, 0.38), Color(INK, 0.10), 1, 0)
-	track_box.set_corner_radius_all(int(h * 0.5))
-	track.add_theme_stylebox_override("panel", track_box)
-	track.set_anchors_preset(Control.PRESET_FULL_RECT)
-	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(track)
-	var fill := Panel.new()
-	var fill_box := surface(fg, Color(0, 0, 0, 0), 0, 0)
-	fill_box.set_corner_radius_all(int(h * 0.5))
-	fill.add_theme_stylebox_override("panel", fill_box)
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fill.position = Vector2.ZERO
-	fill.size = Vector2(w * clampf(from_ratio, 0.0, 1.0), h)
-	c.add_child(fill)
+	# A flat track and flats on it, square at the ends.
+	var piece := func(tone: Color, at: float, span: float) -> Panel:
+		var p := Panel.new()
+		p.add_theme_stylebox_override("panel", surface(tone, Color(0, 0, 0, 0), 0, 0))
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.position = Vector2(at, 0)
+		p.size = Vector2(span, h)
+		c.add_child(p)
+		return p
+	var track: Panel = piece.call(Color("3a2036"), 0.0, w)
+	track.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fill: Panel = piece.call(fg, 0.0, w * clampf(from_ratio, 0.0, 1.0))
 	var target_w := w * clampf(to_ratio, 0.0, 1.0)
 
 	# The two projection segments, stacked after the fill at its TARGET width —
 	# not its current one, since the fill animates and these must not chase it.
+	# What is promised is CUT, like a half-shadow: it is not there yet.
 	var at := target_w
 	for seg: Array in [[projected, GOLD], [absorbed, VIOLET]]:
 		var span: float = w * clampf(seg[0], 0.0, 1.0)
 		if span < 0.5:
 			continue
-		var piece := Panel.new()
-		var piece_box := surface(Color(seg[1], 0.85), Color(0, 0, 0, 0.5), 1, 0)
-		piece_box.set_corner_radius_all(int(h * 0.5))
-		piece.add_theme_stylebox_override("panel", piece_box)
-		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		piece.position = Vector2(at, 0)
-		piece.size = Vector2(span, h)
-		c.add_child(piece)
+		var promised: Panel = piece.call(Color(seg[1]), at, span)
+		promised.clip_contents = true
+		promised.draw.connect(func():
+			for i in int((promised.size.x + h) / 5.0) + 1:
+				promised.draw_line(Vector2(i * 5.0 - h, h + 1), Vector2(i * 5.0 + 1, -1), Color(CUT, 0.75), 1.4, true)
+			promised.draw_line(Vector2(0.5, 0), Vector2(0.5, h), CUT, 1.5))
 		if not motion_off():
-			piece.modulate.a = 0.0
-			bound_tween(piece).tween_property(piece, "modulate:a", 1.0, dur(0.25))
+			promised.modulate.a = 0.0
+			bound_tween(promised).tween_property(promised, "modulate:a", 1.0, dur(0.25))
 		at += span
 
 	if not is_equal_approx(fill.size.x, target_w):
@@ -1613,8 +1697,8 @@ static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var edge := StyleBoxFlat.new()
 	edge.draw_center = false
-	edge.border_color = Color(GOLD, 0.55)
-	edge.set_border_width_all(1)
+	edge.border_color = CUT
+	edge.set_border_width_all(3)
 	frame.add_theme_stylebox_override("panel", edge)
 	port.add_child(frame)
 
@@ -2028,7 +2112,7 @@ static func card_face_size() -> Vector2:
 ## Empty it is a recess and nothing else — no glyph, no motif, no placeholder
 ## illustration. A drawing put here to fill the gap is a drawing somebody has to
 ## argue with later; an empty frame is an invitation.
-static func art_well(art: Texture2D, enabled: bool = true, scale: float = 1.0) -> Control:
+static func art_well(art: Texture2D, scale: float = 1.0) -> Control:
 	var inner := (CARD_FACE_SIZE.x - 2.0 * CARD_PAD) * card_scale() * scale
 	var well := PanelContainer.new()
 	well.name = "ArtWell"
@@ -2036,8 +2120,7 @@ static func art_well(art: Texture2D, enabled: bool = true, scale: float = 1.0) -
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	well.clip_contents = true
 	var recess := StyleBoxFlat.new()
-	recess.bg_color = Color(0.0, 0.0, 0.0, 0.22)
-	recess.set_corner_radius_all(4)
+	recess.bg_color = Color(CUT, 0.0)
 	well.add_theme_stylebox_override("panel", recess)
 	if art != null:
 		var tex := TextureRect.new()
@@ -2048,8 +2131,6 @@ static func art_well(art: Texture2D, enabled: bool = true, scale: float = 1.0) -
 		# shape fills the window rather than leaving a gap beside itself.
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if not enabled:
-			tex.modulate = Color(1, 1, 1, 0.45)
 		well.add_child(tex)
 	return well
 
@@ -2108,18 +2189,11 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 		says = "%s %s" % [says, I18n.card_flavor(c)]
 	wrap.set_meta("line", says if says != "" else card_price(c))
 
-	# A CARD IS PAPER, DYED THE COLOUR OF ITS KIND. The panel is only what shows
-	# round it — the focus ring, the shadow — and the sheet is drawn over it. The
-	# colour used to be a two-pixel rule inside the edge, and a hand of four
-	# elements was a row of ivory.
-	var style := surface(Color(0.10, 0.06, 0.04), Color(0.10, 0.06, 0.04), 2, CARD_PAD, 1.0 if enabled else 0.3)
-	style.set_corner_radius_all(9)
-	style.set_content_margin_all(0)
-	if c.get("exhaust", false):
-		# Nothing behind a burning sheet but the table.
-		style.bg_color.a = 0.0
-		style.shadow_size = 0
-		style.border_color.a = 0.0
+	# A CARD IS PAPER IN A LINE OF INK (_draw_paper()). The panel under it is only
+	# what shows round it: a mount of gold when it is the one being read.
+	var style := surface(Color(CUT, 0.0), Color(GOLD, 0.0), int(MOUNT) + 2, 0)
+	style.set_expand_margin_all(MOUNT)
+	wrap.set_meta("mounted", true)
 	wrap.add_theme_stylebox_override("panel", style)
 
 	if interactive:
@@ -2130,8 +2204,8 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 
 	var v := vbox(4)
 	var top := hbox(0)
-	var ink := PAPER_INK if enabled else PAPER_DIM
-	var cost_l := _seal(str(c.get("cost", 0)), enabled)
+	var ink := PAPER_INK
+	var cost_l := _seal(str(c.get("cost", 0)))
 	var restore_l := on_paper(label("+%s" % c.get("f", 0) if known else "?", 17), ink)
 	restore_l.add_theme_font_override("font", font("bold"))
 	restore_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -2143,7 +2217,7 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(between)
-	var kind_l := kind_row(kind, 14, ink)
+	var kind_l := _sign_on_paper(kind, int(round(17 * card_scale())))
 	kind_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(kind_l)
 	var beside := Control.new()
@@ -2160,7 +2234,8 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	# The window that belongs to the artist. Above the name, because the drawn
 	# hands in the reading screen reach up over the bottom of a card, and below
 	# the numbers, because those are chrome. Nothing goes over it.
-	v.add_child(art_well(Art.card_texture(c), enabled))
+	var well := art_well(Art.card_texture(c))
+	v.add_child(well)
 
 	var name_l := on_paper(block(I18n.card_name(c), 12), ink)
 	name_l.add_theme_font_override("font", font("bold"))
@@ -2174,39 +2249,70 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# On a lighter slip of its own, so the name is black on cream whatever colour
-	# the card is.
-	var slip := PanelContainer.new()
-	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slip.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var cream := StyleBoxFlat.new()
-	cream.bg_color = Color(Color(0.95, 0.90, 0.79) * PAPER, 0.92) if enabled else Color(0.66, 0.62, 0.55, 0.9)
-	cream.set_corner_radius_all(4)
-	cream.content_margin_left = 4
-	cream.content_margin_right = 4
-	slip.add_theme_stylebox_override("panel", cream)
-	slip.add_child(name_l)
-	v.add_child(slip)
+	v.add_child(name_l)
 
-	var sheet := _sheet(el_c, enabled, c.get("exhaust", false), hash(str(c.get("n", ""))))
+	var sheet := _sheet(c.get("exhaust", false), hash(str(c.get("n", ""))), enabled)
 	sheet.add_child(v)
+	# Drawn by the sheet: the window clips whatever would be drawn round it.
+	sheet.draw.connect(func(): _draw_frame(sheet, Rect2(v.position + well.position, well.size), sign_flat(kind)))
+	well.item_rect_changed.connect(sheet.queue_redraw)
 	if c.get("pierce", false):
-		sheet.add_child(_needle(enabled))
+		sheet.add_child(_needle())
+	if not enabled:
+		sheet.modulate = IN_THE_DARK
 	wrap.add_child(sheet)
+	if c.get("exhaust", false):
+		wrap.add_child(_ember(sheet))
 	return wrap
 
 
+## The flats of the elements as they are on paper, which are the grounds of the card
+## pictures too (art/ink/ink.py). A mod's element has its own colour, darkened to be
+## read on ivory.
+const FLATS := {"fire": Color("c23a2b"), "water": Color("2f5f94"), "earth": Color("5c7a3c"), "air": Color("e0a23a"),
+	"neutral": Color("7d6470"), "shifting": Color("8a6fc0"), "every": Color("e0a23a")}
+
+
+static func sign_flat(kind: String) -> Color:
+	return FLATS[kind] if FLATS.has(kind) else kind_color(kind).darkened(0.35)
+
+
+## A kind's sign on a card: painted, in its flat and an ink edge (art/ink/ui.py). The
+## line icon the panels use stands in for a mod's element, which nobody has painted.
+static func _sign_on_paper(kind: String, px: int) -> Control:
+	var row := kind_row(kind, 14, sign_flat(kind))
+	if row is TextureRect:
+		var painted: Texture2D = Art.ui_texture("sign-" + kind)
+		if painted != null:
+			(row as TextureRect).texture = painted
+		row.custom_minimum_size = Vector2(px, px)
+	return row
+
+
+## How far the gold mount of the card being read stands out from it.
+const MOUNT := 4.0
+
+
+## The mat round a card's picture: ink, the flat of its element, ink. With the ground of
+## the picture and the sign over it that is three times the element is said, and no word.
+static func _draw_frame(sheet: Control, well: Rect2, flat: Color) -> void:
+	var k := card_scale()
+	sheet.draw_rect(well.grow(3.8 * k), CUT)
+	sheet.draw_rect(well.grow(2.6 * k), flat)
+	sheet.draw_rect(well.grow(0.7 * k), CUT)
+
+
 ## The paper of a card, with everything on it inside. For a card that can be said
-## ONCE it is burning at the edges (burn.gdshader), and what is on it burns with it:
+## ONCE its edge has been burnt back (burn.gdshader), and what is on it goes with it:
 ## the sheet clips its children to what is left of itself. That is the whole of how
 ## a card says so, besides its own rule.
-static func _sheet(el_c: Color, enabled: bool, once: bool, seed_: int) -> MarginContainer:
+static func _sheet(once: bool, seed_: int, enabled: bool) -> MarginContainer:
 	var sheet := MarginContainer.new()
 	sheet.name = "Sheet"
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top", "bottom"]:
 		sheet.add_theme_constant_override("margin_" + side, CARD_PAD)
-	sheet.draw.connect(_draw_paper.bind(sheet, el_c, enabled))
+	sheet.draw.connect(_draw_paper.bind(sheet))
 	if once:
 		var fire := ShaderMaterial.new()
 		fire.shader = load("res://assets/shaders/burn.gdshader")
@@ -2214,59 +2320,64 @@ static func _sheet(el_c: Color, enabled: bool, once: bool, seed_: int) -> Margin
 		fire.set_shader_parameter("size", card_face_size())
 		fire.set_shader_parameter("phase", float(absi(seed_) % 997) * 0.37)
 		fire.set_shader_parameter("alive", 0.0 if motion_off() else 1.0)
-		fire.set_shader_parameter("lit", 1.0 if enabled else 0.25)
+		fire.set_shader_parameter("lit", 1.0 if enabled else 0.0)
 		sheet.material = fire
 		sheet.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		sheet.resized.connect(func(): fire.set_shader_parameter("size", sheet.size))
 	return sheet
 
 
+## The line the fire has got to: ink, ember, ink, following the burnt edge. Over the
+## picture as well as over the paper, which is why it is not the sheet that draws it.
+static func _ember(sheet: Control) -> Control:
+	var line := ColorRect.new()
+	line.name = "Ember"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat: ShaderMaterial = sheet.material.duplicate()
+	mat.set_shader_parameter("only_the_line", true)
+	line.material = mat
+	line.resized.connect(func(): mat.set_shader_parameter("size", line.size))
+	return line
+
+
 ## A needle through the top of a card that PIERCES: in, under the paper, and out.
-static func _needle(enabled: bool) -> Control:
+static func _needle() -> Control:
 	var c := Control.new()
 	c.name = "Needle"
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		var k := card_scale()
-		var a := Vector2(c.size.x * 0.27, 17.0 * k)
-		var b := Vector2(c.size.x * 0.62, 5.0 * k)
-		var steel := Color(0.86, 0.88, 0.90) if enabled else Color(0.55, 0.54, 0.53)
+		var a := Vector2(c.size.x * 0.33, 17.0 * k)
+		var b := Vector2(c.size.x * 0.60, 6.0 * k)
+		var steel := Color("efe0bd")
 		var way := (b - a).normalized()
 		var across := Vector2(-way.y, way.x)
 		for part: Array in [[0.0, 0.34], [0.60, 1.0]]:
 			var p := a.lerp(b, part[0])
 			var q := a.lerp(b, part[1])
-			c.draw_line(p + Vector2(1, 2) * k, q + Vector2(1, 2) * k, Color(0, 0, 0, 0.35), 2.2 * k, true)
-			c.draw_line(p, q, steel.darkened(0.45), 2.6 * k, true)
+			c.draw_line(p, q, CUT, 3.8 * k, true)
 			c.draw_line(p, q, steel, 1.5 * k, true)
 		for hole: float in [0.35, 0.59]:
-			c.draw_circle(a.lerp(b, hole), 1.7 * k, Color(0.10, 0.06, 0.04, 0.9), true, -1.0, true)
-		c.draw_colored_polygon(PackedVector2Array([b + across * 1.2 * k, b + way * 7.0 * k, b - across * 1.2 * k]), steel)
-		c.draw_arc(a - way * 2.6 * k, 2.4 * k, 0.0, TAU, 16, steel, 1.3 * k, true))
+			c.draw_circle(a.lerp(b, hole), 1.7 * k, CUT, true, -1.0, true)
+		c.draw_colored_polygon(PackedVector2Array([b + across * 1.9 * k, b + way * 8.0 * k, b - across * 1.9 * k]), CUT)
+		c.draw_arc(a - way * 2.6 * k, 2.6 * k, 0.0, TAU, 16, CUT, 3.4 * k, true)
+		c.draw_arc(a - way * 2.6 * k, 2.6 * k, 0.0, TAU, 16, steel, 1.2 * k, true))
 	return c
 
 
 static var _paper: Texture2D
 
 
-## The sheet in the colour of the card's kind, and a darker rule inside its edge.
-static func _draw_paper(wrap: Control, el_c: Color, enabled: bool) -> void:
+## The sheet and its line of ink, which are one drawing.
+static func _draw_paper(wrap: Control) -> void:
 	if _paper == null:
 		_paper = Art.ui_texture("paper")
-	var r := Rect2(Vector2.ZERO, wrap.size).grow(-2)
-	var dye := el_c.lerp(Color(1, 1, 1), 0.12) * PAPER
-	var tone := dye if enabled else dye.lerp(Color(0.5, 0.48, 0.45), 0.45).darkened(0.35)
-	tone.a = 1.0
+	var r := Rect2(Vector2.ZERO, wrap.size)
 	if _paper != null:
-		wrap.draw_texture_rect(_paper, r, false, tone)
+		wrap.draw_texture_rect(_paper, r, false, PAPER)
 	else:
-		wrap.draw_rect(r, Color(0.88, 0.82, 0.68) * tone)
-	var rule := StyleBoxFlat.new()
-	rule.draw_center = false
-	rule.set_corner_radius_all(6)
-	rule.set_border_width_all(2)
-	rule.border_color = Color(el_c.darkened(0.55), 0.9 if enabled else 0.4)
-	wrap.draw_style_box(rule, r.grow(-3))
+		wrap.draw_rect(r, CUT)
+		wrap.draw_rect(r.grow(-3), Color("efe0bd") * PAPER)
 
 
 ## The size, `at` or smaller, that `text` has to be set in to be no wider than
@@ -2276,37 +2387,35 @@ static func _fits(text: String, at: int, room: float) -> int:
 	return at if wide <= room else maxi(1, int(floor(at * room / wide)))
 
 
-## One seal of wax with nothing on it: an energy you still have, or a spent one.
+## One energy: a seal of wax with a sun in it, or the place where one was.
 static func wax(d: float, whole: bool) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(d, d)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_meta("whole", whole)
-	var tex: Texture2D = Art.ui_texture("seal")
+	var tex: Texture2D = Art.ui_texture("energy" if whole else "energy-spent")
 	c.draw.connect(func():
-		var r := Rect2(Vector2.ZERO, Vector2(d, d))
-		c.draw_circle(r.get_center() + Vector2(1, 3), d * 0.46, Color(0, 0, 0, 0.35 if whole else 0.20), true, -1.0, true)
-		if tex == null:
-			c.draw_circle(r.get_center(), d * 0.46, WAX if whole else Color(WAX, 0.25), true, -1.0, true)
+		if tex != null:
+			c.draw_texture_rect(tex, Rect2(Vector2.ZERO, Vector2(d, d)).grow(d * 0.06), false)
 		else:
-			c.draw_texture_rect(tex, r.grow(d * 0.08) if whole else r.grow(-d * 0.10), false, Color.WHITE if whole else Color(0.30, 0.26, 0.26, 0.55)))
+			c.draw_circle(Vector2(d, d) * 0.5, d * 0.48, CUT, true, -1.0, true)
+			c.draw_circle(Vector2(d, d) * 0.5, d * 0.40, WAX if whole else Color(WAX, 0.25), true, -1.0, true))
 	return c
 
 
 ## A card's price, pressed into wax.
-static func _seal(text: String, enabled: bool) -> Control:
+static func _seal(text: String) -> Control:
 	var d := 24.0 * card_scale()
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(d, d)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		var wax: Texture2D = Art.ui_texture("seal")
-		var tone := Color.WHITE if enabled else Color(0.62, 0.58, 0.56)
 		if wax != null:
-			c.draw_texture_rect(wax, Rect2(Vector2.ZERO, Vector2(d, d)).grow(d * 0.12), false, tone)
+			c.draw_texture_rect(wax, Rect2(Vector2.ZERO, Vector2(d, d)).grow(d * 0.12), false)
 		else:
-			c.draw_circle(Vector2(d, d) * 0.5, d * 0.52, WAX * tone, true, -1.0, true))
-	var l := label(text, 14, Color(1.0, 0.93, 0.80) if enabled else Color(1, 1, 1, 0.6))
+			c.draw_circle(Vector2(d, d) * 0.5, d * 0.52, WAX, true, -1.0, true))
+	var l := label(text, 14, Color("fff0cc"))
 	l.add_theme_font_override("font", font("bold"))
 	l.add_theme_constant_override("shadow_outline_size", 1)
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

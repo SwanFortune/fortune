@@ -211,7 +211,7 @@ func _the_state(f: Dictionary, sim: Dictionary) -> Control:
 	if not sure:
 		will_land = 0.0
 	var will_stop: float = minf(float(sim.get("absorbed", 0)), maxf(0.0, room - will_land)) if sure else 0.0
-	_gauge = UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.GREEN, PLATE_WIDTH * UIKit.text_scale - 26.0, 10, 0.5,
+	_gauge = UIKit.bar(prev_hp_ratio, hp_ratio, UIKit.AMBER, PLATE_WIDTH * UIKit.text_scale - 26.0, 9, 0.5,
 		will_land / whole, will_stop / whole)
 	v.add_child(_gauge)
 
@@ -345,12 +345,10 @@ func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
 		var row: Dictionary = sim["rows"][i] if i < sim.get("rows", []).size() else {}
-		# On a dark pill, the name in ink and only the number in green: green words
+		# On a dark flat, the name in ink and only the number in green: green words
 		# on green baize could not be read, and this is the sum the player is doing.
 		var chip := PanelContainer.new()
-		var pill := StyleBoxFlat.new()
-		pill.bg_color = Color(UIKit.BG, 0.82)
-		pill.set_corner_radius_all(9)
+		var pill := UIKit.surface(Color(UIKit.BG, 0.94), Color(UIKit.GOLD, 0.55), 1, 0)
 		pill.content_margin_left = 9
 		pill.content_margin_right = 9
 		pill.content_margin_top = 1
@@ -680,10 +678,10 @@ func _fit_headroom(fan: Control, headroom: MarginContainer, scroll: Control) -> 
 			tallest = maxf(tallest, maxf(c.size.y, c.get_combined_minimum_size().y))
 	if tallest <= 0.0:
 		return
-	var head := int(ceil(tallest * (CARD_LIFT - 1.0)))
+	var head := int(ceil(tallest * (CARD_LIFT - 1.0) + UIKit.MOUNT * CARD_LIFT)) + 1
 	# And half as much of its width on either side: a card grows both ways, and the
 	# first and last of a full hand lost an edge to the clip.
-	var side := int(ceil(UIKit.card_face_size().x * (CARD_LIFT - 1.0) * 0.5)) + 2
+	var side := int(ceil(UIKit.card_face_size().x * (CARD_LIFT - 1.0) * 0.5 + UIKit.MOUNT * CARD_LIFT)) + 1
 	if headroom.get_theme_constant("margin_left") != side:
 		headroom.add_theme_constant_override("margin_left", side)
 		headroom.add_theme_constant_override("margin_right", side)

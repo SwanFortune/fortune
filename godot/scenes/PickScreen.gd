@@ -118,7 +118,7 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fan.add_theme_constant_override("h_separation", 10)
 	fan.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(fan)
+	scroll.add_child(UIKit.for_mounts(fan))
 	v.add_child(rule)
 	_go = UIKit.button(I18n.t("BURN IT"), func(): _burn(fan))
 	_go.name = "Go"
@@ -246,7 +246,8 @@ func _on_a_hand(mk: Dictionary) -> Control:
 	var hands: Control = Table.hands([mk])
 	# Wide enough for the other one to stand outside the box.
 	hands.size = Vector2(tall * 3.2, tall)
-	hands.position.x = box.custom_minimum_size.x * 0.5 - Table.hand_bases(hands.size, Callable(), 1.0)[0].x
+	# A hand reaches further on its thumb's side than on the other.
+	hands.position.x = box.custom_minimum_size.x * 0.5 - tall * 0.10 - Table.hand_bases(hands.size, Callable(), 1.0)[0].x
 	box.add_child(hands)
 	return box
 

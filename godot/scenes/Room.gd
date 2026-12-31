@@ -1,15 +1,16 @@
 ## The parlour behind every screen, in the light it is in.
 ##
-## The pictures are rendered once per light (art/blender/room.py), and
-## assets/shaders/room.gdshader adds them back together, so the lamp can
-## breathe, the rain can run and a knock can let the cold in. This hands the
-## shader what it needs: which part of the picture this window shows, where the
-## door and the panes are in it, and the state the screen keeps as metas —
+## The pictures are drawn in passes (art/ink/room.py) and room.gdshader, beside them,
+## puts them back together over the night and the great glow it cuts itself, so the
+## glow can burn, the stars flicker, the Minitel breathe and a knock make the door
+## jump. This hands the shader what it needs: which part of the picture this window
+## shows, where things are in it, who is sitting there, and the state the screen keeps
+## as metas —
 ##
 ##   knock  0..1, a fist on the door (Table.set_knock())
 ##   tea    how much is left in the reader's cup, 1 to 0
 ##   sip    0..1, the cup on its way to the lips
-##   lit    the lamp turned up by LIGHT THE LAMP, 0 to 1
+##   lit    the light turned up by LIGHT THE LAMP, 0 to 1
 ##
 ## A painting replaces a view by being there: assets/art/room/<view>.png, with
 ## nothing else to change (docs/ART_GUIDE.md).
@@ -18,16 +19,25 @@ extends Control
 const Table := preload("res://scenes/Table.gd")
 const LIGHTS := ["lamp", "cold", "glow"]
 
-## How bright each light is, by view. The reference screens are read, not
-## looked at, so their wall is kept low.
+## How bright each pass is, by view. The reference screens are read, not looked at, so
+## their wall is kept low.
 const LEVELS := {
 	"table": {"lamp": 1.0, "cold": 1.0, "glow": 1.0},
-	"door": {"lamp": 0.62, "cold": 1.6, "glow": 0.0},
-	"wall": {"lamp": 0.42, "cold": 0.55, "glow": 0.0},
+	"door": {"lamp": 1.0, "cold": 0.85, "glow": 0.0},
+	"wall": {"lamp": 1.0, "cold": 1.0, "glow": 0.0},
 }
+
+## What the frame is drawn in, and where its corner is in the picture (room.py).
+const UNITS := Vector2(1280, 720)
 
 ## How wide the light of the candle is, in heights of the frame.
 const FLAME := 0.50
+
+## Where a face is in the pieces of a sitter, and how much of the disc behind it a
+## sitter of the usual size needs. The glow is theirs: it is centred on them wherever
+## Sitter.gd puts them, and smaller with nobody there.
+const FACE := 0.40
+const HALO_FOR := 0.545
 
 var view := "table"
 var pan := 0.0
@@ -46,6 +56,7 @@ func _ready() -> void:
 		mat.set_shader_parameter(light, tex)
 		mat.set_shader_parameter(light + "_on", float(LEVELS.get(view, LEVELS["table"])[light]))
 	resized.connect(_place)
+	child_entered_tree.connect(func(_c: Node): _seat.call_deferred())
 	_place()
 	if view == Table.VIEW_TABLE and painted == null:
 		var cup := TextureRect.new()
@@ -89,14 +100,33 @@ func _place() -> void:
 	_param("uv_from", -corner / picture)
 	_param("uv_size", size / picture)
 	var lay := Table.layout()
-	for pair in [["door", "door" if view == Table.VIEW_TABLE else "door_leaf"], ["window_", "window"], ["tube", "minitel_screen"]]:
-		if view == Table.VIEW_TABLE or (view == Table.VIEW_DOOR and pair[0] == "door"):
-			var r: Array = lay.get(pair[1], [0, 0, 0, 0])
-			_param(pair[0], Vector4((r[0] - 0.5) / Table.OVER.x + 0.5, 1.0 - (1.0 - r[1]) / Table.OVER.y,
-				r[2] / Table.OVER.x, r[3] / Table.OVER.y))
+	for pair in [["door", "door"], ["window_", "window"], ["tube", "minitel_screen"]] if view == Table.VIEW_TABLE \
+			else [["door", "door_leaf"], ["window_", "door_light"]] if view == Table.VIEW_DOOR else []:
+		var r: Array = lay.get(pair[1], [0, 0, 0, 0])
+		_param(pair[0], Vector4(r[0] * UNITS.x, r[1] * UNITS.y, r[2] * UNITS.x, r[3] * UNITS.y))
+	_seat()
 	_place_cup()
 	_place_flame()
 	queue_redraw()
+
+
+## The great glow, where it is: behind the head of whoever is sitting there, or
+## behind the door, for whoever is about to be.
+func _seat() -> void:
+	var lay := Table.layout()
+	if view == Table.VIEW_DOOR:
+		var r: Array = lay.get("door_light", [0.6, 0.1, 0.1, 0.1])
+		_param("heart", Vector2(r[0] + r[2] * 0.5, r[1] + r[3]) * UNITS)
+		_param("wide", 0.62)
+		return
+	var who: Control = get_node_or_null("Sitter")
+	var people: Script = load("res://scenes/Sitter.gd")
+	var tall := float(people.get_script_constant_map().get("TALL", HALO_FOR))
+	var hidden := float(people.get_script_constant_map().get("HIDDEN", 0.315))
+	_param("heart", Vector2(0.5, float(lay.get("table_far", 0.44)) - tall * (1.0 - hidden - FACE)) * UNITS)
+	_param("wide", 0.9 * tall / HALO_FOR)
+	_param("awake", 1.0 if who != null else 0.0)
+	_param("mended", clampf(float(who.get("ratio")), 0.0, 1.0) if who != null else 0.0)
 
 
 func _place_flame() -> void:
@@ -112,8 +142,8 @@ func _param(name_: String, value: Variant) -> void:
 	(material as ShaderMaterial).set_shader_parameter(name_, value)
 
 
-## Moves only while motion is on: with it off the lamp is steady and the rain
-## hangs on the glass.
+## Moves only while motion is on: with it off the glow stands as it was cut and the
+## rain hangs on the glass.
 func _process(_delta: float) -> void:
 	if Settings.animation_scale() > 0.01:
 		var now := fposmod(Time.get_ticks_msec() / 1000.0, 3600.0)
@@ -125,7 +155,11 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	_param("knock", float(get_meta("knock", 0.0)))
-	_param("lamp_on", float(LEVELS.get(view, LEVELS["table"])["lamp"]) * (1.0 + 0.45 * float(get_meta("lit", 0.0))))
+	var lit := float(get_meta("lit", 0.0))
+	_param("lamp_on", float(LEVELS.get(view, LEVELS["table"])["lamp"]) * (1.0 + 0.10 * lit))
+	var flame: Control = get_node_or_null("Flame")
+	if flame != null:
+		(flame.material as ShaderMaterial).set_shader_parameter("lit", lit)
 	# Any texture: what it gives is a quad with UVs for the shader to fill.
 	draw_texture_rect(ThemeDB.fallback_icon, Rect2(Vector2.ZERO, size), false)
 	_place_cup()

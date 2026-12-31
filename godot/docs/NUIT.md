@@ -46,6 +46,10 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       Sur 650 soirées, 67 % pour qui calcule, de 58 à 76 % selon la voyante (44 à 96 à
       l'origine). Débutant : 32 %. Le Lion a une carte de moins en main ; les Gémeaux
       ont +2 à l'air ; l'Archer donne deux lectures et ne grandit pas.
+- [x] Nouvelle DA choisie par l'auteur (gravure de tarot dans la nuit et la lueur) :
+      visiteurs, 56 cartes, signes, pièce, porte, Minitel, interface et mains refaits
+      dans `art/ink/`. Référence : `art/ink/reference.webp`.
+- [ ] Deuxième tour : critique d'art, animation, téléphone, poids du téléchargement.
 - [x] On choisit la carte à brûler, et on ne paie que si elle brûle.
 
 ### 1. Erreurs nettes (UX, texte)
@@ -109,10 +113,8 @@ débutant 46 %.
 - Les marques « une carte de plus » en donnent trois : corriger le texte ou l'effet ?
 - Le Bateleur « compte comme tous les éléments » mais prend celui du client : vrai joker ?
 - PERCE doit-il ignorer tous les signes, ou seulement les murs ?
-- Style des visages : assumer le santon de bois ou de terre cuite ?
 - Annoncer en main ce que la carte rapportera vraiment (moins de calcul mental) ?
 - « Soirée » veut dire une nuit, une partie et une pause : quel vocabulaire ?
-- Le Diable et La Force ont des yeux lumineux : à garder ?
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 

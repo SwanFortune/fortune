@@ -184,8 +184,8 @@ static func draw_prop(c: CanvasItem, id: String, at: Vector2, h: float, a: float
 	var tex := Art.prop_texture(id)
 	var placed := Table.sprite_rect(id, [0.0, 0.0], Vector2(h * 16.0 / 9.0, h))
 	if tex != null and placed.size.x > 0.0:
-		# Rendered where it stands, with its shadow: its rect is measured from
-		# the spot by the camera that took it (art/blender/sprites.py).
+		# Drawn as it stands, with its shadow: its rect is measured from the spot
+		# by the drawing itself (art/ink/room.py).
 		c.draw_texture_rect(tex, Rect2(at + placed.position, placed.size), false, Color(1, 1, 1, a))
 		return
 	if tex != null:
@@ -267,10 +267,16 @@ static func _cloth(c: CanvasItem, at: Vector2, u: float, a: float) -> void:
 	c.draw_line(at + Vector2(-u * 0.05, -u * 0.30), at + Vector2(u * 0.05, u * 0.30), Color(0.55, 0.51, 0.45, 0.6 * a), maxf(1.0, u * 0.03), true)
 
 
-## The lamp turned up: a warmer, wider pool of light on the cloth.
+## The candle turned up: its light, cut in two flat rings with a torn edge, as the
+## great glow is (assets/shaders/room.gdshader). Its spot is the wick.
 static func _glow(c: CanvasItem, at: Vector2, u: float, a: float) -> void:
-	for i in range(8, 0, -1):
-		c.draw_circle(at, u * float(i) / 8.0, Color(Table.LAMPLIGHT, 0.016 * a))
+	for ring in [[0.44, 34, 0.10], [0.29, 28, 0.13]]:
+		var pts := PackedVector2Array()
+		var teeth: int = ring[1]
+		for i in teeth * 2:
+			var r := u * float(ring[0]) * (1.0 if i % 2 == 0 else 0.86)
+			pts.append(at + Vector2.from_angle(PI * i / teeth) * r)
+		c.draw_colored_polygon(pts, Color(Table.LAMPLIGHT, float(ring[2]) * a))
 
 
 static func _ash(c: CanvasItem, at: Vector2, u: float, a: float) -> void:

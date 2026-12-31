@@ -1,20 +1,27 @@
 shader_type canvas_item;
-// A card that can be said once: its edges are burning away. The sheet is cut along
-// a line that creeps, black behind it and an ember on it; what lies on the sheet is
-// cut with it (UIKit._sheet() clips its children to what is left of the paper).
+// A card that can be said once: its edge has been burnt back. A cut with corners to it,
+// as the rest of the card is cut, and along it a line of ink, an ember and a line of ink.
+// The sheet takes the cut (UIKit._sheet() clips its children to what is left of the
+// paper); the line is drawn again over everything (UIKit._ember(), `only_the_line`).
 // Distances are in the card's own pixels, so it looks the same at any size.
 
 uniform vec2 size = vec2(122.0, 158.0);
 uniform float unit = 1.0;    // how big a card's pixel is
 uniform float alive = 1.0;   // 0 holds the fire still (animations off)
 uniform float phase = 0.0;   // no two cards burn alike
-uniform float lit = 1.0;     // embers dim on a card that cannot be paid for
+uniform float lit = 1.0;     // the ember is out on a card that cannot be paid for
+uniform bool only_the_line = false;
+uniform vec4 ink : source_color = vec4(0.071, 0.043, 0.078, 1.0);
+uniform vec4 ember : source_color = vec4(0.863, 0.525, 0.212, 1.0);
+uniform vec4 bright : source_color = vec4(1.0, 0.863, 0.573, 1.0);
+uniform vec4 ash : source_color = vec4(0.416, 0.184, 0.235, 1.0);
 
 varying vec2 at;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+// Straight between its points and not eased: that is what makes it a cut.
+float torn(vec2 p) {
+	vec2 i = floor(p); vec2 u = fract(p);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
@@ -25,22 +32,23 @@ void fragment() {
 	float t = TIME * alive;
 	float edge = min(min(p.x, s.x - p.x), min(p.y, s.y - p.y));
 	// Deep where nothing is written: between the two numbers, and down the sides.
-	float mid = 1.0 - smoothstep(0.10, 0.30, abs(p.x / s.x - 0.5));
-	float top = (1.0 - smoothstep(6.0, 26.0, p.y)) * mid;
-	float side = smoothstep(0.20, 0.42, p.y / s.y) * (1.0 - smoothstep(0.66, 0.80, p.y / s.y));
-	float reach = 3.5 + 15.0 * top + 6.5 * side;
-	vec2 q = p * 0.085 + phase;
-	float n = noise(q + vec2(0.0, t * 0.035)) * 0.62 + noise(q * 2.9 - vec2(t * 0.05, 0.0)) * 0.26 + noise(q * 8.0) * 0.12;
-	float left = edge - reach * smoothstep(0.18, 0.80, n) * 1.25;
+	float mid = 1.0 - smoothstep(0.10, 0.28, abs(p.x / s.x - 0.46));
+	float top = (1.0 - smoothstep(8.0, 26.0, p.y)) * mid;
+	float side = smoothstep(0.16, 0.30, p.y / s.y) * (1.0 - smoothstep(0.62, 0.72, p.y / s.y));
+	float foot = smoothstep(s.y - 14.0, s.y - 4.0, p.y) * (0.5 + 0.5 * sin(p.x * 0.11 + phase));
+	float reach = 2.0 + 15.0 * top + 9.0 * side + 3.5 * foot;
+	vec2 q = p * 0.095 + phase;
+	float n = torn(q + vec2(0.0, t * 0.03)) * 0.78 + torn(q * 2.6 - vec2(t * 0.04, 0.0)) * 0.22;
+	float left = edge - reach * clamp((n - 0.22) * 1.7, 0.0, 1.15);
+	float px = 0.45 / unit;
 	vec4 c = COLOR;
-	// Scorched first, then black, then gone.
-	float scorch = 1.0 - smoothstep(0.0, 9.0, left);
-	c.rgb = mix(c.rgb, c.rgb * vec3(0.42, 0.25, 0.14), scorch * 0.9);
-	c.rgb = mix(c.rgb, vec3(0.045, 0.028, 0.022), 1.0 - smoothstep(0.6, 3.2, left));
-	float flicker = 0.55 + 0.45 * sin(t * 3.1 + n * 40.0) * noise(p * 0.3 + t * 0.6);
-	float ember = (1.0 - smoothstep(0.0, 1.5, left)) * lit;
-	c.rgb += vec3(1.0, 0.36, 0.06) * ember * (0.55 + 0.75 * flicker);
-	c.rgb += vec3(0.9, 0.22, 0.03) * (1.0 - smoothstep(0.0, 5.0, left)) * 0.22 * flicker * lit;
-	c.a *= smoothstep(-0.5, 0.4, left);
+	if (only_the_line) {
+		// Ink, ember, ink. The ember is two flats, and which is which moves along it.
+		float hot = step(0.52, torn(p * 0.16 + vec2(t * 0.35, -t * 0.22) + phase * 3.0));
+		vec3 fire = mix(ash.rgb, mix(ember.rgb, bright.rgb, hot), lit);
+		c.rgb = mix(ink.rgb, fire, smoothstep(1.5 - px, 1.5 + px, left) * (1.0 - smoothstep(3.7 - px, 3.7 + px, left)));
+		c.a = 1.0 - smoothstep(4.8 - px, 4.8 + px, left);
+	}
+	c.a *= smoothstep(-px, px, left);
 	COLOR = c;
 }

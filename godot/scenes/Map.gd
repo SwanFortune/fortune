@@ -38,7 +38,7 @@ func _ready() -> void:
 	# WHO IS THERE, standing at the door, and under them the one you are looking at.
 	# Every rule, job and quotation of all of them was on the screen at once: two hundred
 	# words to read before letting anybody in.
-	var middle := UIKit.vbox(6 if Shape.low() else 16)
+	var middle := UIKit.vbox(6 if Shape.low() else 12)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(middle)
 	# And stops short of the door.
@@ -58,7 +58,7 @@ func _ready() -> void:
 		# this is a beat, not a cutscene, and it is over before someone who has
 		# seen it forty times can be annoyed by it.
 		UIKit.animate_in(tile, KNOCKS[mini(i, KNOCKS.size() - 1)] + 0.05)
-	_plate = UIKit.plate(8 if Shape.low() else 18, 0.86)
+	_plate = UIKit.plate(8 if Shape.low() else 14, 0.86)
 	_plate.name = "About"
 	middle.add_child(_plate)
 	var told := UIKit.hbox(14)
@@ -302,13 +302,14 @@ func _at_the_door(o: Dictionary, i: int) -> Control:
 	var low := Shape.low()
 	# Smaller when the words are larger: the two share one height.
 	var crowd := minf(1.0, 3.6 / Run.state["options"].size())
-	var size := UIKit.PORTRAIT_SLOT * crowd * (0.74 if low else 1.42) / maxf(1.0, UIKit.text_scale)
+	var size := UIKit.PORTRAIT_SLOT * crowd * (0.74 if low else 1.32) / maxf(1.0, UIKit.text_scale)
 	var col := UIKit.vbox(2)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := ""
 	var under := ""
 	if o["kind"] == "break":
 		var stand := CenterContainer.new()
+		stand.name = "Face"
 		stand.custom_minimum_size = size
 		stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stand.add_child(_mark_of(_kind_of(o), 44 if low else 80, UIKit.GOLD))
@@ -318,6 +319,7 @@ func _at_the_door(o: Dictionary, i: int) -> Control:
 	else:
 		var s: Dictionary = o["sitter"]
 		var face := UIKit.sitter_portrait(s, 0.0, Art.sitter_texture(s))
+		face.name = "Face"
 		face.custom_minimum_size = size
 		col.add_child(face)
 		title = I18n.sitter_field(s, "name")
@@ -370,6 +372,29 @@ func _look_at(i: int) -> void:
 	row.add_child(words)
 	row.move_child(words, 0)
 	(row.get_child(1) as Button).text = I18n.t("TAKE THE HOUR") if o["kind"] == "break" else I18n.t("LET THEM IN")
+	_make_room()
+
+
+## What is not a rule makes room when the button under it would be pushed off the
+## screen (an elite has three rules): the quotation, then the line on your deck, then
+## some of the faces.
+func _make_room() -> void:
+	var whom := _at
+	for spare in ["Brings", "Against", "Face"]:
+		# A wrapped line only knows its height once it has been given a width.
+		await get_tree().process_frame
+		if not is_inside_tree() or whom != _at:
+			return
+		var over := _plate.get_global_rect().end.y - (get_viewport_rect().size.y - 10.0)
+		if over <= 0.0:
+			return
+		if spare == "Face":
+			for f: Control in find_children("Face", "Control", true, false):
+				f.custom_minimum_size *= maxf(0.5, 1.0 - over / f.custom_minimum_size.y)
+			return
+		var l: Control = _plate.find_child(spare, true, false)
+		if l != null:
+			l.visible = false
 
 
 ## What there is to know about one of them before opening.
@@ -440,10 +465,13 @@ func _about(o: Dictionary) -> VBoxContainer:
 	# Neither line below is a rule: they go when there is no room for them.
 	var room := not low and UIKit.text_scale <= 1.0
 	if room:
-		v.add_child(UIKit.block(_deck_against(q), 12, UIKit.DIM))
+		var against := UIKit.block(_deck_against(q), 12, UIKit.DIM)
+		against.name = "Against"
+		v.add_child(against)
 	if room:
 		var brings := UIKit.block(I18n.sitter_field(s, "brings"), 13, UIKit.DIM)
 		brings.add_theme_font_override("font", UIKit.font("italic"))
+		brings.name = "Brings"
 		v.add_child(brings)
 	return v
 

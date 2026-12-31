@@ -1,29 +1,34 @@
-// A candle's flame and the light round it, in one quad centred on the wick.
-// Added to the room, so it lights what is there. `clock` stands still with motion off.
 shader_type canvas_item;
-render_mode blend_add;
+// THE CANDLE'S FLAME, cut out of paper: an ink line, two flats, and round it the one
+// soft thing in the picture. It is drawn ten times a second and not sixty, so it moves
+// the way a drawing does. Set up by scenes/Room.gd; the wick is the middle of the quad.
+render_mode blend_premul_alpha;
 
 uniform float clock = 0.0;
 // How tall the flame is, in parts of the quad.
-uniform float tall = 0.09;
+uniform float tall = 0.15;
+uniform float lit = 0.0;
 
-float sway(float t) {
-	return sin(t * 2.1) * 0.5 + sin(t * 5.3 + 1.7) * 0.3 + sin(t * 11.0 + 0.4) * 0.2;
+float sway(float t) { return sin(t * 2.1) * 0.5 + sin(t * 5.3 + 1.7) * 0.3 + sin(t * 11.0 + 0.4) * 0.2; }
+
+// Below zero inside a drop whose foot is the origin and whose point leans.
+float drop(vec2 p, float high, float fat, float lean) {
+	float h = clamp(p.y / high, -0.25, 1.0);
+	float w = fat * sqrt(clamp(h + 0.13, 0.0, 1.0)) * pow(clamp(1.0 - h, 0.0, 1.0), 0.72) * 1.62;
+	return max(abs(p.x - lean * h * h) - w, max(p.y - high, -p.y - high * 0.13));
 }
 
 void fragment() {
-	vec2 p = (UV - 0.5) / tall;
-	float up = -p.y;
-	float breath = 1.0 + 0.10 * sway(clock * 1.3 + 9.0);
-	// A drop: round at the wick, drawn out to a point that leans.
-	float h = up / breath;
-	float lean = sway(clock) * 0.13 * h * h;
-	float wide = 0.30 * sqrt(clamp(h + 0.12, 0.0, 1.0)) * pow(clamp(1.0 - h, 0.0, 1.0), 0.75) * 1.5;
-	float body = smoothstep(wide, wide * 0.45, abs(p.x - lean)) * step(-0.12, h) * step(h, 1.0);
-	vec3 fire = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.93, 0.66), smoothstep(0.0, 1.0, body) * (1.0 - 0.45 * h));
-	// Blue where it leaves the wick.
-	fire = mix(vec3(0.16, 0.30, 0.80), fire, smoothstep(-0.10, 0.22, h));
-	float far = length((UV - vec2(0.5, 0.5 - tall * 0.5)) * 2.0);
-	float glow = pow(clamp(1.0 - far, 0.0, 1.0), 2.6) * (0.30 + 0.035 * sway(clock * 1.7));
-	COLOR = vec4(fire * body + vec3(1.0, 0.56, 0.20) * glow, 1.0);
+	float t = floor(clock * 10.0) / 10.0;
+	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) / tall;
+	float high = 1.0 + 0.09 * sway(t * 1.3 + 9.0) + 0.14 * lit;
+	float lean = 0.15 * sway(t);
+	float px = fwidth(p.x) * 0.8;
+	float body = drop(p, high, 0.27, lean);
+	vec3 fire = mix(vec3(0.863, 0.525, 0.212), vec3(1.0, 0.94, 0.72), smoothstep(px, -px, drop(p - vec2(0.0, 0.10), high * 0.80, 0.18, lean * 0.8)));
+	float ink = max(smoothstep(px, -px, drop(p + vec2(0.0, 0.045), high * 1.13 + 0.04, 0.345, lean * 1.1)), smoothstep(px, -px, body));
+	vec3 col = mix(vec3(0.071, 0.043, 0.078), fire, smoothstep(px, -px, body));
+	float far = length(p - vec2(0.0, 0.42)) * tall * 2.0;
+	float halo = pow(clamp(1.0 - far * (1.0 - 0.03 * sway(clock * 1.7)) / (0.62 + 0.38 * lit), 0.0, 1.0), 2.0) * (0.52 + 0.04 * sway(clock * 1.1));
+	COLOR = vec4(mix(vec3(1.0, 0.60, 0.24) * halo, col, ink), ink);
 }

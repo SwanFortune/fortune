@@ -1,6 +1,6 @@
 ## Where things are in the parlour, and the reader's own hands holding the fan with
 ## every mark they have picked up on them. The room itself is rendered (Room.gd,
-## art/blender/); the hands are solid and lit (assets/shaders/hand.gdshader).
+## art/ink/); the hands are engraved (assets/shaders/hand.gdshader).
 ##
 ## THE HANDS ARE NOT DECORATION: they are where the marks live. A mark won in a
 ## run is a ring, a tattoo, a scar or a boon, and it goes on a finger and stays
@@ -71,7 +71,7 @@ static var _layout: Dictionary = {}
 
 
 ## Where everything in the room ended up, written by the camera that rendered it
-## (art/blender/room.py) — so the hand goes to the door that is on the screen,
+## (art/ink/room.py) — so the hand goes to the door that is on the screen,
 ## and moving the door in the picture moves it here. All in the 16:9 frame,
 ## 0..1 across and down; see frame().
 static func layout() -> Dictionary:
@@ -82,7 +82,7 @@ static func layout() -> Dictionary:
 
 
 ## How much bigger the picture is than the frame the game is designed for.
-## OVER_W and OVER_H in art/blender/room.py.
+## OVER_W and OVER_H in art/ink/room.py.
 const OVER := Vector2(1.35, 1.3334)
 
 
@@ -210,10 +210,9 @@ static func split_marks(marks: Array) -> Array:
 ## Where the two hands stand, [left, right], each a point on the bottom edge of
 ## a band of size `s`. `span` and `reach` as for hands().
 static func hand_bases(s: Vector2, span: Callable, reach: float) -> Array:
-	# How much room one hand takes, thumb to little finger. Everything below is
-	# spaced in these, so a hand is never asked to stand somewhere it does not
-	# fit.
-	var hand_w := s.y * 0.72
+	# How far a hand reaches toward the cards: the end of its thumb. Everything below
+	# is spaced in these, so a hand is never asked to stand somewhere it does not fit.
+	var thumb := s.y * THUMB_REACH
 
 	var centre := s.x * 0.5
 	var half := s.x * 0.37
@@ -221,16 +220,16 @@ static func hand_bases(s: Vector2, span: Callable, reach: float) -> Array:
 		var measured: Vector2 = span.call()
 		if measured.y > measured.x:
 			centre = (measured.x + measured.y) * 0.5
-			# BESIDE what is held: the fingers curl in over the corner of the outer
-			# cards, and not over their names.
-			half = (measured.y - measured.x) * 0.5 + hand_w * 0.30
+			# BESIDE what is held: the thumb closes on the edge of the outer card, and
+			# comes no further in than the edge, or it is over the first word of its name.
+			half = (measured.y - measured.x) * 0.5 + thumb - s.y * 0.055
 	# A floor on how close the two hands may come. A single card is barely wider
 	# than one hand, so following its edges puts the palms together over the only
 	# card in play. An OPEN hand needs more room than a closed one — its fingers
 	# curl inward across the palm — so the floor rises as the reach drops.
-	half = maxf(half, hand_w * (0.95 + (1.0 - reach) * 0.35))
+	half = maxf(half, thumb * (1.15 + (1.0 - reach) * 0.62))
 	# And never off the screen, however wide the fan gets.
-	var edge := hand_w * 0.45
+	var edge := s.y * 0.30
 	return [Vector2(clampf(centre - half, edge, s.x * 0.5), s.y),
 		Vector2(clampf(centre + half, s.x * 0.5, s.x - edge), s.y)]
 
@@ -276,75 +275,70 @@ static func pose_transform(base: Vector2, h: float, flip: float, pose: Dictionar
 		base + Vector2(0, -float(pose.get("lift", 0.0)) * h))
 
 
-## Hands `skin` — a quad with hand.gdshader on it — the bones of one hand.
+## Hands `skin` — a quad with hand.gdshader on it — the bones of one hand: the
+## forearm and the back first, then three joints for each finger and for the thumb.
 static func _shape_hand(skin: Control, xf: Transform2D, h: float, flip: float, reach: float, spread: float) -> void:
-	var quad := Rect2(xf.origin + Vector2(-0.62 * h, -1.20 * h), Vector2(1.24 * h, 1.75 * h))
+	var quad := Rect2(xf.origin + Vector2(-0.80 * h, -1.25 * h), Vector2(1.60 * h, 1.75 * h))
 	skin.position = quad.position
 	skin.size = quad.size
 	var parts := hand_parts(Vector2.ZERO, h, flip, reach, spread)
 	var palm: Vector2 = parts["palm"]
 	var put := func(p: Vector2) -> Vector2: return xf * p - quad.position
 	var bones: Array[Vector4] = []
-	var bodies: Array[Vector4] = []
+	var bodies: Array[Vector2] = []
 	var nails: Array[Vector4] = []
 	var nail_r := PackedFloat32Array()
-	var creases: Array[Vector4] = []
-	var add := func(a: Vector2, b: Vector2, r0: float, r1: float, z: float, flat := 1.0) -> void:
+	var add := func(a: Vector2, b: Vector2, r0: float, r1: float) -> void:
 		var p: Vector2 = put.call(a)
 		var q: Vector2 = put.call(b)
 		bones.append(Vector4(p.x, p.y, q.x, q.y))
-		bodies.append(Vector4(r0 * h, r1 * h, z * h, flat))
-	var wrist := palm + Vector2(-0.02 * flip, 0.30) * h
-	var elbow := palm + Vector2(-0.12 * h * flip, 1.05 * h)
-	add.call(wrist, elbow, 0.150, 0.19, 0.0, 0.8)
+		bodies.append(Vector2(r0, r1) * h)
+	var wrist := palm + Vector2(-0.015 * flip, 0.27) * h
+	var elbow := palm + Vector2(-0.16 * flip, 1.10) * h
+	add.call(wrist - Vector2(0, 0.06) * h, elbow, 0.128, 0.185)
 	for f: Array in parts["fingers"]:
+		add.call(wrist.lerp(f[0], 0.10), f[0], 0.112, float(f[2]) / h * 1.36)
+	var t: Array = parts["thumb"]
+	add.call(wrist, (t[0] as Vector2).lerp(t[1], 0.12), 0.115, float(t[2]) / h * 1.34)
+	for f: Array in parts["fingers"] + [t]:
 		var root: Vector2 = f[0]
 		var knuckle: Vector2 = f[1]
 		var tip: Vector2 = f[3]
-		var w: float = f[2] / h * 1.12
-		# The back of the hand: a bone from the wrist to each knuckle.
-		add.call(wrist.lerp(root, 0.12), root, 0.115, w * 1.34, 0.012, 0.62)
-		add.call(root, knuckle, w * 1.10, w * 1.00, 0.030)
-		# The last two joints: the tip bends a little further than the middle.
-		var along := (tip - knuckle).normalized()
-		add.call(knuckle, tip - along * w * h * 0.3, w * 1.00, w * 0.80, 0.036)
+		var w: float = float(f[2]) / h
+		var last := _last_joint(f)
+		var along := (tip - last).normalized()
+		add.call(root, knuckle, w * 1.16, w * 1.02)
+		add.call(knuckle, last, w * 1.02, w * 0.92)
+		add.call(last, tip - along * w * h * 0.55, w * 0.92, w * 0.74)
 		var way: Vector2 = xf.basis_xform(along)
-		var at: Vector2 = put.call(tip - along * w * h * 0.02)
+		var at: Vector2 = put.call(tip - along * w * h * 0.55)
 		nails.append(Vector4(at.x, at.y, way.x, way.y))
-		nail_r.append(w * h * 0.70)
-		for pair in [[root, (knuckle - root).normalized()], [knuckle, along]]:
-			var j: Vector2 = put.call(pair[0])
-			var d: Vector2 = xf.basis_xform(pair[1])
-			creases.append(Vector4(j.x, j.y, d.x, d.y))
-	var t: Array = parts["thumb"]
-	var tw: float = t[2] / h * 1.08
-	add.call(wrist, t[0] as Vector2 + Vector2(0.05 * flip, 0.0) * h, 0.12, tw * 1.35, 0.010, 0.8)
-	add.call((t[0] as Vector2) + Vector2(0.05 * flip, 0.0) * h, t[1], tw * 1.30, tw, 0.030)
-	add.call(t[1], t[3], tw, tw * 0.80, 0.034)
-	var tdir := ((t[3] as Vector2) - (t[1] as Vector2)).normalized()
-	var tat: Vector2 = put.call(t[3])
-	var tway: Vector2 = xf.basis_xform(tdir)
-	nails.append(Vector4(tat.x, tat.y, tway.x, tway.y))
-	nail_r.append(tw * h * 0.72)
-	for pair in [[t[1], tdir], [t[0], tdir]]:
-		var j: Vector2 = put.call(pair[0])
-		var d: Vector2 = xf.basis_xform(pair[1])
-		creases.append(Vector4(j.x, j.y, d.x, d.y))
-	var cuff: Vector2 = put.call(wrist.lerp(elbow, 0.10))
+		nail_r.append(w * h * 0.62)
+	var cuff: Vector2 = put.call(wrist.lerp(elbow, 0.12))
 	var arm := xf.basis_xform(elbow - wrist).normalized()
+	var mid: Vector2 = put.call(palm)
+	var up: Vector2 = xf.basis_xform(Vector2(0, -1))
 	var mat := skin.material as ShaderMaterial
 	mat.set_shader_parameter("bone", bones)
 	mat.set_shader_parameter("body", bodies)
 	mat.set_shader_parameter("nail", nails)
 	mat.set_shader_parameter("nail_r", nail_r)
-	mat.set_shader_parameter("crease", creases)
+	mat.set_shader_parameter("axis", Vector4(mid.x, mid.y, up.x, up.y))
 	mat.set_shader_parameter("sleeve", Vector4(cuff.x, cuff.y, arm.x, arm.y))
-	mat.set_shader_parameter("sleeve_r", 0.215 * h)
+	mat.set_shader_parameter("sleeve_r", 0.205 * h)
 	mat.set_shader_parameter("quad", quad.size)
 	mat.set_shader_parameter("unit", h)
-	# The lamp hangs over the middle of the table: each hand is lit from inside.
-	mat.set_shader_parameter("lamp", Vector3(0.55 * flip, -0.70, 0.62))
+	# The lamp hangs over the middle of the table: each hand is dark on its outside.
+	mat.set_shader_parameter("dark_side", -flip)
 	skin.queue_redraw()
+
+
+## Where a finger ([root, knuckle, width, tip]) bends for the second time. It goes on
+## bending past its knuckle: a finger is never two straight sticks.
+static func _last_joint(f: Array) -> Vector2:
+	var knuckle: Vector2 = f[1]
+	var tip: Vector2 = f[3]
+	return knuckle.lerp(tip, 0.52) + (knuckle - (f[0] as Vector2)).normalized() * knuckle.distance_to(tip) * 0.05
 
 
 ## The hand's proportions, as fractions of the band height. Four fingers,
@@ -353,11 +347,17 @@ static func _shape_hand(skin: Control, xf: Transform2D, h: float, flip: float, r
 ## It sat just below once, with fingers a fifth longer reaching the same place:
 ## the back of the hand — where every tattoo, scar and bracelet goes — was under
 ## the bottom edge, and the fingertips were all a player saw of their marks.
-const PALM_DROP := -0.20         # how far the palm sits below the band's bottom
-const KNUCKLE_Y := -0.19         # where the fingers leave the hand
-const FINGER_LENGTHS := [0.58, 0.69, 0.64, 0.48]
-const FINGER_WIDTHS := [0.048, 0.052, 0.050, 0.043]
-const FINGER_SPREAD := 0.135
+const PALM_DROP := -0.27         # how far the palm sits below the band's bottom
+## Index first, and the index is on the side of the cards with the thumb: these are the
+## backs of a player's own hands. They were the other way round once, thumbs outward,
+## which is a pair of hands crossed at the wrist.
+const KNUCKLES := [Vector2(0.172, -0.175), Vector2(0.060, -0.215), Vector2(-0.055, -0.200), Vector2(-0.158, -0.145)]
+const FINGER_LENGTHS := [0.50, 0.58, 0.54, 0.42]
+const FINGER_WIDTHS := [0.0530, 0.0545, 0.0520, 0.0455]
+const FINGER_ANGLES := [9.0, 2.0, -6.0, -17.0]    # degrees toward the cards, before they curl
+const THUMB := [Vector2(0.17, 0.075), Vector2(0.325, -0.045), Vector2(0.455, -0.205)]
+const THUMB_WIDTH := 0.056
+const THUMB_REACH := 0.50        # from the middle of the hand to the end of the thumb
 const MAX_REACH := 1.1
 
 
@@ -374,17 +374,19 @@ static func finger_geometry(base: Vector2, h: float, flip: float, reach: float, 
 	# down); never past that, or the fingers leave the knuckles behind.
 	var r := clampf(reach, 0.35, MAX_REACH)
 	var palm := base + Vector2(0, PALM_DROP * h)
-	var out := Vector2(0.12 * flip * spread, -1.0).normalized()
-	# The less a hand reaches, the more it curls. Simply shortening the fingers
-	# gives a hand with stubs on it; shortening AND bending them gives an open
-	# hand, which is what a hand that has just let go of something looks like.
-	var curl := Vector2((0.46 + (1.0 - r) * 1.30) * flip, -1.0).normalized()
 	var fingers: Array = []
 	for i in FINGER_LENGTHS.size():
-		var root := palm + Vector2((float(i) - 1.5) * FINGER_SPREAD * h * flip * lerpf(1.0, spread, 0.35), KNUCKLE_Y * h)
-		var length: float = float(FINGER_LENGTHS[i]) * h * r
-		var knuckle := root + out * (length * 0.58)
-		fingers.append([root, knuckle, knuckle + curl * (length * 0.42),
+		var k: Vector2 = KNUCKLES[i]
+		var root := palm + Vector2(k.x * flip * lerpf(1.0, spread, 0.35), k.y) * h
+		# The less a hand reaches, the more it curls. Simply shortening the fingers
+		# gives a hand with stubs on it; shortening AND bending them gives an open
+		# hand, which is what a hand that has just let go of something looks like. Half
+		# of the reach is length: all of it was, and an open hand was a claw.
+		var length: float = float(FINGER_LENGTHS[i]) * h * lerpf(1.0, r, 0.55)
+		var lean := deg_to_rad(float(FINGER_ANGLES[i]) * spread)
+		var bend := lean + deg_to_rad(15.0 + (1.0 - r) * 26.0)
+		var knuckle := root + Vector2(sin(lean) * flip, -cos(lean)) * (length * 0.46)
+		fingers.append([root, knuckle, knuckle + Vector2(sin(bend) * flip, -cos(bend)) * (length * 0.54),
 			float(FINGER_WIDTHS[i]) * h])
 	return fingers
 
@@ -397,12 +399,13 @@ static func hand_parts(base: Vector2, h: float, flip: float, reach: float, sprea
 	var fingers: Array = []
 	for f in finger_geometry(base, h, flip, reach, spread):
 		fingers.append([f[0], f[1], f[3], f[2]])
-	# Across the outside and lower than the fingers, resting against the near
-	# edge of the fan.
-	var t_root := palm + Vector2(-0.29 * h * flip, 0.03 * h)
-	var t_knuckle := t_root + Vector2(-0.11 * h * flip, -0.21 * h)
-	var t_tip := t_knuckle + Vector2(0.07 * h * flip, -0.17 * h)
-	return {"palm": palm, "fingers": fingers, "thumb": [t_root, t_knuckle, 0.062 * h, t_tip]}
+	# Low on the side of the cards, its tip against the edge of the outer one.
+	var t: Array = []
+	for p: Vector2 in THUMB:
+		t.append(palm + Vector2(p.x * flip, p.y) * h)
+	var open := (spread - 1.0) * 0.5
+	t[2] = (t[1] as Vector2) + ((t[2] as Vector2) - (t[1] as Vector2)).rotated(open * flip) * lerpf(1.0, clampf(reach, 0.35, MAX_REACH), 0.35)
+	return {"palm": palm, "fingers": fingers, "thumb": [t[0], t[1], THUMB_WIDTH * h, t[2]]}
 
 
 ## The four kinds this knows how to draw. Public because a test asserts that
@@ -469,8 +472,11 @@ static func mark_places(marks: Array, palm: Vector2, fingers: Array, h: float, f
 			where = FINGERS[rings % FINGERS.size()] if kind == "RING" else "back"
 		if kind == "RING" and str(m.get("on", "")) == "":
 			rings += 1
-		var slot: int = used.get(where + kind, 0)
-		used[where + kind] = slot + 1
+		# On the back of the hand everything shares one row, whatever it is: a scar
+		# and a tattoo each had the first place, and lay on top of each other.
+		var shared := where if where == "back" else where + kind
+		var slot: int = used.get(shared, 0)
+		used[shared] = slot + 1
 		var place := {"kind": kind, "place": where, "tint": _mark_color(m), "el": str(m.get("el", "")), "n": str(m.get("n", "")), "turn": 0.0}
 		var fi := FINGERS.find(where)
 		if fi >= 0 and not fingers.is_empty():
@@ -499,22 +505,22 @@ static func mark_places(marks: Array, palm: Vector2, fingers: Array, h: float, f
 					place["tips"] = tips
 					place["at"] = tips[0] if not tips.is_empty() else palm
 				"back":
-					# In a row across the back of the hand, clear of the knuckles
-					# above and the wrist below.
-					place["at"] = palm + Vector2(float(slot % 3 - 1) * 0.105 * h,
-						-0.11 * h + float(slot / 3) * 0.075 * h)
+					# Two to a row on the side the lamp is on, clear of the knuckles
+					# above and the wrist below: ink on the dark side is not seen.
+					place["at"] = palm + Vector2((0.025 + float(slot % 2) * 0.120) * flip,
+						-0.080 + float(slot / 2) * 0.115 + float(slot % 2) * 0.045) * h
 				"wrist":
 					# The very bottom of the screen, where the hand becomes an arm.
-					# A bracelet is a band across it; ink sits to the outside.
-					place["at"] = palm + Vector2((0.0 if kind == "RING" else -0.13 * flip) * h,
-						0.12 * h - float(slot) * 0.035 * h)
+					# A bracelet is a band across it; ink sits above that.
+					place["at"] = palm + Vector2((0.0 if kind == "RING" else 0.05 * flip + float(slot % 2) * -0.12 * flip) * h,
+						((0.185 if kind == "RING" else 0.10) - float(slot) * 0.036) * h)
 				"knuckles":
-					place["at"] = palm + Vector2(0, -0.215 * h - float(slot) * 0.055 * h)
+					place["at"] = palm + Vector2(0, -0.200 * h - float(slot) * 0.055 * h)
 				"above":
 					# OUTSIDE the fingers, on the side away from the fan — over them
 					# it read as a bead stuck to a knuckle, and over the cards it
 					# would cover the text.
-					place["at"] = palm + Vector2(-0.38 * h * flip, -0.58 * h - float(slot) * 0.15 * h)
+					place["at"] = palm + Vector2(-0.40 * h * flip, -0.46 * h - float(slot) * 0.15 * h)
 		places.append(place)
 	return places
 
@@ -551,14 +557,14 @@ static func _draw_marks(c: Control, marks: Array, palm: Vector2, fingers: Array,
 					_draw_ring(c, place["finger"], at, tint, h)
 			"TATTOO":
 				if where == "nails":
-					for tip in place["tips"]:
-						c.draw_circle(tip, 0.012 * h, Color(tint, 0.55))
+					for f: Array in fingers:
+						_draw_nail(c, f, tint)
 				else:
 					_draw_tattoo(c, at, str(place["el"]), h * (0.62 if place.has("finger") else 1.0))
 			"SCAR":
 				_draw_scar(c, at, h, flip)
 			"BOON":
-				_glow(c, at, 0.055 * h, tint)
+				_draw_boon(c, at, 0.055 * h, tint)
 
 
 ## A point `t` of the way along a segment [root, knuckle, …].
@@ -578,7 +584,7 @@ static func _angle_of(finger: Array) -> float:
 
 ## A bracelet: a band across the wrist, with the same one highlight a ring has.
 static func _draw_bracelet(c: Control, at: Vector2, tint: Color, h: float) -> void:
-	_draw_band(c, at, Vector2(0.205 * h, 0.0), Vector2(0, 0.045 * h), tint, 0.030 * h)
+	_draw_band(c, at, Vector2(0.158 * h, 0.0), Vector2(0, 0.040 * h), tint, 0.034 * h)
 
 
 ## Where a ring sits on `finger` ([root, knuckle, width]) — `tier` 0 just below
@@ -597,61 +603,97 @@ static func _draw_ring(c: Control, finger: Array, at: Vector2, tint: Color, h: f
 	if finger.size() < 3:
 		return
 	var along := ((finger[1] as Vector2) - (finger[0] as Vector2)).normalized()
-	var across: Vector2 = Vector2(-along.y, along.x) * (float(finger[2]) * 1.22)
-	_draw_band(c, at, across, along * float(finger[2]) * 0.42, tint, 0.030 * h)
+	var across: Vector2 = Vector2(-along.y, along.x) * (float(finger[2]) * 1.20)
+	_draw_band(c, at, across, -along * float(finger[2]) * 0.36, tint, 0.030 * h)
+
+
+## The colours the hands are cut in (art/ink/ink.py), for what is worn on them.
+const CUT := Color("120b14")
+const RED_INK := Color("c23a2b")
 
 
 ## A band of metal round something round: the near half of a circle seen from a
-## little above, dark at its ends where it goes behind and bright where it faces
-## the lamp.
+## little above. Flat, with an ink edge, the outer third in shadow and one cut of light.
 static func _draw_band(c: Control, at: Vector2, across: Vector2, bow: Vector2, tint: Color, thick: float) -> void:
-	var line := func(k: float) -> PackedVector2Array:
+	var part := func(from: float, to: float) -> PackedVector2Array:
 		var pts := PackedVector2Array()
-		for i in 15:
-			var a := PI * i / 14.0
-			pts.append(at - across * cos(a) * k + bow * sin(a) - bow * 0.5)
+		for i in 13:
+			var a := PI * lerpf(from, to, i / 12.0)
+			pts.append(at - across * cos(a) + bow * sin(a) - bow * 0.5)
 		return pts
-	var metal := PackedColorArray()
-	var shine := PackedColorArray()
-	for i in 15:
-		var t := i / 14.0
-		var turn := sin(PI * t)
-		metal.append(tint.darkened(0.62).lerp(tint, turn))
-		shine.append(Color(1.0, 0.95, 0.80, 0.9 * pow(maxf(0.0, sin(PI * (t * 1.25 - 0.05))), 9.0)))
-	c.draw_polyline(line.call(1.04), Color(0.05, 0.02, 0.01, 0.6), thick * 1.55, true)
-	c.draw_polyline_colors(line.call(1.0), metal, thick, true)
-	c.draw_polyline_colors(line.call(1.0), shine, thick * 0.38, true)
+	var ink := maxf(1.2, thick * 0.30)
+	c.draw_polyline(part.call(0.0, 1.0), CUT, thick + ink * 2.0, true)
+	for end: float in [0.0, 1.0]:
+		c.draw_circle(part.call(end, end)[0], (thick + ink * 2.0) * 0.5, CUT, true, -1.0, true)
+	c.draw_polyline(part.call(0.02, 0.98), tint, thick, true)
+	var outside := across.x * at.direction_to(at + across).x > 0.0
+	c.draw_polyline(part.call(0.02, 0.30) if outside else part.call(0.70, 0.98), tint.darkened(0.45), thick, true)
+	c.draw_polyline(part.call(0.42, 0.66), tint.lightened(0.55), thick * 0.30, true)
 
 
+## What is rubbed under a nail, or painted on it: the nail itself, in the mark's colour.
+static func _draw_nail(c: Control, f: Array, tint: Color) -> void:
+	if f.size() < 4:
+		return
+	var along := ((f[3] as Vector2) - _last_joint(f)).normalized()
+	var across := Vector2(-along.y, along.x)
+	var w := float(f[2])
+	var mid: Vector2 = (f[3] as Vector2) - along * w * 0.55
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		pts.append(mid + across * cos(a) * w * 0.40 + along * sin(a) * w * 0.66)
+	c.draw_colored_polygon(pts, tint.darkened(0.25))
+	pts.append(pts[0])
+	c.draw_polyline(pts, CUT, maxf(1.0, w * 0.14), true)
+
+
+## Ink under the skin: the element's own sign, or a star of twelve points round a red
+## dot for a mark with no element.
 static func _draw_tattoo(c: Control, at: Vector2, el: String, h: float) -> void:
-	# The element's own sign, in the blue-black that ink goes under skin; a mark
-	# with no element is a twelve-pointed star, which is the only one there is.
-	var ink := Color(0.10, 0.13, 0.26, 0.86)
 	var sign: Texture2D = Icons.texture("element", el, 64, Color.WHITE) if el != "" else null
 	if sign != null:
 		var d := 0.150 * h
-		c.draw_texture_rect(sign, Rect2(at - Vector2(d, d) * 0.5, Vector2(d, d)), false, ink)
+		# Twice, a hair apart: a needle goes over its line, and once is too thin to read.
+		for by: float in [-0.004, 0.004]:
+			c.draw_texture_rect(sign, Rect2(at - Vector2(d, d) * 0.5 + Vector2(by, by) * h, Vector2(d, d)), false, CUT)
 		return
 	var pts := PackedVector2Array()
 	for i in 24:
-		pts.append(at + Vector2.from_angle(TAU * i / 24.0 - PI * 0.5) * h * (0.070 if i % 2 == 0 else 0.032))
+		pts.append(at + Vector2.from_angle(TAU * i / 24.0 - PI * 0.5) * h * (0.072 if i % 2 == 0 else 0.040))
 	pts.append(pts[0])
-	c.draw_polyline(pts, ink, maxf(1.0, 0.010 * h), true)
-	c.draw_circle(at, 0.012 * h, ink, true, -1.0, true)
+	c.draw_polyline(pts, CUT, maxf(1.0, 0.011 * h), true)
+	c.draw_circle(at, 0.019 * h, CUT, true, -1.0, true)
+	c.draw_circle(at, 0.012 * h, RED_INK, true, -1.0, true)
 
 
+## A scar: a long healed cut, pale between two lines of ink, and where it was sewn.
 static func _draw_scar(c: Control, at: Vector2, h: float, flip: float) -> void:
-	var half := 0.115 * h
-	var pale := Color(0.86, 0.76, 0.70, 0.66)
-	c.draw_line(at + Vector2(-half * flip, 0.016 * h), at + Vector2(half * flip, -0.016 * h),
-		pale, 0.015 * h, true)
+	var a := at + Vector2(-0.105 * flip, 0.020) * h
+	var b := at + Vector2(0.105 * flip, -0.020) * h
+	var n := (b - a).normalized().orthogonal()
+	for side: float in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for i in 9:
+			var t := i / 8.0
+			pts.append(a.lerp(b, t) + n * side * sin(PI * t) * 0.011 * h)
+		c.draw_polyline(pts, CUT, maxf(0.8, 0.007 * h), true)
+	for t: float in [0.24, 0.5, 0.76]:
+		var m := a.lerp(b, t)
+		c.draw_line(m - n * 0.026 * h, m + n * 0.026 * h, CUT, maxf(0.8, 0.007 * h), true)
 
 
-static func _glow(c: Control, at: Vector2, r: float, tint: Color) -> void:
+## A boon is not on the skin: a small star held over the hand, and a little of its light.
+static func _draw_boon(c: Control, at: Vector2, r: float, tint: Color) -> void:
 	for i in range(5, 0, -1):
-		var f := float(i) / 5.0
-		c.draw_circle(at, r * f * 1.9, Color(tint, 0.07))
-	c.draw_circle(at, r * 0.42, Color(tint, 0.72))
+		c.draw_circle(at, r * 2.0 * float(i) / 5.0, Color(tint, 0.055))
+	var star := func(k: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 8:
+			pts.append(at + Vector2.from_angle(TAU * i / 8.0) * r * k * (1.35 if i % 2 == 0 else 0.42))
+		return pts
+	c.draw_colored_polygon(star.call(1.35), CUT)
+	c.draw_colored_polygon(star.call(1.0), tint.lightened(0.25))
 
 
 ## A mark's colour: its element if it has one, gold otherwise. Rings that do

@@ -26,9 +26,12 @@ const PILE_MAX := 12
 const PILE_TURN := 11.0
 
 ## The stand-in's colours.
-const WINE := Color(0.22, 0.085, 0.11)
-const WINE_EDGE := Color(0.11, 0.04, 0.055)
-const GOLD := Color(0.72, 0.58, 0.28)
+const WINE := Color("6b2638")
+const WINE_EDGE := Color("120b14")
+const GOLD := Color("e0a23a")
+
+## The edges of the cards, in the pile's own shadow.
+const PAPER := Color("cdb48c")
 
 ## How many cards are left to draw.
 var count := 0
@@ -97,23 +100,25 @@ func _draw() -> void:
 	var layers := _layers(count)
 	if layers == 0:
 		return
-	# A shadow under the pile, so it sits on the cloth rather than over it.
+	# A flat shadow with an edge to it, thrown away from the candle, as everything on the
+	# table throws one.
 	var ground := _corners(size, 0)
-	for i in 5:
-		var soft := PackedVector2Array()
-		var mid := (ground[0] + ground[2]) * 0.5
-		for p in ground:
-			soft.append(mid + (p - mid) * (1.02 + 0.05 * i) + Vector2(2, 3))
-		draw_colored_polygon(soft, Color(0, 0, 0, 0.13))
-	# The side of the pile: a line of paper for each card, lit from the lamp.
-	for i in layers:
-		var q := _corners(size, i)
-		var side := PackedVector2Array([q[3], q[2], q[1]])
-		draw_polyline(side, Color(0.62, 0.52, 0.40).darkened(0.45 * (i % 2)), 1.6, true)
+	var shade := PackedVector2Array()
+	for p in ground:
+		shade.append(p + Vector2(7, 4))
+	draw_colored_polygon(shade, Color(UIKit.CUT, 0.45))
+	# The side of the pile: paper, with a line of ink between one card and the next.
 	var top := _corners(size, layers)
+	# In primitives: a pile so low that its side is a line cannot be cut into triangles.
+	for k: Array in [[3, 2], [2, 1]]:
+		draw_primitive(PackedVector2Array([ground[k[0]], ground[k[1]], top[k[1]], top[k[0]]]), PackedColorArray([PAPER, PAPER, PAPER, PAPER]), PackedVector2Array())
+	for i in range(1, layers, 2):
+		var q := _corners(size, i)
+		draw_polyline(PackedVector2Array([q[3], q[2], q[1]]), Color(UIKit.CUT, 0.7), 1.0, true)
+	draw_polyline(PackedVector2Array([top[3], ground[3], ground[2], ground[1], top[1]]), UIKit.CUT, 2.4, true)
 	var art: Texture2D = Art.ui_texture(BACK_ART)
 	if art != null:
-		draw_polygon(top, PackedColorArray([Color(0.86, 0.80, 0.74)]), PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), art)
+		draw_polygon(top, PackedColorArray([Color.WHITE]), PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), art)
 	else:
 		draw_colored_polygon(top, WINE)
 

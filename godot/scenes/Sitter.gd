@@ -1,6 +1,6 @@
 ## Whoever has come tonight, sitting across the table and facing you.
 ##
-## Made of pieces (art/blender/folk.py): a body, and at each of three moods a head
+## Made of pieces (art/ink/folk.py): a body, and at each of three moods a head
 ## and the same head with its eyes shut. Moving those against each other is what
 ## makes somebody of them: they breathe, sway, blink, lean toward the card you are
 ## pointing at, and when a reading reaches them they shut their eyes and open them
@@ -19,8 +19,8 @@ const Table := preload("res://scenes/Table.gd")
 
 ## In heights of the 16:9 frame: how tall the picture of them is, and how much of it
 ## the table hides. The pieces are square and share one frame.
-const TALL := 0.545
-const HIDDEN := 0.315
+const TALL := 0.58
+const HIDDEN := 0.285
 ## Where the neck is in the pieces, which is what a head turns about.
 const NECK := Vector2(0.5, 0.60)
 

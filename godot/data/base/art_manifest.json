@@ -227,7 +227,7 @@
       "display": "Let Them Say The Worst Of It",
       "element": "water",
       "file": "",
-      "flavor": "Long, quiet. The worst is only the worst once.",
+      "flavor": "Long, quiet. The worst of it is never the first thing they say.",
       "kind": "card",
       "notes": "",
       "pool": "cards_minor",
@@ -742,7 +742,7 @@
     "mark/a-borrowed-ring": {
       "display": "A Borrowed Ring",
       "file": "",
-      "flavor": "Three more readings with everyone.",
+      "flavor": "Two more readings with everyone.",
       "kind": "mark",
       "mark_kind": "RING",
       "notes": "",
@@ -829,6 +829,16 @@
       "on": "",
       "status": "missing"
     },
+    "mark/a-thread-around-the-wrist": {
+      "display": "A Thread Around The Wrist",
+      "file": "",
+      "flavor": "Each card of your element restores +2 for every other one.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "wrist",
+      "status": "missing"
+    },
     "mark/a-thumb-ring": {
       "display": "A Thumb Ring",
       "file": "",
@@ -855,6 +865,16 @@
       "flavor": "Whatever you speak last restores +2.",
       "kind": "mark",
       "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "back",
+      "status": "missing"
+    },
+    "mark/a-wheel-in-the-palm": {
+      "display": "A Wheel In The Palm",
+      "file": "",
+      "flavor": "Going on to the next element of the wheel restores +3.",
+      "kind": "mark",
+      "mark_kind": "SCAR",
       "notes": "",
       "on": "back",
       "status": "missing"
@@ -926,7 +946,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "194x126",
+      "pixels": "272x128",
       "status": "wip"
     },
     "prop/cloth": {
@@ -936,7 +956,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "397x227",
+      "pixels": "400x196",
       "status": "wip"
     },
     "prop/coins": {
@@ -946,7 +966,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "157x109",
+      "pixels": "224x132",
       "status": "wip"
     },
     "prop/house": {
@@ -956,7 +976,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "207x134",
+      "pixels": "288x196",
       "status": "wip"
     },
     "prop/lamplight": {
@@ -975,7 +995,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "219x109",
+      "pixels": "320x96",
       "status": "wip"
     },
     "prop/their-coat": {
@@ -985,7 +1005,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "253x356",
+      "pixels": "232x452",
       "status": "wip"
     },
     "prop/their-cup": {
@@ -995,7 +1015,7 @@
       "file": "",
       "kind": "prop",
       "notes": "",
-      "pixels": "152x127",
+      "pixels": "240x192",
       "status": "wip"
     },
     "reader/aquarius": {
@@ -1236,6 +1256,22 @@
       "notes": "",
       "status": "wip"
     },
+    "ui/energy": {
+      "display": "An energy still to be spent",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
+    },
+    "ui/energy-spent": {
+      "display": "The place where an energy was",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
+    },
     "ui/paper": {
       "display": "The paper every card is printed on",
       "file": "",
@@ -1252,12 +1288,52 @@
       "pixels": "128x128",
       "status": "wip"
     },
-    "ui/wood": {
-      "display": "The grain of the panels and the buttons (grey, it repeats; the game colours it)",
+    "ui/sign-air": {
+      "display": "The sign of a card's kind, on its face: air",
       "file": "",
       "kind": "ui",
       "notes": "",
-      "pixels": "1024x512",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-earth": {
+      "display": "The sign of a card's kind, on its face: earth",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-every": {
+      "display": "The sign of a card's kind, on its face: every",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-fire": {
+      "display": "The sign of a card's kind, on its face: fire",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-shifting": {
+      "display": "The sign of a card's kind, on its face: shifting",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-water": {
+      "display": "The sign of a card's kind, on its face: water",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
       "status": "wip"
     }
   },

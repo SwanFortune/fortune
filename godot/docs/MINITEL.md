@@ -50,7 +50,7 @@ other spellings: codes were four letters once, and METE still reaches METEO.
 `{"image": id, "lines": [...]}`. The id is any picture's (`minitel/bernard`,
 `card/the-moon`), and the glass draws it in squares of its own light
 (`assets/shaders/videotex.gdshader`), so a drawing needs no preparation: high
-contrast on black reads best. The ones here come from `art/blender/tube.py`.
+contrast on black reads best. The ones here come from `art/ink/tube.py`.
 
 `tests/test_minitel.gd` checks that every place exists and gives its code, that
 every picture is there, and that every page fits the glass: eight lines of
@@ -109,7 +109,7 @@ it, and that it is not so slow a first page takes more than three seconds.
 
 The parlour is older than the machine, and the machine has settled in: it grew.
 The outline is a real Minitel's; the bark, the sap and the stones are
-`art/blender/lib.py` (`minitel()`), and how to repaint them is in
+`art/ink/room.py`, and how to repaint them is in
 `docs/ART_GUIDE.md`. A new page sends a ring across the glass and the sap runs
 bright; between pages it breathes. With motion off it is lit, and still.
 

@@ -612,6 +612,7 @@ func _int_row(c: Dictionary, field: String, caption: String, lo: int, hi: int) -
 	row.add_child(cap)
 
 	var spin := SpinBox.new()
+	UIKit.style_field(spin.get_line_edit())
 	spin.min_value = lo
 	spin.max_value = hi
 	spin.step = 1
@@ -636,6 +637,7 @@ func _effect_row(c: Dictionary, e: Dictionary) -> Control:
 	row.add_child(cap)
 
 	var spin := SpinBox.new()
+	UIKit.style_field(spin.get_line_edit())
 	spin.min_value = 0
 	spin.max_value = 30
 	spin.step = 1
@@ -695,6 +697,7 @@ func _effect_hint(e: Dictionary) -> String:
 func _flag_row(c: Dictionary, field: String, caption: String) -> Control:
 	var row := UIKit.hbox(10)
 	var box := CheckButton.new()
+	UIKit.style_switch(box)
 	box.button_pressed = bool(c.get(field, false))
 	box.toggled.connect(func(pressed: bool): _apply(field, true if pressed else null))
 	box.set_meta(FIELD_KEY, field)

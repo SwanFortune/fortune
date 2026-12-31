@@ -2131,3 +2131,21 @@ chain is worth 5, Aquarius' each-other 2. A mark that does the same as a gift do
 
 tests/test_balance.gd plays the ten starting cards alone, against that climb, so its band
 is wide and says only that nobody starts with cards that cannot play.
+
+## The room stopped being a photograph of a model
+
+`art/blender/` rendered the parlour as wood and cloth, and the people in it as carved
+dolls. The author liked neither the dolls nor, once three others stood beside it, the
+look. `art/ink/` draws all of it again as SVG, rasterised by Chromium: same names, same
+pieces, same places in `layout.json`, so nothing in the game had to learn it, except:
+
+- The glow behind whoever is sitting is not in a picture. `room.gdshader` cuts it, so that
+  it burns tooth by tooth, opens as they mend, and follows `Sitter.TALL` and `HIDDEN`.
+- The table's far edge went from 0.386 to 0.440 of the frame, and people are larger.
+- Flats and hatching are smaller lossless in 64 colours than lossy, and sharper; the
+  pictures with a real glow in them stay lossy (`cards_a.py`).
+- On the door's screen the words of an elite with three rules pushed LET THEM IN off the
+  bottom, on some evenings (test_resolutions, unseeded). What is not a rule now makes
+  room: `Map._make_room()`.
+
+`art/blender/glyphs.py` is still where the twelve signs come from.
