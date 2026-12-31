@@ -613,6 +613,21 @@ func _input(event: InputEvent) -> void:
 		_put_down()
 
 
+## A finger between two cards means the nearer one. Five cards leave eight pixels between
+## them, and a tap there did nothing.
+func _between_two(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and Shape.by_touch):
+		return
+	var at: Vector2 = (event as InputEventMouseButton).global_position
+	for face in _faces.values():
+		if is_instance_valid(face) and face != _up and not (face as Control).get_global_rect().has_point(at) and (face as Control).get_global_rect().grow(6.0).has_point(at):
+			if (face as Control).focus_mode == Control.FOCUS_ALL:
+				(face as Control).grab_focus()
+			else:
+				(face.get_meta("look") as Callable).call()
+			return
+
+
 ## `text` on one line if it is no wider than `widest`, or on as few even ones as it takes.
 static func _in_lines(text: String, font_: Font, px: int, widest: float) -> String:
 	var wide := font_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -690,6 +705,7 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 		headroom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(headroom)
 		var fan := HFlowContainer.new()
+		fan.gui_input.connect(_between_two)
 		fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Centred, so the hands drawn to hold the fan stay symmetric about the
 		# middle of the table.

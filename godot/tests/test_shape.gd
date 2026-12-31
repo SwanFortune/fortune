@@ -206,6 +206,10 @@ func _test_a_tap_looks_and_a_button_lays() -> void:
 		check(put.visible == (face != faces[-1]), "with a button, if it can be paid for")
 		check(not reading._rules.visible, "and the rules should make way for it")
 		check(run.state["f"]["cross"].size() == laid, "looking at a card laid it")
+	# Eight pixels lie between two cards of five: the nearer one answers.
+	for face: Control in [faces[2], faces[0]]:
+		await _tap(face.get_global_rect().get_center() + Vector2(face.size.x * 0.5 + 2.0, 0))
+		check(up.call() == [face], "a finger just beside a card should raise it: %d are up" % up.call().size())
 	await _tap(Vector2(root.get_visible_rect().size.x * 0.5, 110))
 	check(up.call().is_empty() and strip.modulate.a == 0.0 and not put.visible, "a tap on nothing should put it down")
 	await _tap(reading.find_child("Plate", true, false).get_global_rect().get_center())
