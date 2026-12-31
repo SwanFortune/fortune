@@ -471,10 +471,11 @@ func _said(st: Dictionary, field: String) -> String:
 	return root.get_node("I18n").fill(ui.tr_line(res.get(field)), str(sitter.get("p", "they")))
 
 
-## A reader without what the port gives them that grows (Rules.grown()).
+## A reader without what the port gives or takes from them (readers.json).
 func _as_in_v23(reader: Dictionary) -> Dictionary:
 	var out := reader.duplicate(true)
-	out.erase("grows")
+	for k in ["grows", "own", "hand"]:
+		out.erase(k)
 	return out
 
 

@@ -1971,7 +1971,7 @@ Three things were wrong, none visible one fight at a time:
 - **Once learned, the game asked nothing.** The planner finished 96% of evenings
   with 67% of its readings to spare. The callers' composure climbed in a
   straight line and a deck does not. The climb is now data (`evening` in
-  `fx.json`: `per_knock` 0.018 and `bend` 0.0070, since moved: see "Eight gifts that could not grow"; the source has 0.045 and 0).
+  `fx.json`: `per_knock` 0.018 and `bend` 0.0070, since moved: see "Gifts that could not grow"; the source has 0.045 and 0).
 - **One sign ended most of the evenings that were lost.** Pisces' wall thickened
   4 after every reading with no ceiling: 22 of 30 defeats for the beginner, and
   half of the planner's. It now comes in by 3 and stops at the sitter's own
@@ -2107,17 +2107,27 @@ evening, 23, 28, 26 and 36% on the fifth, by which time it knows 39 cards of 56.
 player told everything finishes 40%. So what is learned IS the progression, and nothing
 else is handed out for it.
 
-## Eight gifts that could not grow
+## Gifts that could not grow
 
 Aries' +1 on the first card is +1 on the first knock and on the last, whatever has been
 taken in between; eight readers of thirteen were like that, and a reward for them was only
-ever a card. `grows` in `readers.json` is {with, per}: one more for every `per` cards of
-their element (Aries, Cancer, Virgo, Scorpio, Sagittarius), of the element they have least
+ever a card. Seven of them grow now. `grows` in `readers.json` is {with, per}: one more for every `per` cards of
+their element (Aries, Cancer, Virgo, Scorpio), of the element they have least
 of (Libra, who is for balance), for every element with three cards (Serpentarius, who has
 no element), or for every so many centimes kept (Capricorn, which makes spending a
 choice). `Rules.grown()` counts, `Run.run_ctx()` carries it, YOUR DECK says how far it is.
 
 Over 585 evenings with nothing growing, a planner finished 73%, from 44% (Serpentarius) to
-96% (Sagittarius). With it, and the climb moved to 0.018 / 0.0078 to answer it, 78% over
-390, from 63% to 93%. Sagittarius gives two readings and not three, Taurus' chain is worth
-5, Aquarius' each-other 2. A mark that does the same as a gift does not grow.
+96% (Sagittarius). The first version of this left 63% to 93%, and 93 is a sign you pick to
+win. Now, over 650: 67%, from 58% (Aries, Aquarius, Libra) to 76% (Gemini), with fifty each,
+so give or take seven. A beginner finishes 32%.
+
+What it took: the climb at 0.018 / 0.0084. Leo's extra energy is worth more than anything
+else a reader is given, with or without a +1 on fire (87% to 89%), and is paid for with a
+card in hand (`hand`: -1; 67%). Gemini and Pisces came out short of the steeper climb:
+Gemini's air restores 2 (`own`). Sagittarius does not grow: two readings from the start is
+70%, and one that grew was 74% over an evening but 22% with its first ten cards. Taurus'
+chain is worth 5, Aquarius' each-other 2. A mark that does the same as a gift does not grow.
+
+tests/test_balance.gd plays the ten starting cards alone, against that climb, so its band
+is wide and says only that nobody starts with cards that cannot play.

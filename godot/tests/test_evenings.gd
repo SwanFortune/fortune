@@ -46,7 +46,7 @@ func _test_a_good_player_can_lose_and_a_beginner_can_win() -> void:
 	var new := _finished(_beginner)
 	print("--- a player who plans finishes %.0f%% of evenings, a beginner %.0f%% ---" % [good * 100.0, new * 100.0])
 	check(good >= 0.45, "a player who plans every sentence finishes only %.0f%% of evenings — that is luck, not a game" % (good * 100.0))
-	check(good <= 0.88, "a player who plans every sentence finishes %.0f%% of evenings — once learned, it asks nothing" % (good * 100.0))
+	check(good <= 0.82, "a player who plans every sentence finishes %.0f%% of evenings — once learned, it asks nothing" % (good * 100.0))
 	check(new >= 0.08, "a beginner finishes %.0f%% of evenings — nobody would come back" % (new * 100.0))
 	check(good - new >= 0.15, "planning wins %.0f%% and not planning %.0f%% — the order cards are said in hardly matters" % [good * 100.0, new * 100.0])
 	done()

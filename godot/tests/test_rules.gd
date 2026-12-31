@@ -86,8 +86,7 @@ func _test_pack_can_be_disabled() -> void:
 ## A GIFT GROWS with what is carried, by what its rule says and at the rate it says, and
 ## the reading pays it (Rules.grown()).
 func _test_a_readers_gift_grows_with_the_deck() -> void:
-	var run: Node = root.get_node("Run")
-	var by := {"aries": 0, "cancer": 0, "virgo": 0, "libra": 0, "scorpio": 0, "sagittarius": 0, "capricorn": 0, "serpentarius": 0}
+	var by := {"aries": 0, "cancer": 0, "virgo": 0, "libra": 0, "scorpio": 0, "capricorn": 0, "serpentarius": 0}
 	for r in content.readers:
 		if str(r.get("_pack", "parlour.base")) != "parlour.base":
 			continue
@@ -112,16 +111,7 @@ func _test_a_readers_gift_grows_with_the_deck() -> void:
 		var before := int(rules.simulate(ctx, f)["gross"])
 		ctx["grown"] = 3
 		var after := int(rules.simulate(ctx, f)["gross"])
-		if r["k"] == "sagittarius":
-			run.state = run.fresh("grows")
-			run.state["reader"] = r
-			var s := {"turns": 5, "role": ""}
-			run.state["deck"] = []
-			var few: int = run.readings_for(s)
-			run.state["deck"] = full
-			check(run.readings_for(s) == few + rules.grown(r, full, 0), "Sagittarius should be given the readings")
-		else:
-			check(after == before + 3, "%s: grown by 3, the reading goes from %d to %d" % [r["k"], before, after])
+		check(after == before + 3, "%s: grown by 3, the reading goes from %d to %d" % [r["k"], before, after])
 	done()
 
 

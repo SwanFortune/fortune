@@ -1,5 +1,5 @@
 {
-  "_comment": "Ported from READERS in Parlour v23.dc.html (line ~1335). 'deck' names two starting cards resolved by name against cards_minor.json/cards_chroma.json at load time. Serpentarius (wild:true) has no fixed element — Rules.my_el() cycles it through the ring each reading (the 'serpent' fx). ADDED IN THE PORT: 'grows', what makes a reader's gift bigger as their deck does; see Rules.grown().",
+  "_comment": "Ported from READERS in Parlour v23.dc.html (line ~1335). 'deck' names two starting cards resolved by name against cards_minor.json/cards_chroma.json at load time. Serpentarius (wild:true) has no fixed element — Rules.my_el() cycles it through the ring each reading (the 'serpent' fx). ADDED IN THE PORT: 'grows', what makes a reader's gift bigger as their deck does; see Rules.grown(); 'own', what their element restores when it is not 1; 'hand', cards more or fewer.",
   "readers": [
     {
       "k": "aries",
@@ -9,8 +9,8 @@
       "name": "The Ram",
       "fx": "opener",
       "line": "You put people in motion. That's the N°1 reason you have returning customers.",
-      "rule": "Fire restores +1, and your first card restores +1. One more for every three fire cards in your deck.",
-      "grows": {"with": "own", "per": 3},
+      "rule": "Fire restores +1, and your first card restores +1. One more for every four fire cards in your deck.",
+      "grows": {"with": "own", "per": 4},
       "unlock": null,
       "deck": [
         "Stand Up Mid-Sentence",
@@ -40,7 +40,8 @@
       "name": "The Twins",
       "fx": "hand",
       "line": "You can hold two stories at once. Nobody knows which one you hold dearest.",
-      "rule": "Air restores +1, +3 hand size.",
+      "rule": "Air restores +2, +3 hand size.",
+      "own": 2,
       "unlock": null,
       "deck": [
         "Ask Them Why",
@@ -71,7 +72,8 @@
       "name": "The Lion",
       "fx": "energy",
       "line": "You can hold the room for as long as you want. You usually want.",
-      "rule": "Fire restores +1, +1 energy every reading.",
+      "rule": "Fire restores +1, +1 energy every reading, and one card fewer in hand.",
+      "hand": -1,
       "unlock": null,
       "deck": [
         "Give Them One Instruction",
@@ -134,8 +136,7 @@
       "name": "The Archer",
       "fx": "turn",
       "line": "You have a tendency to make them overstay. Weirdly, the opposite never happens to you.",
-      "rule": "Fire restores +1, and every sitter stays two readings longer. One more for every five fire cards in your deck.",
-      "grows": {"with": "own", "per": 5},
+      "rule": "Fire restores +1, and every sitter stays two readings longer.",
       "unlock": null,
       "deck": [
         "Read For Yourself",
@@ -150,8 +151,8 @@
       "name": "The Goat",
       "fx": "usury",
       "line": "You are eager to do the job and you do it well. The flaw is in the price.",
-      "rule": "Earth restores +1. Every sitter pays 5 centimes more, and your first card restores +1 for every 50 centimes you have.",
-      "grows": {"with": "coin", "per": 50},
+      "rule": "Earth restores +1. Every sitter pays 5 centimes more, and your first card restores +1 for every 70 centimes you have.",
+      "grows": {"with": "coin", "per": 70},
       "unlock": null,
       "deck": [
         "Count It Out In Coins",

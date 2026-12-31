@@ -545,7 +545,6 @@ func build_event(e: Dictionary) -> Dictionary:
 func readings_for(s: Dictionary) -> int:
 	var job := str(Content.get_job(str(s.get("role", ""))).get("fx", ""))
 	return int(s["turns"]) + (Rules.trait_amount("turn", 1) if has("turn") else 0) \
-		+ (int(run_ctx()["grown"]) if state["reader"].get("fx", "") == "turn" else 0) \
 		+ (1 if job == "slow" else 0) - (1 if job == "rush" else 0)
 
 
@@ -565,7 +564,7 @@ func start_fight(o: Dictionary) -> void:
 		"turn": 1,
 		"turns": readings_for(s),
 		"energyMax": cfg_energy() + (Rules.trait_amount("energy", 1) if has("energy") else 0) + (1 if job.get("fx", "") == "energy1" else 0) - (1 if q.get("fx", "") == "energydown" else 0),
-		"handMax": maxi(1, cfg_hand() - int(level_fx().get("hand_sub", 0))) + (Rules.trait_amount("hand", 1) if has("hand") else 0) + (1 if job.get("fx", "") == "deal1" else 0) + int(s.get("twist", {}).get("hand", 0)) - (1 if job.get("fx", "") == "tax2" else 0),
+		"handMax": maxi(1, cfg_hand() - int(level_fx().get("hand_sub", 0)) + int(state["reader"].get("hand", 0))) + (Rules.trait_amount("hand", 1) if has("hand") else 0) + (1 if job.get("fx", "") == "deal1" else 0) + int(s.get("twist", {}).get("hand", 0)) - (1 if job.get("fx", "") == "tax2" else 0),
 		"readerEl": state["reader"]["el"], "hand": [], "draw": shuffle(state["deck"].duplicate(true)), "disc": [],
 		"cross": [], "gone": [], "faith": 0, "coin": 0, "energy": 0, "swept": 0, "taken": null,
 	}

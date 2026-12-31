@@ -98,7 +98,8 @@ func el_bonus(run_ctx: Dictionary, el: String) -> int:
 		elif has(run_ctx, "own3"):
 			own_bonus = trait_amount("own3", 3)
 		else:
-			own_bonus = 1
+			# `own` in readers.json, for one whose gift is enough without it.
+			own_bonus = int(run_ctx.get("reader", {}).get("own", 1))
 	return mark_bonus + own_bonus
 
 
