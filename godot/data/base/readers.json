@@ -74,7 +74,7 @@
       "line": "You can hold the room for as long as you want. You usually want.",
       "rule": "Fire restores +1, +1 energy every reading, and one card fewer in hand.",
       "hand": -1,
-      "unlock": null,
+      "unlock": { "stat": "runs_finished", "at_least": 1, "text": "Finish an evening, well or badly" },
       "deck": [
         "Give Them One Instruction",
         "Make Them Promise A Date"
@@ -90,7 +90,7 @@
       "line": "You are more bottom-up than top-down. That means strong basics.",
       "rule": "Earth restores +1, and the first card with no element restores +2. One more for every two earth cards in your deck.",
       "grows": {"with": "own", "per": 2},
-      "unlock": null,
+      "unlock": { "stat": "total_mended", "at_least": 10, "text": "Send ten people home whole" },
       "deck": [
         "Look At Their Hands",
         "Check The Date"
@@ -106,7 +106,7 @@
       "line": "You never let them linger on something for too long. You might have trouble picking.",
       "rule": "Air restores +1, and going on to the next element of the wheel restores +3. One more for every two cards of the element your deck has least of.",
       "grows": {"with": "least", "per": 2},
-      "unlock": null,
+      "unlock": { "stat": "best_streak_readings", "at_least": 8, "text": "Send eight people home whole, one after another" },
       "deck": [
         "Name The Feeling",
         "Ask Who Told Them That"
@@ -122,7 +122,7 @@
       "line": "You can take it without flinching. That's the whole trick and it took years.",
       "rule": "Water restores +1. Every reading pierces 4 of a wall; if it is 4 or less, the first card restores +3. One more of each for every four water cards in your deck.",
       "grows": {"with": "own", "per": 4},
-      "unlock": null,
+      "unlock": { "stat": "total_mended", "at_least": 35, "text": "Send thirty-five people home whole" },
       "deck": [
         "Sit In The Silence",
         "Let Them Say The Worst Of It"
@@ -138,7 +138,7 @@
       "line": "You have a tendency to make them overstay. Weirdly, the opposite never happens to you.",
       "rule": "Every sitter stays two readings longer.",
       "own": 0,
-      "unlock": null,
+      "unlock": { "stat": "runs_won", "at_least": 1, "text": "See three nights through" },
       "deck": [
         "Read For Yourself",
         "Burn The Letter"
@@ -154,7 +154,7 @@
       "line": "You are eager to do the job and you do it well. The flaw is in the price.",
       "rule": "Earth restores +1. Every sitter pays 5 centimes more, and your first card restores +1 for every 30 centimes you have.",
       "grows": {"with": "coin", "per": 30},
-      "unlock": null,
+      "unlock": { "stat": "best_faith", "at_least": 300, "text": "Earn 300 faith in one evening" },
       "deck": [
         "Count It Out In Coins",
         "Weigh What They Brought"
@@ -170,7 +170,7 @@
       "line": "You can go on and on once they get you started. Some call it stubbornness.",
       "own": 3,
       "rule": "Air restores +3, and each air card restores +2 for every other air card.",
-      "unlock": null,
+      "unlock": { "stat": "readers_finished", "at_least": 4, "text": "Finish an evening with four different signs" },
       "deck": [
         "Point Out The Pattern",
         "Ask About The Family"
@@ -185,7 +185,7 @@
       "fx": "own3",
       "line": "You can feel it before they say it. You have learned to stop mentioning it.",
       "rule": "Water restores +4 instead of +1.",
-      "unlock": null,
+      "unlock": { "stat": "total_mended", "at_least": 20, "text": "Send twenty people home whole" },
       "deck": [
         "Hold Their Hand",
         "Cry A Little With Them"
@@ -202,7 +202,7 @@
       "line": "You were never on the wheel. Nobody knows what you are and they come anyway.",
       "rule": "Your element turns to the next one every reading, and restores +1. One more for every element your deck has three cards of.",
       "grows": {"with": "kinds", "per": 1},
-      "unlock": null,
+      "unlock": { "secret": "thirteenth", "hidden": true },
       "deck": [
         "Stir The Soup",
         "Whatever Is In Season"

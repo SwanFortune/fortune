@@ -120,7 +120,9 @@ func _build() -> void:
 	others.add_theme_constant_override("v_separation", 0 if not low else 4)
 	v.add_child(others)
 	others.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
-	others.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
+	var notebook := UIKit.button(I18n.t("THE NOTEBOOK"), func(): Nav.goto_records())
+	UIKit.unread_dot(notebook)
+	others.add_child(notebook)
 	# Always shown, never teased. A hidden entry that appears once you already
 	# know a code is a worse secret than an ordinary-looking machine that
 	# happens to answer to codes.

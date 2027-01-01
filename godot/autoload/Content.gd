@@ -74,6 +74,8 @@ var traces: Array
 ## The looping half of the audio: the score and the room tone. See music.json.
 var music: Dictionary
 var minitel_codes: Dictionary
+## What is opened by knowing. See data/base/secrets.json and Secrets.gd.
+var secrets: Dictionary
 var icons: Dictionary
 var archetypes: Dictionary
 var card_effects: Array
@@ -154,6 +156,7 @@ func reload() -> void:
 	traces = registries.get("traces", [])
 	music = registries.get("music", {})
 	minitel_codes = registries.get("minitel_codes", {})
+	secrets = registries.get("secrets", {})
 	icons = registries.get("icons", {})
 	archetypes = registries.get("archetypes", {})
 	card_effects = registries.get("card_effects", [])

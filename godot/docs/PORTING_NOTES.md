@@ -111,11 +111,9 @@ The user asked for best judgment on these, flagged rather than silently made:
   design pivot) despite the project, `HANDOFF.md`, and the generated
   `parlour-rules.md` all calling it Parlour. Went with the name every other
   artifact agrees on.
-- **Signs are all unlocked from the start**, matching v23's actual (if
-  possibly unintentional) behavior — every reader's `unlock` field is `null`
-  and nothing in the source gates sign selection despite a design chat
-  mentioning an intended lock-and-unlock system. No meta-progression exists
-  in this port; see "Not in this pass" below.
+- **Signs were all unlocked from the start**, as in v23, until the author asked for a
+  progression: four are open now and the rest are opened by playing or by knowing
+  (`docs/PROGRESSION.md`).
 - **Relics and marks stayed as two separate data pools** (`relics.json`,
   `marks.json`) even though both just populate the same runtime `state.marks`
   list of passive bonuses — that's how the source keeps them (relics from
@@ -146,9 +144,6 @@ The user asked for best judgment on these, flagged rather than silently made:
   AUDIT tab equivalent IS ported — see `Rules.fx_audit()` and
   `tests/test_content_audit.gd`.
 - **Full Steam Workshop / Steamworks integration** — see `docs/STEAM_WORKSHOP.md`.
-- **Any actual meta-progression content.** The unlock *mechanism* is now real
-  (see below) but no base reader uses it; all 13 are still available from the
-  first launch, which is the source's behaviour and not mine to change.
 - **Real sound design.** The audio layer and placeholder sounds are in; they
   are stand-ins, and `docs/SOUND_GUIDE.md` is the brief for replacing them,
   exactly as `docs/ART_GUIDE.md` is for the art.
@@ -366,12 +361,8 @@ nothing — inert scaffolding. `Profile.gd` (cross-run stats at
 it, and the sign-select screen greys out a locked reader and says what it wants
 rather than hiding it.
 
-**No progression is invented for the base game.** All 13 base readers keep
-`unlock: null`, and `tests/test_profile.gd` asserts it, so making the mechanism
-work cannot quietly become a design change. The example pack ships a locked
-reader so the feature is exercised rather than merely present. If a base reader
-should ever be locked the obvious candidate is Serpentarius — "You were never
-on the wheel" — but that is the author's call, not a porting one.
+The base game locked nobody until the author asked for two progressions, one in the open and
+one that is only knowledge. They are described in `docs/PROGRESSION.md`.
 
 A `runs_started` stat was written and then dropped: there is no unambiguous
 screen transition for it, it would have needed persistence calls inside

@@ -1568,21 +1568,25 @@ func _test_the_piles_and_the_marks_can_be_read() -> void:
 	done()
 
 
-## THE RECORDS show whose evenings were taken to the end, and a setting says what it does
+## THE NOTEBOOK shows whose evenings were taken to the end and nobody else's: the others
+## are its doors (tests/test_notebook.gd). And a setting says what it does
 ## when it is the one you are on, not before.
 func _test_the_records_and_the_settings_show_one_thing_at_a_time() -> void:
 	var profile: Node = root.get_node("Profile")
 	var kept = profile.get_stat("readers_finished")
 	var first: String = content.readers[0]["k"]
 	profile._put("readers_finished", [first])
+	# Nothing unread: the notebook opens on that first.
+	var known = profile.get_stat("known")
+	profile._put("known", [])
 	var page: Node = load("res://scenes/Records.tscn").instantiate()
 	root.add_child(page)
 	await process_frame
-	var lit: Array = page.find_children("Reader_*", "", true, false).filter(func(c): return c.get_meta("done"))
-	check(lit.size() == 1 and lit[0].name == "Reader_" + first, "one medallion should be lit, %d are" % lit.size())
-	check(page.find_children("Reader_*", "", true, false).size() == content.readers.size(), "and every reader have theirs")
+	var lit: Array = page.find_children("Reader_*", "", true, false)
+	check(lit.size() == 1 and lit[0].name == "Reader_" + first, "one medallion should be there, %d are" % lit.size())
 	page.queue_free()
 	profile._put("readers_finished", kept)
+	profile._put("known", known)
 	var settings_page: Node = load("res://scenes/SettingsMenu.tscn").instantiate()
 	root.add_child(settings_page)
 	await process_frame

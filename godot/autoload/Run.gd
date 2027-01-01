@@ -25,6 +25,8 @@ signal state_changed
 ## Something has been DONE for the first time or the hundredth: a card read out, a mark put
 ## on, a sign sat down with, an answer given. Ids; Profile.gd keeps them.
 signal met(ids: Array)
+## A reading has been read out: the names of the cards, in the order they were said.
+signal read_out(cards: Array)
 
 ## Baseline energy per reading and cards dealt per hand, before any
 ## reader/relic/job/sign modifier. These mirror the prototype's own cfg()
@@ -362,7 +364,7 @@ func make_plan(night: int) -> Array:
 			# player who has not found the code can never be shown one by
 			# accident. Rolled here so the agenda can promise it and then keep
 			# the promise.
-			if not Minitel.armed_events().is_empty() and offers.size() < 4 and rng.randf() < 0.2:
+			if not armed_events().is_empty() and offers.size() < 4 and rng.randf() < 0.2:
 				offers.append("secret")
 		plan.append({"at": HOURS[step], "offers": offers})
 	return plan
@@ -406,12 +408,17 @@ func make_options(night: int, step: int, seen: Array, plan: Array = []) -> Array
 			"event":
 				opts.append({"kind": "break", "rest": pick_rand(ordinary_events())})
 			"secret":
-				var armed: Array = Minitel.armed_events()
+				var armed: Array = armed_events()
 				# The code can be un-dialled between the plan and the hour only
 				# by a reload onto a different profile; nothing to show then.
 				if not armed.is_empty():
 					opts.append({"kind": "break", "rest": pick_rand(armed)})
 	return opts.slice(0, min(4, opts.size()))
+
+
+## The secret events somebody has armed, by a code or by a secret.
+func armed_events() -> Array:
+	return Minitel.armed_events() + get_node("/root/Secrets").armed_events()
 
 
 ## WHO KNOCKS FIRST, THE VERY FIRST TIME. A first evening could open with the sign that
@@ -800,6 +807,7 @@ func read_it() -> void:
 func resolve_read(sim: Dictionary) -> void:
 	var f: Dictionary = state["f"]
 	met.emit(f["cross"].map(func(c): return Art.card_id(c)))
+	read_out.emit(f["cross"].map(func(c): return c["n"]))
 	f["_prevHp"] = f["hp"]
 	f["hp"] = sim["hpAfter"]
 	f["faith"] = int(f["faith"]) + int(sim["over"]) + int(sim["bank"])

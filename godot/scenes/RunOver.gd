@@ -33,7 +33,8 @@ func _ready() -> void:
 		whole.add_child(foot)
 	else:
 		m.add_child(row_wrap)
-	var v := UIKit.vbox(12)
+	# The largest text has the words and not the air between them.
+	var v := UIKit.vbox(12 if UIKit.text_scale < 1.2 else 7)
 	v.custom_minimum_size.x = UIKit.fit(COLUMN * UIKit.text_scale, 66)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -97,9 +98,14 @@ func _ready() -> void:
 		row.add_child(right)
 		figures.add_child(row)
 
+	if foot == null:
+		# Beside each other: one over the other, the second was off a 720p window at the
+		# largest text.
+		foot = UIKit.hbox(12)
+		v.add_child(foot)
 	var again := UIKit.button(I18n.t("BEGIN AGAIN"), _restart)
 	UIKit.style_primary(again)
-	(foot if foot != null else v).add_child(again)
+	foot.add_child(again)
 	# And a way out that is not another run. This screen offered exactly one
 	# move, straight back into a fresh evening, which made the ending the last
 	# thing a player could do deliberately: no Library, no Minitel, no QUIT.
@@ -111,10 +117,22 @@ func _ready() -> void:
 		Nav.goto_main_menu()
 	)
 	way_out.add_to_group(UIKit.WAY_OUT)
-	(foot if foot != null else v).add_child(way_out)
+	foot.add_child(way_out)
 	for b: Button in [again, way_out]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row_wrap.add_child(_the_ledger(over.get("ledger", [])))
+	# WHAT CARRIES OVER, over who sat down: this evening's page ends with the next one.
+	var right := UIKit.vbox(8 if Shape.low() else 12)
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	if Shape.low():
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_wrap.add_child(right)
+	var kept := _what_carries_over()
+	if kept != null:
+		right.add_child(kept)
+	var who_sat := _the_ledger(over.get("ledger", []), kept)
+	if Shape.low():
+		who_sat.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(who_sat)
 	UIKit.focus_first(self)
 
 
@@ -128,11 +146,145 @@ func _ready() -> void:
 const LEDGER_WIDTH := 400.0
 const LEDGER_LOW := 380.0
 
-func _the_ledger(ledger: Array) -> Control:
+## Whom this evening opened, what it taught, and the nearest door with how far along it is
+## (docs/PROGRESSION.md). Null when there is nothing of any of them.
+func _what_carries_over() -> Control:
+	var low := Shape.low()
+	var v := UIKit.vbox(5 if low else 9)
+	var opened: Array = Profile.just_opened["readers"].map(Content.get_reader).filter(func(r): return not r.is_empty())
+	var week := int(Profile.just_opened["level"])
+	if not opened.is_empty():
+		v.add_child(_opened(opened))
+	if week > 0:
+		for rung in Content.difficulty:
+			if int(rung.get("n", 0)) == week:
+				v.add_child(UIKit.block("%s %s" % [I18n.t("A harder week can be chosen:"), I18n.t(str(rung.get("name", "")))], 12, UIKit.INK))
+	var learned := _learned(Run.state.get("learned", []))
+	if learned != "":
+		v.add_child(UIKit.block(learned, 13, UIKit.INK))
+	var ahead: Array = Profile.ahead()
+	if not ahead.is_empty():
+		v.add_child(_nearest(ahead[0]))
+	if v.get_child_count() == 0:
+		v.free()
+		return null
+	v.custom_minimum_size.x = _column()
+	var plate := UIKit.on_plate(v, 12 if low else 18)
+	plate.name = "CarriesOver"
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return plate
+
+
+## They come in one after another, a beat after the page: a picture, a burst, a note. Once
+## an evening, whatever the page is rebuilt for.
+func _opened(readers: Array) -> Control:
+	var low := Shape.low()
+	# Two stand beside their names. More each have theirs under them, in a row of their own.
+	var many := readers.size() > 2
+	var row := UIKit.hbox(12 if not many else 4)
+	var wide := (56.0 if low else 84.0) if not many else minf(44.0 if low else 60.0, _column() / readers.size() - 8.0)
+	var now := Feel.first_time("opened", Run.visit())
+	for i in readers.size():
+		var pic := TextureRect.new()
+		pic.name = "Opened_" + str(readers[i].get("k", ""))
+		pic.texture = Art.reader_texture(readers[i])
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(wide, wide * 4.0 / 3.0)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.resized.connect(func(): pic.pivot_offset = pic.size * 0.5)
+		if many:
+			var one := UIKit.vbox(2)
+			one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			one.add_child(pic)
+			var called := UIKit.block(I18n.reader_field(readers[i], "name"), 10, UIKit.INK)
+			called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			one.add_child(called)
+			row.add_child(one)
+		else:
+			row.add_child(pic)
+		if now and not UIKit.motion_off():
+			UIKit.animate_in(pic, 0.7 + i * 0.35, 0.45)
+			UIKit.after(0.7 + i * 0.35, _welcome.bind(pic.get_instance_id()))
+	var words := UIKit.vbox(0 if not many else 4)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UIKit.block(I18n.t("A NEW SIGN ON THE WALL") if readers.size() == 1 else I18n.t("NEW SIGNS ON THE WALL"), 11, UIKit.GOLD))
+	if many:
+		words.add_child(row)
+		return words
+	words.add_child(UIKit.block(", ".join(readers.map(func(r): return I18n.reader_field(r, "name"))), 18 if low else 22, UIKit.INK))
+	row.add_child(words)
+	return row
+
+
+func _welcome(id: int) -> void:
+	var pic := instance_from_id(id) as Control if is_instance_id_valid(id) else null
+	if pic == null or not pic.is_inside_tree():
+		return
+	Audio.play("mark_on")
+	Feel.burst("bloom", pic.get_global_rect().get_center(), UIKit.RIM, pic.size * 0.5)
+	Feel.rumble("swell")
+
+
+## What was met for the first time, by kinds and in one line. The seven cards everybody
+## starts with were known already.
+func _learned(ids: Array) -> String:
+	var basics: Array = Content.all_cards().filter(func(c): return str(c.get("r", "")) == "basic").map(Art.card_id)
+	var of := func(kind: String) -> int:
+		return ids.filter(func(id): return str(id).begins_with(kind + "/") and not basics.has(id)).size()
+	var out: Array = []
+	for k: Array in [
+		[of.call("card"), I18n.t("%d card"), I18n.t("%d cards")],
+		[of.call("mark"), I18n.t("%d mark"), I18n.t("%d marks")],
+		[of.call("sign"), I18n.t("%d sign"), I18n.t("%d signs")],
+		[of.call("sitter"), I18n.t("%d person"), I18n.t("%d people")],
+		[of.call("clue"), I18n.t("%d confidence"), I18n.t("%d confidences")],
+		[of.call("secret"), I18n.t("%d secret"), I18n.t("%d secrets")],
+	]:
+		if k[0] > 0:
+			out.append((k[1] if k[0] == 1 else k[2]) % k[0])
+	return "" if out.is_empty() else I18n.t("New to you: %s.") % ", ".join(out)
+
+
+## The nearest door still shut.
+func _nearest(a: Dictionary) -> Control:
+	var low := Shape.low()
+	var row := UIKit.hbox(10)
+	row.name = "Nearest"
+	var face := Art.reader_texture(a["reader"])
+	if face != null:
+		var pic := TextureRect.new()
+		pic.texture = face
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(27, 36) if low else Vector2(36, 48)
+		pic.modulate = Color(1, 1, 1, 0.45)
+		row.add_child(pic)
+	var col := UIKit.vbox(1)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_child(UIKit.block(str(a["text"]), 13, UIKit.DIM))
+	var how := UIKit.hbox(10)
+	var bar := UIKit.measure(int(a["now"]), int(a["of"]), 0.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	how.add_child(bar)
+	how.add_child(UIKit.label(I18n.t("%d of %d") % [a["now"], a["of"]], 12, UIKit.GOLD))
+	col.add_child(how)
+	row.add_child(col)
+	return row
+
+
+## How wide the right of the page is.
+func _column() -> float:
+	# A phone at the largest text has not the width for both at their own: the list gives.
+	return LEDGER_WIDTH * UIKit.text_scale if not Shape.low() else minf(LEDGER_LOW * UIKit.text_scale, get_viewport_rect().size.x - COLUMN * UIKit.text_scale - 120.0)
+
+
+func _the_ledger(ledger: Array, over_it: Control = null) -> Control:
 	var col := UIKit.vbox(10)
 	var low := Shape.low()
-	# A phone at the largest text has not the width for both at their own: the list gives.
-	col.custom_minimum_size.x = LEDGER_WIDTH * UIKit.text_scale if not low else minf(LEDGER_LOW * UIKit.text_scale, get_viewport_rect().size.x - COLUMN * UIKit.text_scale - 120.0)
+	col.custom_minimum_size.x = _column()
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if not low else Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	if ledger.is_empty():
@@ -177,7 +329,11 @@ func _the_ledger(ledger: Array) -> Control:
 	# As tall as what is in it, up to a window's worth: three people on a sheet
 	# made for nine was mostly sheet.
 	var fit := func() -> void:
-		var want := minf(list.get_combined_minimum_size().y, 430.0)
+		# Less what stands over it, and what is round the list itself.
+		var room := get_viewport_rect().size.y - 56.0 - 76.0 * UIKit.text_scale
+		if over_it != null:
+			room -= over_it.get_combined_minimum_size().y + 12.0
+		var want := minf(list.get_combined_minimum_size().y, minf(430.0, maxf(room, 80.0)))
 		if absf(scroll.custom_minimum_size.y - want) > 0.5:
 			scroll.custom_minimum_size.y = want
 	if low:
@@ -187,6 +343,8 @@ func _the_ledger(ledger: Array) -> Control:
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		return sheet
 	list.minimum_size_changed.connect(fit)
+	if over_it != null:
+		over_it.minimum_size_changed.connect(fit)
 	fit.call()
 	return sheet
 

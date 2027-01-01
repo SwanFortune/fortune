@@ -248,7 +248,7 @@ static func _close(layer: Node) -> void:
 		came_from.grab_focus()
 
 
-## What is not about this evening: the rules, the settings, and the way out.
+## What is not about this evening: the rules, the notebook, the settings, and the way out.
 static func _show_menu(host: Node) -> void:
 	_overlay(host, I18n.t("MENU"), func(v: VBoxContainer):
 		# An overlay rather than a scene change: looking a rule up mid-reading should not
@@ -256,6 +256,10 @@ static func _show_menu(host: Node) -> void:
 		v.add_child(UIKit.button(I18n.t("RULES"), func():
 			_close(open_overlay(host))
 			_show_rules(host)))
+		# What is known is what an evening is played with. A new page is marked on the way in.
+		var notebook := UIKit.button(I18n.t("THE NOTEBOOK"), func(): Nav.goto_records(host.scene_file_path))
+		UIKit.unread_dot(notebook)
+		v.add_child(notebook)
 		v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings(host.scene_file_path)))
 		# THE WAY OUT of a run, and the only route back to the Minitel and QUIT once one
 		# has started. No confirmation, because there is nothing to confirm: the run is

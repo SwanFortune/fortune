@@ -90,6 +90,22 @@ func _at(res: String) -> Vector2i:
 		run.pick_reader(0)
 		run.take_pick(0)
 	)
+	# The tallest door there is: the longest rule, and the longest heading beside it.
+	await _screen(res, canvas, "the tallest door", func():
+		run.state = run.fresh()
+		run.pick_reader(0)
+		run.take_pick(0)
+		var content: Node = root.get_node("Content")
+		var wordy := func(rows: Array, field: String) -> Dictionary:
+			rows = rows.duplicate()
+			rows.sort_custom(func(a, b): return str(a.get(field, "")).length() > str(b.get(field, "")).length())
+			return rows[0]
+		var sign: Dictionary = wordy.call(content.signs, "rule")
+		run.state["options"] = [
+			{"kind": "sitter", "who": null, "sitter": run.scale_sitter(content.get_sitter("Old Marceau"), 0, 0), "sign": sign, "quirk": sign},
+			{"kind": "break", "rest": wordy.call(run.ordinary_events(), "head")}]
+		run.state["options"] += run.state["options"].duplicate()
+	)
 	await _screen(res, canvas, "reading", func():
 		run.state = run.fresh()
 		run.pick_reader(0)
@@ -129,7 +145,9 @@ func _build(res: String, canvas: Vector2i, label: String, path: String) -> void:
 	root.add_child(instance)
 	# focus_first() defers a frame, and the fan sizes itself off a `resized`
 	# signal, so an early look measures a layout that is not finished.
-	for i in 4:
+	# And the map gives up what is not a rule a frame at a time (Map._make_room()): looked at
+	# in the middle of it, the longest sign pushed the button off at the largest text.
+	for i in 7:
 		await process_frame
 	_check_fits(res, canvas, label, instance)
 	_check_room(res, canvas, label, instance)

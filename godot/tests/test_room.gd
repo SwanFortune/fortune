@@ -268,6 +268,7 @@ func _test_the_journey_is_the_cards_own_paper() -> void:
 		check(paper != null and not paper.draw.get_connections().is_empty(), "what comes apart should have the card's own paper")
 		check(g.find_children("*", "ColorRect", true, false).all(func(n): return n.material == null or not n.visible), "and no bare white rectangle over it")
 		check(g.material is ShaderMaterial, "the copy should come apart through the dissolve shader")
+		check(not (g.material as ShaderMaterial).shader.code.contains("texture(TEXTURE"), "the drawing is multiplied by itself: the card goes dark as it is let go of")
 		check(g.find_children("*", "CanvasItem", true, false).all(func(n): return n.use_parent_material),
 			"every part of the copy — its words too — should dissolve with it")
 		check(g.focus_mode == Control.FOCUS_NONE and g.mouse_filter == Control.MOUSE_FILTER_IGNORE,

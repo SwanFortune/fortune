@@ -45,7 +45,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	// What is drawn there already, drawing and tint. Multiplied by the drawing once more, every
+	// card went dark in the frame it was let go of.
+	vec4 c = COLOR;
 	vec2 p = clamp(on_card, vec2(0.0), vec2(1.0));
 	float n = noise(p * grain) * 0.65 + noise(p * grain * 2.7) * 0.35;
 	// Lean the order: with bias > 0 the top of the card goes first.

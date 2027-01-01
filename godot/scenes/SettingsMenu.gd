@@ -252,6 +252,9 @@ func _pane_interface(v: VBoxContainer) -> void:
 	v.add_child(UIKit.setting_toggle(
 		"tell_everything", I18n.t("Tell me everything"),
 		I18n.t("What a card, a mark or a sign does is written on it from the start, instead of being found out by using it.")))
+	v.add_child(UIKit.setting_toggle(
+		"open_everything", I18n.t("Open every door"),
+		I18n.t("Every sign can be played from the start, instead of being opened by playing.")))
 
 
 func _pane_controls(v: VBoxContainer) -> void:

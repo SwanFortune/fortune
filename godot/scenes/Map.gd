@@ -351,7 +351,8 @@ func _at_the_door(o: Dictionary, i: int) -> Control:
 		col.add_child(face)
 		title = I18n.sitter_field(s, "name")
 		under = I18n.t("composure %s") % s["max"]
-	var wide := maxf(size.x + 24.0, 124.0)
+	# As much wider as its words are larger, or a heading is four lines at the largest text.
+	var wide := maxf(size.x + 24.0, 124.0 * (1.0 if low else maxf(1.0, UIKit.text_scale)))
 	var name_ := UIKit.block(title, 13 if low else 16, UIKit.RED.lightened(0.2) if o["kind"] in ["elite", "boss"] else UIKit.INK)
 	name_.name = "Who"
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -421,6 +422,12 @@ func _make_room() -> void:
 				if not f.has_meta("whole"):
 					f.set_meta("whole", f.custom_minimum_size)
 				f.custom_minimum_size *= maxf(0.5, 1.0 - over / f.custom_minimum_size.y)
+				# The moon of an hour off is a picture of a size of its own, inside.
+				var moon := f.get_child(0) as Control if f is CenterContainer else null
+				if moon != null:
+					if not moon.has_meta("whole"):
+						moon.set_meta("whole", moon.custom_minimum_size)
+					moon.custom_minimum_size = moon.get_meta("whole") * minf(1.0, f.custom_minimum_size.y / (moon.get_meta("whole") as Vector2).y)
 			return
 		var l: Control = _plate.find_child(spare, true, false)
 		if l != null:
@@ -438,6 +445,8 @@ func _room_again() -> void:
 	for f: Control in find_children("Face", "Control", true, false):
 		if f.has_meta("whole"):
 			f.custom_minimum_size = f.get_meta("whole")
+			if f is CenterContainer and f.get_child(0).has_meta("whole"):
+				(f.get_child(0) as Control).custom_minimum_size = f.get_child(0).get_meta("whole")
 	_make_room()
 
 
@@ -496,7 +505,8 @@ func _about(o: Dictionary) -> VBoxContainer:
 	# table, where it is written in full.
 	notes.add_child(UIKit.sign_note(q, s, true) if met else UIKit.rule_note(I18n.sign_field(q, "n"),
 		I18n.t("%s. You have never read for one.") % I18n.sign_field(q, "n"), "", UIKit.el_color(str(q.get("el", ""))), str(q.get("el", "")), true))
-	(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4
+	# The sign says more than the job, and at the largest text it needs the lines.
+	(notes.get_child(0) as Control).size_flags_stretch_ratio = 1.4 if UIKit.text_scale <= 1.0 else 2.2
 	if job != null:
 		notes.add_child(job)
 	v.add_child(notes)

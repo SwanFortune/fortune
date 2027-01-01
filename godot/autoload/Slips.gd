@@ -1,4 +1,4 @@
-## Autoload. A Minitel code, found.
+## Autoload. What has just been found out: a Minitel code, or a page of the notebook.
 ##
 ## THE MINITEL SAYS IT. The number comes up on its tube, which lights, and the scrap of
 ## paper it was written on is stuck under the glass. It was a sheet laid over the right of
@@ -7,6 +7,10 @@
 ## One at a time and one an hour, and only on a screen with the Minitel on it where there is
 ## nothing to choose or to count: the screens say so themselves, with quiet(). Until then
 ## it waits. It takes no input and stops nothing: whoever misses it has it in the directory.
+##
+## A PAGE OF THE NOTEBOOK (Secrets.gd) keeps the same rules and comes out from under MENU,
+## which is where the notebook is. A secret done says what it told, at the first quiet
+## moment whatever the hour. One that has been read there meanwhile is not shown.
 extends CanvasLayer
 
 const SHOWN_FOR := 6.5
@@ -18,9 +22,10 @@ const LIT := Color("a6ffd9")
 ## What the cards are printed on.
 const PAPER := Color("efe0ba")
 
-var _waiting: Array[String] = []
+## {code} or {page: a secret, done: whether it is what it told}, in the order they came.
+var _waiting: Array[Dictionary] = []
 var _slip: Control = null
-var _code := ""
+var _what := {}
 var _since := 0.0
 ## The hour the last one was shown in.
 var _hour := ""
@@ -30,9 +35,17 @@ func _ready() -> void:
 	layer = 80
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
-	Minitel.heard.connect(func(code: String):
-		_waiting.append(code)
-		set_process(true))
+	Minitel.heard.connect(func(code: String): _wait({"code": code}))
+	Secrets.noted.connect(func(id: String): _wait({"page": id, "done": false}))
+	Secrets.solved_one.connect(func(id: String):
+		# Its clue, if it is still waiting, has been overtaken.
+		_waiting = _waiting.filter(func(w): return w.get("page", "") != id)
+		_wait({"page": id, "done": true}))
+
+
+func _wait(what: Dictionary) -> void:
+	_waiting.append(what)
+	set_process(true)
 
 
 ## The slip on screen, or null.
@@ -50,20 +63,23 @@ func clear() -> void:
 func _process(delta: float) -> void:
 	if showing() != null:
 		_since += delta
-		if _since > SHOWN_FOR:
+		if _since > SHOWN_FOR + (2.0 if _what.get("done", false) else 0.0):
 			_away()
-		elif not _quiet():
+		elif not _room_for(_what):
 			if _since < READ_IN:
-				_waiting.push_front(_code)
+				_waiting.push_front(_what)
 				_hour = ""
 			_away()
 		else:
 			_place()
 		return
+	_waiting = _waiting.filter(func(w): return w.has("code") or Secrets.unread().has(w["page"]))
 	if _waiting.is_empty():
 		set_process(false)
-	elif _quiet() and _now() != _hour:
-		_show(_waiting.pop_front())
+	else:
+		var next := 0 if _now() != _hour else _waiting.find_custom(func(w): return w.get("done", false))
+		if next >= 0 and _room_for(_waiting[next]):
+			_show(_waiting.pop_at(next))
 
 
 static func _now() -> String:
@@ -76,6 +92,23 @@ func _quiet() -> bool:
 		if at.has_method("quiet") and not at.is_queued_for_deletion():
 			return at.quiet()
 	return false
+
+
+## A leaf comes out where a first evening is told its rules and where a card is seen to
+## slip away, and under MENU: it lets them finish.
+func _room_for(what: Dictionary) -> bool:
+	if not _quiet():
+		return false
+	if what.has("code"):
+		return true
+	if get_tree().get_first_node_in_group("run_overlay") != null:
+		return false
+	for at in get_tree().root.get_children():
+		if at.has_method("quiet") and not at.is_queued_for_deletion():
+			for news in ["Lesson", "Slipped"]:
+				if at.find_child(news, true, false) != null:
+					return false
+	return true
 
 
 func _away() -> void:
@@ -91,15 +124,18 @@ func _away() -> void:
 	_slip = null
 
 
-func _show(code: String) -> void:
-	_code = code
+func _show(what: Dictionary) -> void:
+	_what = what
 	_hour = _now()
 	_since = 0.0
-	_slip = _write(load("res://scenes/UIKit.gd"), code)
+	var kit = load("res://scenes/UIKit.gd")
+	_slip = _write(kit, what["code"]) if what.has("code") else _leaf(kit, what)
 	add_child(_slip)
 	_place()
+	if what.has("page"):
+		_come_out(kit, what["done"])
+		return
 	Audio.play("card_draw")
-	var kit = load("res://scenes/UIKit.gd")
 	if kit.motion_off():
 		return
 	# A tube coming on: twice, and then it holds.
@@ -112,6 +148,11 @@ func _show(code: String) -> void:
 ## On the glass, wherever this window has it, and the paper along its foot.
 func _place() -> void:
 	var s := get_viewport().get_visible_rect().size
+	var leaf: Control = _slip.get_node_or_null("Leaf")
+	if leaf != null:
+		leaf.reset_size()
+		leaf.position = Vector2(s.x - leaf.size.x - (18.0 if Shape.low() else 26.0), _under_the_menu())
+		return
 	var glass: Control = _slip.get_node("Glass")
 	var tube := _tube(s)
 	glass.position = tube.position
@@ -186,3 +227,87 @@ func _paper(kit, text: String) -> Control:
 	where.custom_minimum_size.x = minf(168.0 * kit.text_scale, kit.font("italic").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, where.get_theme_font_size("font_size")).x + 4.0)
 	box.add_child(where)
 	return box
+
+
+# ── a page of the notebook ──────────────────────────────────────────────
+
+## Where MENU ends on the screen that is there.
+func _under_the_menu() -> float:
+	for b: Control in get_tree().get_nodes_in_group("way_out"):
+		if b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			return b.get_global_rect().end.y + 14.0
+	return 62.0
+
+
+## A leaf with the book on it: that there is a new page, or what a secret told.
+func _leaf(kit, what: Dictionary) -> Control:
+	var all := Control.new()
+	all.name = "Slip"
+	var box := PanelContainer.new()
+	box.name = "Leaf"
+	var sheet := StyleBoxFlat.new()
+	sheet.bg_color = PAPER
+	sheet.border_color = kit.CUT
+	sheet.set_border_width_all(3)
+	sheet.set_content_margin_all(9)
+	sheet.content_margin_left = 12
+	sheet.content_margin_right = 14
+	box.add_theme_stylebox_override("panel", sheet)
+	all.add_child(box)
+	var row: HBoxContainer = kit.hbox(12)
+	box.add_child(row)
+	var done: bool = what["done"]
+	var size := Vector2(46, 34) if done else Vector2(34, 25)
+	var book := Control.new()
+	book.name = "Mark"
+	book.custom_minimum_size = size
+	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	book.draw.connect(func(): _draw_a_book(kit, book, size, done))
+	row.add_child(book)
+	var text: String = Secrets.words(what["page"], "told") if done else I18n.t("A new page in the notebook.")
+	var said: Label = kit.on_paper(kit.block(text, 15 if done else 13, kit.PAPER_INK), Color("2b2358"))
+	said.add_theme_font_override("font", kit.font("italic"))
+	said.add_theme_constant_override("line_spacing", -2)
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var most: float = (250.0 if Shape.low() else 280.0) * kit.text_scale
+	said.custom_minimum_size.x = minf(most, kit.font("italic").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, said.get_theme_font_size("font_size")).x + 4.0)
+	row.add_child(said)
+	for c in all.find_children("*", "Control", true, false) + [all]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return all
+
+
+## Out from under the edge of the bar; a secret done with a burst of light and its own note.
+func _come_out(kit, done: bool) -> void:
+	Audio.play("petals" if done else "note_found")
+	if kit.motion_off():
+		return
+	_slip.modulate.a = 0.0
+	_slip.position.y = -16.0
+	var t: Tween = kit.bound_tween(_slip)
+	t.set_parallel(true)
+	t.tween_property(_slip, "modulate:a", 1.0, kit.dur(0.25))
+	t.tween_property(_slip, "position:y", 0.0, kit.dur(0.35)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if done:
+		var leaf: Control = _slip.get_node("Leaf")
+		Feel.burst("bloom", leaf.position + leaf.size * 0.5, kit.RIM, leaf.size * 0.5)
+		Feel.rumble("swell")
+
+
+## The notebook, small: open, with a line being written in it, or with a sun on it.
+func _draw_a_book(kit, c: Control, s: Vector2, done: bool) -> void:
+	var mid := s.x * 0.5
+	c.draw_rect(Rect2(0, s.y * 0.12, s.x, s.y * 0.88), kit.CUT)
+	c.draw_rect(Rect2(1.5, s.y * 0.12 + 1.5, s.x - 3.0, s.y * 0.88 - 3.0), Color("5e1f33"))
+	for side: float in [-1.0, 1.0]:
+		var page := PackedVector2Array([Vector2(mid, s.y * 0.14), Vector2(mid + side * mid * 0.5, 1.0), Vector2(mid + side * (mid - 3.5), s.y * 0.06),
+			Vector2(mid + side * (mid - 3.5), s.y * 0.84), Vector2(mid + side * mid * 0.5, s.y * 0.80), Vector2(mid, s.y * 0.94)])
+		c.draw_colored_polygon(page, Color("fff3d2"))
+		page.append(page[0])
+		c.draw_polyline(page, kit.CUT, 1.6, true)
+		if not done:
+			for i in 3:
+				var y := s.y * (0.28 + 0.17 * i)
+				c.draw_line(Vector2(mid + side * 4.0, y + 1.0), Vector2(mid + side * (mid - 7.0), y - 0.5), Color("2b2358"), 1.3, true)
+	if done:
+		c.draw_texture_rect(Art.ui_texture("sign-every"), Rect2(Vector2(mid - s.y * 0.36, s.y * 0.12), Vector2(s.y, s.y) * 0.72), false)

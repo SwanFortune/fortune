@@ -109,7 +109,9 @@ func _about_wide() -> float:
 func _medallion(i: int) -> Control:
 	var r: Dictionary = Content.readers[i]
 	var locked: bool = Profile.reader_locked(r)
-	var tile := UIKit.panel_button([], func(): _begin.grab_focus() if not _begin.disabled else _show(i), true, "", null, _tint(r))
+	# AN EMPTY PLACE ON THE WALL says nothing: not a name, nor a lock, nor the colour of an element.
+	var hidden: bool = Profile.reader_hidden(r)
+	var tile := UIKit.panel_button([], func(): _begin.grab_focus() if not _begin.disabled else _show(i), true, "", null, Color(UIKit.GOLD, 0.0) if hidden else _tint(r))
 	tile.name = "Reader%d" % i
 	tile.size_flags_horizontal = Control.SIZE_FILL
 	(tile.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(4 if Shape.low() else 6)
@@ -119,8 +121,10 @@ func _medallion(i: int) -> Control:
 	var col := UIKit.vbox(2)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var size := _medal()
-	col.add_child(_likeness(r, size, locked))
-	var name_ := UIKit.label(I18n.reader_field(r, "name"), 11 if Shape.low() else 13, Color(UIKit.INK, 0.8) if locked else UIKit.INK)
+	col.add_child(_niche(size) if hidden else _likeness(r, size, locked))
+	if locked and not hidden:
+		_mark_how_far(col.get_child(0), r)
+	var name_ := UIKit.label("" if hidden else I18n.reader_field(r, "name"), 11 if Shape.low() else 13, Color(UIKit.INK, 0.8) if locked else UIKit.INK)
 	# A long name is set smaller rather than cut: "Le Serpentai…" on a phone. One of several
 	# words that would have to be very small goes on two lines at the size of the others, and
 	# the picture gives it the second.
@@ -171,6 +175,37 @@ func _likeness(r: Dictionary, size: Vector2, locked: bool) -> Control:
 	return out
 
 
+func _niche(size: Vector2) -> Control:
+	var pic := TextureRect.new()
+	pic.texture = Art.ui_texture("niche")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.custom_minimum_size = size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.modulate = Color(1, 1, 1, 0.7)
+	return pic
+
+
+## How far along a shut one is, on the sill of its niche. Over the picture, at full
+## strength: the picture is what is in the dark.
+func _mark_how_far(likeness: Control, r: Dictionary) -> void:
+	var p: Dictionary = Profile.progress(r.get("unlock", null))
+	if p.is_empty():
+		return
+	var bar := UIKit.measure(p["now"], p["of"], 0.0, 8.0)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 10
+	bar.offset_right = -10
+	bar.offset_top = -9
+	bar.offset_bottom = -1
+	# Its own strength, under a parent that is mostly see-through.
+	likeness.self_modulate = likeness.modulate
+	likeness.modulate = Color.WHITE
+	for c in likeness.get_children():
+		(c as Control).modulate = likeness.self_modulate
+	likeness.add_child(bar)
+
+
 ## Everything there is to know about reader `i`, and nobody else.
 func _show(i: int) -> void:
 	_at = i
@@ -183,12 +218,23 @@ func _show(i: int) -> void:
 	var low := Shape.low()
 	var r: Dictionary = Content.readers[i]
 	var locked: bool = Profile.reader_locked(r)
+	_begin.disabled = locked
+	if Profile.reader_hidden(r):
+		var nobody := UIKit.block(I18n.t("Nobody is standing here."), 18, UIKit.DIM)
+		nobody.add_theme_font_override("font", UIKit.font("italic"))
+		_about.add_child(nobody)
+		return
 	var kind := "every" if bool(r.get("wild", false)) else str(r["el"])
 	var head := UIKit.hbox(12)
 	head.add_child(UIKit.label(I18n.reader_field(r, "name"), 22 if low else 28, UIKit.INK))
 	head.add_child(UIKit.kind_row(kind, 20 if low else 24, UIKit.kind_color(kind)))
 	_about.add_child(head)
 	_about.add_child(UIKit.block(I18n.reader_field(r, "rule"), 14 if low else 17, UIKit.INK))
+	# SHUT: what they do, what opens them, and how far along that is. Their cards and what is
+	# said of them are for whoever has opened them.
+	if locked:
+		_about.add_child(_the_door(r))
+		return
 	# A phone has room for what they do, or for what is said of them.
 	if not low:
 		var line := UIKit.block(I18n.reader_field(r, "line"), 14, UIKit.DIM)
@@ -205,9 +251,26 @@ func _show(i: int) -> void:
 			var face := UIKit.big_card(c, 0.68 if low else 0.98)
 			cards.add_child(face)
 	_about.add_child(cards)
-	if locked:
-		_about.add_child(UIKit.block("%s %s" % [I18n.t("LOCKED —"), Profile.unlock_text(r.get("unlock", null))], 13, UIKit.GOLD))
-	_begin.disabled = locked
+
+
+func _the_door(r: Dictionary) -> Control:
+	var low := Shape.low()
+	var box := UIKit.vbox(4 if low else 8)
+	box.name = "Door"
+	box.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wants := UIKit.block(Profile.unlock_text(r.get("unlock", null)), 17 if low else 22, UIKit.GOLD)
+	wants.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(wants)
+	var p: Dictionary = Profile.progress(r.get("unlock", null))
+	if not p.is_empty():
+		var bar := UIKit.measure(p["now"], p["of"], 230.0 if low else 320.0, 14.0 if low else 18.0)
+		bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(bar)
+		var how := UIKit.block(I18n.t("%d of %d") % [p["now"], p["of"]], 15, UIKit.INK)
+		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(how)
+	return box
 
 
 ## The two things that are decided before a run rather than during it: how hard
@@ -274,7 +337,7 @@ func _before_you_start() -> Control:
 			# The ordinary week has nothing to explain.
 			explain.visible = _level > 0
 			explain.text = I18n.t(str(rung.get("text", ""))) if open else \
-				I18n.t("LOCKED — finish %d run(s) to reach this.") % int(rung.get("unlock_at", 0))
+				I18n.t("Evenings finished: %d of %d") % [int(Profile.get_stat("runs_finished")), int(rung.get("unlock_at", 0))]
 			explain.add_theme_color_override("font_color", UIKit.DIM if open else UIKit.GOLD)
 		var down := UIKit.button("−", func():
 			_level = clampi(_level - 1, 0, rungs.size() - 1)

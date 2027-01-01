@@ -6,9 +6,7 @@
 ##     faithfully from the prototype and then read by nothing at all, so every
 ##     reader was available regardless — the whole point of this file is that
 ##     the field is no longer decoration;
-##   - NO BASE READER IS LOCKED. Making the mechanism work must not quietly
-##     change the game's own progression, which is the author's call and not a
-##     porting one;
+##     (What the base game locks, and what opens it, is tests/test_progression.gd.)
 ##   - a run finishing is recorded once, not once per redraw of the end screen;
 ##   - a malformed or unknown condition is reported and treated as unlocked,
 ##     rather than locking a reader behind something unreachable.
@@ -34,18 +32,6 @@ func before_each(_test_name: String) -> void:
 
 func teardown() -> void:
 	profile.reset()
-
-
-## The base game's own progression is unchanged: thirteen readers, all
-## available from a fresh profile, exactly as before the field did anything.
-func _test_no_base_reader_is_locked() -> void:
-	for key in ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra",
-			"scorpio", "sagittarius", "capricorn", "aquarius", "pisces", "serpentarius"]:
-		var r: Dictionary = content.get_reader(key)
-		check(not r.is_empty(), "base reader '%s' should exist" % key)
-		check(not profile.reader_locked(r),
-			"base reader '%s' must not be locked — that would be inventing progression" % key)
-	done()
 
 
 ## The mechanism itself, including the example pack's demonstration of it —

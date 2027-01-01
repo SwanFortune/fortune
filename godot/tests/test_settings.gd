@@ -198,6 +198,9 @@ func _test_every_setting_moves_something() -> void:
 			var told: bool = root.get_node("Profile").knows("card/nobody-has-this-one")
 			mode.work = was
 			return told],
+		"open_everything": [false, true, func():
+			var profile: Node = root.get_node("Profile")
+			return content.readers.any(func(r): return profile.reader_locked(r))],
 		"haptics": [false, true, func(): return feel.rumble("tick")],
 		"haptic_strength": [0.2, 1.0, func():
 			feel.rumble("thud")

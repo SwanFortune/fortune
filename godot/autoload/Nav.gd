@@ -39,6 +39,10 @@ var help_return_scene: String = ""
 var minitel_return_scene: String = ""
 
 
+## And for the notebook, which is on the main menu and behind MENU during an evening.
+var notebook_return_scene: String = ""
+
+
 func _run() -> Node:
 	return get_node_or_null("/root/Run")
 
@@ -61,8 +65,13 @@ func goto_settings(return_scene: String = "") -> void:
 	_goto("res://scenes/SettingsMenu.tscn")
 
 
-func goto_records() -> void:
-	_goto("res://scenes/Records.tscn")
+## Opened during an evening, as the Minitel is: the room's music carries on.
+func goto_records(return_scene: String = "") -> void:
+	notebook_return_scene = return_scene
+	if return_scene == "":
+		_goto("res://scenes/Records.tscn")
+	else:
+		(Engine.get_main_loop() as SceneTree).change_scene_to_file("res://scenes/Records.tscn")
 
 
 func goto_library() -> void:

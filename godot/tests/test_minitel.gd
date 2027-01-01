@@ -409,7 +409,7 @@ func _test_the_directory_is_what_was_found() -> void:
 func _test_codes_turn_up_where_they_say() -> void:
 	var names := {"sitter": content.sitters.map(func(s): return s["name"]) + [content.boss["name"]],
 		"sign": content.signs.map(func(s): return s["k"]), "event": run.ordinary_events().map(func(e): return e["title"]),
-		"code": content.minitel_codes.keys(), "shop": [true]}
+		"code": content.minitel_codes.keys(), "shop": [true], "secret": content.secrets.keys()}
 	var found := 0
 	for code in content.minitel_codes:
 		var rec: Dictionary = content.minitel_codes[code]
@@ -426,6 +426,8 @@ func _test_codes_turn_up_where_they_say() -> void:
 		profile.reset()
 		if key == "code":
 			minitel.submit("3615", where[key])
+		elif key == "secret":
+			root.get_node("Secrets")._solve(where[key])
 		else:
 			run.state = run.fresh()
 			run.state["night"] = 0

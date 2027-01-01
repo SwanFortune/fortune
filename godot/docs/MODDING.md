@@ -265,8 +265,8 @@ See `docs/FEEL_GUIDE.md` for every field.
 
 ### Locking a reader
 
-Every reader carries an `unlock` field. `null` — what all thirteen base
-readers have — means always available. A condition makes the reader appear on
+Every reader carries an `unlock` field. `null` means always
+available, as for the first four of the base game. A condition makes the reader appear on
 the sign-select screen greyed out, with what it wants written underneath:
 
 ```json
@@ -276,15 +276,16 @@ the sign-select screen greyed out, with what it wants written underneath:
 `stat` is one of the keys in `Profile.STATS` (`runs_finished`, `best_faith`,
 `total_mended`, `readers_finished`, `codes_entered`), compared with `at_least`
 for the numbers or `includes` for the lists — including `codes_entered`, which
-is how a reader is hidden behind a Minitel code (see below). `text` is what the player is told and is a
+is how a reader is hidden behind a Minitel code (see below). `at_least` on a list counts its
+entries, and `{"secret": id}` opens it to whoever has done that secret (`docs/PROGRESSION.md`). `text` is what the player is told and is a
 translation key like any other UI string; leave it out and a plainer line is
 derived from the condition.
 
 An unknown stat or a condition with no comparison is **reported and treated as
 unlocked** — a typo in a pack should not produce a reader nobody can select.
 
-`mods_example/example_mod/readers.json` is a working example. No base reader
-uses this; whether one should is the game author's call.
+`mods_example/example_mod/readers.json` is a working example, and the base game's own
+`readers.json` is nine more.
 
 ### Minitel codes
 
@@ -317,7 +318,8 @@ twelve capital letters, no accents, since that is all the terminal accepts:
   player who dialled the code that arms it.
 - `found` — where the code turns up, once, as one of `{"sitter": name}` or
   `{"sign": key}` (that person, or anybody of that sign, goes home whole),
-  `{"event": title}`, `{"shop": true}`, `{"code": CODE}` (dialling another). Leave
+  `{"event": title}`, `{"shop": true}`, `{"code": CODE}` (dialling another),
+  `{"secret": id}` (doing one). Leave
   it out for a service to be guessed.
 - `note` — what the scrap of paper is. Translatable: `minitel/LUNE/note`.
 - `image` — a picture on the first page, by its art id. A later page has one by

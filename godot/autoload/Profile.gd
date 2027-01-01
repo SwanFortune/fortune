@@ -1,13 +1,10 @@
 ## Autoload. What persists BETWEEN runs, as opposed to Save.gd's single run in
 ## progress. Small on purpose: a handful of totals at user://profile.cfg.
 ##
-## It is what makes readers.json's `unlock` field real rather than decoration.
-##
-## NO PROGRESSION IS INVENTED FOR THE BASE GAME: every base reader carries
-## `unlock: null` and is available immediately. The mechanism works, is tested
-## and is moddable — the example pack locks a reader, so it is exercised — but
-## whether any BASE reader should be locked is the author's decision, not a
-## porting one.
+## TWO THINGS CARRY OVER, and this keeps both. What has been DONE is counted, in the open:
+## it opens signs and weeks, and says how far off the next one is (ahead(), just_opened).
+## What is KNOWN is not: what a card does, who somebody is, and the secrets
+## (autoload/Secrets.gd), which open to whoever knows. See docs/PROGRESSION.md.
 ##
 ## Stats are recorded by watching Run.state_changed for the transitions that
 ## matter, the same way Save.gd works, so Run.gd stays free of persistence.
@@ -38,6 +35,8 @@ const STATS := {
 
 	# WHAT HAS BEEN DONE AT LEAST ONCE, in any run: ids from Run.met. See knows().
 	"known": [],
+	# The pages of the notebook that have been looked at. See Secrets.unread().
+	"pages_read": [],
 
 	# ── the tallies the records screen reads ─────────────────────────────
 	# runs_finished above counts every run that ended; this counts the ones
@@ -158,12 +157,20 @@ func knows_card(c: Dictionary) -> bool:
 
 func learn(ids: Array) -> void:
 	var known: Array = get_stat("known")
-	var had := known.size()
+	var new: Array = []
 	for id in ids:
-		if not known.has(id):
-			known.append(id)
-	if known.size() > had:
-		set_stat("known", known)
+		if not known.has(id) and not new.has(id):
+			new.append(id)
+	if new.is_empty():
+		return
+	set_stat("known", known + new)
+	# And on the run, so that its last page can say what it taught. Not what the room said once.
+	Run.state["learned"] = Run.state.get("learned", []) + new.filter(func(id): return not str(id).begins_with("told/"))
+
+
+## It has happened, on this profile: what knows() says without the settings that tell everything.
+func has_done(id: String) -> bool:
+	return (_values.get("known", []) as Array).has(id)
 
 
 # ── the first evening ───────────────────────────────────────────────────
@@ -235,6 +242,8 @@ func _watch_the_ledger(st: Dictionary) -> void:
 			continue
 		var mended: bool = str(entry.get("outcome", "")) == "mended"
 		_streak("readings", mended)
+		if str(entry.get("name", "")) != "":
+			learn(["sitter/" + Art.slug(str(entry["name"]))])
 		if not mended:
 			_put("total_left", int(get_stat("total_left")) + 1)
 		moved = true
@@ -242,7 +251,27 @@ func _watch_the_ledger(st: Dictionary) -> void:
 		save_to_disk()
 
 
+## What the last run to end has opened, for its last page: {readers: [keys], level: n or 0}.
+var just_opened := {"readers": [], "level": 0}
+
+
+func _shut() -> Array:
+	return Content.readers.filter(reader_locked).map(func(r): return str(r.get("k", "")))
+
+
 func _record_finished_run(st: Dictionary) -> void:
+	var shut := _shut()
+	_count_the_run(st)
+	var still := _shut()
+	var finished := int(get_stat("runs_finished"))
+	var level := 0
+	for rung in Content.difficulty:
+		if int(rung.get("unlock_at", 0)) == finished:
+			level = int(rung.get("n", 0))
+	just_opened = {"readers": shut.filter(func(k): return not still.has(k)), "level": level}
+
+
+func _count_the_run(st: Dictionary) -> void:
 	_put("runs_finished", int(get_stat("runs_finished")) + 1)
 	_put("best_faith", maxi(int(get_stat("best_faith")), int(st.get("faith", 0))))
 	_put("total_mended", int(get_stat("total_mended")) + int(st.get("mended", 0)))
@@ -300,15 +329,20 @@ func _the_day_before(day: String) -> String:
 # ── unlocks ─────────────────────────────────────────────────────────────
 
 ## Whether `unlock` is satisfied. `null`, absent, or an empty dict all mean
-## "no condition", which is what every base reader carries.
+## "no condition", which is what the first four readers carry.
 ##
-## A condition is `{"stat": <name>, "at_least": <n>}` for the numeric stats, or
-## `{"stat": "readers_finished", "includes": <reader key>}` for the list. Kept
+## A condition is `{"stat": <name>, "at_least": <n>}` (a list counts its entries),
+## `{"stat": "readers_finished", "includes": <reader key>}`, or `{"secret": <id>}`. Kept
 ## deliberately small: a general expression language would be more than any
 ## mod has asked for, and this shape is checkable — an unknown stat name is a
 ## reported mistake rather than a condition that can never be met.
 func meets(unlock) -> bool:
 	if unlock == null or typeof(unlock) != TYPE_DICTIONARY or unlock.is_empty():
+		return true
+	if unlock.has("secret"):
+		if Content.secrets.has(unlock["secret"]):
+			return get_node("/root/Secrets").solved(str(unlock["secret"]))
+		push_warning("[Profile] unlock names unknown secret '%s'; treating as unlocked." % unlock["secret"])
 		return true
 	var key := str(unlock.get("stat", ""))
 	if not STATS.has(key):
@@ -318,7 +352,7 @@ func meets(unlock) -> bool:
 	if unlock.has("includes"):
 		return typeof(value) == TYPE_ARRAY and value.has(unlock["includes"])
 	if unlock.has("at_least"):
-		return int(value) >= int(unlock["at_least"])
+		return _amount(value) >= int(unlock["at_least"])
 	push_warning("[Profile] unlock on '%s' has no at_least or includes; treating as unlocked." % key)
 	return true
 
@@ -343,8 +377,46 @@ func unlock_text(unlock) -> String:
 	return I18n.t("Reach %s of %s") % [unlock.get("at_least", 0), key]
 
 
+## Somebody who has been played to the end is never taken away again, whatever a later version
+## or a pack asks for them.
 func reader_locked(reader: Dictionary) -> bool:
-	return not meets(reader.get("unlock", null))
+	return not bool(Settings.get_value("open_everything")) \
+		and not (_values.get("readers_finished", []) as Array).has(str(reader.get("k", ""))) \
+		and not meets(reader.get("unlock", null))
+
+
+## Locked, and nothing says so: an empty place on the wall. Only what is opened by knowing.
+func reader_hidden(reader: Dictionary) -> bool:
+	return reader.get("unlock") is Dictionary and bool(reader["unlock"].get("hidden", false)) and reader_locked(reader)
+
+
+## How many of a list, or the number itself.
+static func _amount(value) -> int:
+	return value.size() if value is Array else int(value)
+
+
+## HOW FAR ALONG a counted condition is: {now, of}, or {} for one that is not counted.
+func progress(unlock) -> Dictionary:
+	if not (unlock is Dictionary) or not unlock.has("at_least") or not STATS.has(str(unlock.get("stat", ""))):
+		return {}
+	var of := int(unlock["at_least"])
+	return {"now": mini(_amount(get_stat(str(unlock["stat"]))), of), "of": of}
+
+
+## THE DOORS STILL SHUT AND IN SIGHT, the nearest first: {reader, now, of, text}. A hidden
+## one is not among them, nor are they told how many there are of those.
+func ahead() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in Content.readers:
+		if not reader_locked(r) or reader_hidden(r):
+			continue
+		var p := progress(r.get("unlock", null))
+		out.append({"reader": r, "now": p.get("now", 0), "of": p.get("of", 1), "text": unlock_text(r.get("unlock", null))})
+	# The fewest still to do, where two are as far along: everybody is at nothing to begin with.
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var near: float = float(a["now"]) / a["of"] - float(b["now"]) / b["of"]
+		return near > 0.0 if absf(near) > 0.001 else a["of"] - a["now"] < b["of"] - b["now"])
+	return out
 
 
 # ── persistence ─────────────────────────────────────────────────────────

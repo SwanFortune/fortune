@@ -1187,6 +1187,7 @@ func _touch(id: String, button_id: int) -> void:
 	# A finger that has just listened at the door does not want telling it is a door.
 	if Shape.by_touch and is_instance_valid(button):
 		button.set_meta("tip_off", true)
+	Secrets.touched(id)
 	match str(rec.get("does", "")):
 		"dial":
 			Audio.play("ui_press")

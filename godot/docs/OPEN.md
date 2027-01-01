@@ -17,6 +17,11 @@ whoever ships or forks the game, and once for mods — `docs/MODDING.md` spends
 three pages encouraging people to build on the base content, and nothing tells
 them what they may do with it. It is one file. The terms are the author's call.
 
+**The four secrets and the eight doors are first drafts.** What opens each sign, and the
+clues, keys and words of the secrets, were written to have something to play
+(`docs/PROGRESSION.md`). They are for the author to rewrite: `unlock` in `readers.json`, and
+`secrets.json`.
+
 **Is a `basic` card meant to be offered?** The prototype's rarity table says
 `basic: 0`, and its `weighted()` reads `RARW[c.r] || 1` — so the 0 is falsy and
 a basic card weighs 1, like a rare. The port now does the same, because the

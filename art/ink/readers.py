@@ -3,6 +3,7 @@ over its element's colour, with its glyph small on the sill.
 
     python readers.py [sign ...] [--to DIR]     writes assets/art/reader/<sign>.webp
     python readers.py example-lantern --moods DIR    her three moods side by side, and nothing else
+    python readers.py --empty [--to DIR]        writes ui/niche.webp: the niche with nobody in it
 
 The fourteenth is the example mod's, and goes into its folder. She has her three moods like
 anybody folk.py draws, and the game shows a reader in one: that one is what is written.
@@ -186,10 +187,22 @@ def lantern(m=None):
     return [at(214, 222, *fig, clasp, s=.80), sleeve("M150 470C124 420 102 360 96 300", 44, blue, blued, 5.6), at(98, 352, glow(0, 0, 92, "#ffb84a", .30), line(ring, 11), line(ring, 4.6, AIR)), at(96, 274, hand("hold", Keeper.skin), s=1.12, r=-8), at(98, 352, *lamp)]
 
 
+def empty():
+    """A place on the wall for somebody nobody has met: no light in it, no colour that says an element, no sign on the sill."""
+    back = "M78 408V226C78 138 134 88 196 88C258 88 304 142 304 226V408Z"
+    dark = [flat("M0 0H384V512H0Z", "#4a2346"), flat("M0 0H150V512H0Z", "#2e1534"), flat("M40 452L78 408H304L344 452Z", "#6b3a3e"), line("M40 452L78 408M304 408L344 452", 3.4), flat(back, "#1d0f26"),
+            inside(back, hatch("M78 60H170C120 150 112 300 150 408H78Z", 38, 9, 3), hatch("M200 60H310V190C290 130 250 110 200 100Z", 38, 9, 2.4, "#3a1d40"), line("M262 250V330M284 226V350M240 300V322", 2.4, "#3a1d40")), line(back, 4.6)]
+    o = niche("fire", "aries", [])
+    o[next(i for i, x in enumerate(o) if NICHE in x)] = inside(NICHE, *dark)
+    o[-1] = at(192, 446, dot(0, 0, 38, AIR, 5), dot(0, 0, 30, NIGHT, 3.4), hatch(ell(0, 0, 26), 38, 7, 2, PLUM))
+    return o
+
+
 FIG = {**{f.__name__: f for f in (aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces, serpentarius)}, "example-lantern": lantern}
 if __name__ == "__main__":
-    a = sys.argv[1:]; to = a.pop(a.index("--to") + 1) if "--to" in a else None; moods = a.pop(a.index("--moods") + 1) if "--moods" in a else None; a = [x for x in a if x[:2] != "--"]
+    a = sys.argv[1:]; bare = "--empty" in a; to = a.pop(a.index("--to") + 1) if "--to" in a else None; moods = a.pop(a.index("--moods") + 1) if "--moods" in a else None; a = [x for x in a if x[:2] != "--"]
     job = lambda k, name, fig: (name, bolder(niche(els[k], k, fig, disc=PLUM if k == "libra" else GLOW)), 384, 512, False, 2.6)
+    if bare: save([("ui/niche", bolder(empty()), 384, 512, False, 2.6)], 2, 86, to or OUT); sys.exit()
     if moods: save([job("example-lantern", "example-lantern" + n, lantern(m)) for n, m in folk.MOODS], 2, 90, moods); sys.exit()
     for root, some in ((OUT, [k for k in a or FIG if k != "example-lantern"]), (MOD, [k for k in a or FIG if k == "example-lantern"])):
         if some: save([job(k, "reader/" + k, FIG[k]()) for k in some], 2, 86, to or root)

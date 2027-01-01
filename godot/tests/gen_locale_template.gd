@@ -220,6 +220,9 @@ func _collect_sources() -> Dictionary:
 				_put(src, "minitel/%s/p%d_%d" % [code, p + 1, li], said[li])
 		if str(content.minitel_codes[code].get("note", "")) != "":
 			_put(src, "minitel/%s/note" % code, content.minitel_codes[code]["note"])
+	for sid in content.secrets:
+		_put(src, "secret/%s/clue" % sid, content.secrets[sid].get("clue", ""))
+		_put(src, "secret/%s/told" % sid, content.secrets[sid].get("told", ""))
 	# The card archetypes' one-line descriptions — the source's own words for
 	# what each family of card is for. Shown in a card's tooltip.
 	# WHAT BECOMES OF THE VILLAGE. Four endings, three paragraphs each, and the

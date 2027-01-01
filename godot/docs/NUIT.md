@@ -25,6 +25,8 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       mains plus grandes ; personnages refaits, de face et animés.
 - [x] Export web, jouable au doigt sur un téléphone à l'horizontale (pas de vertical).
 
+- [x] Deux progressions : ce qu'on a fait (compté, visible) et ce qu'on sait (secrets, comme
+      les 3615). Carnet, signes à ouvrir, page de fin. Voir `PROGRESSION.md`.
 - [x] Difficulté : Maire à 150, Ermite une fois par visite, niveaux 2 et 4 refaits.
 - [x] Pauses non limitées, mais chacune rend les suivants 5 % plus lourds, et
       l'apothicaire monte ses prix. Mesuré : tout refuser finit 31 % des parties,

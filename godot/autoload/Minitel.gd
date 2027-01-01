@@ -179,12 +179,12 @@ func _look_around() -> void:
 		return
 	st["found_at"] = hour
 	for key in now:
-		if _find(key, now[key]):
+		if find(key, now[key]):
 			return
 
 
 ## Finds the first code not yet known that turns up at `key`: `value`.
-func _find(key: String, value: Variant) -> bool:
+func find(key: String, value: Variant) -> bool:
 	var known_already := heard_of() + entered()
 	for c in Content.minitel_codes:
 		var where: Dictionary = Content.minitel_codes[c].get("found", {})
@@ -231,7 +231,8 @@ func submit(prefix: String, raw: String) -> Dictionary:
 		seen.append(code)
 		Profile.set_stat("codes_entered", seen)
 	_apply(code, rec)
-	_find("code", code)
+	find("code", code)
+	get_node("/root/Secrets").dialled(code)
 	var shown := pages(code, rec)
 	return {"kind": OK, "code": code, "lines": shown[0], "pages": shown}
 
@@ -317,7 +318,7 @@ func _apply(code: String, rec: Dictionary) -> void:
 			Profile.set_stat(stat, int(Profile.get_stat(stat)) + int(grants.get("add", 0)))
 
 	var arms := str(rec.get("arms", ""))
-	if arms != "" and _secret_event(arms).is_empty():
+	if arms != "" and secret_event(arms).is_empty():
 		push_warning("[Minitel] %s arms '%s', which is not a secret event." % [code, arms])
 
 	# The fourth lever, and the one that is not about the game: `opens:
@@ -341,13 +342,14 @@ func armed_events() -> Array:
 		var arms := str(rec.get("arms", ""))
 		if arms == "":
 			continue
-		var ev := _secret_event(arms)
+		var ev := secret_event(arms)
 		if not ev.is_empty():
 			out.append(ev)
 	return out
 
 
-func _secret_event(title: String) -> Dictionary:
+## The secret event called `title`, or {}.
+func secret_event(title: String) -> Dictionary:
 	for e in Content.events:
 		if str(e.get("title", "")) == title and bool(e.get("secret", false)):
 			return e

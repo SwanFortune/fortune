@@ -917,6 +917,21 @@
       },
       "note": "Two chops, one kidney. And ring this, just to be sure."
     },
+    "POLITESSE": {
+      "screen": ["3615 POLITESSE", "", "ON PREND LE MANTEAU.", "ON DONNE LA CHAISE.", "ON SERT LE THE.", "", "APRES, ON PEUT TOUT DIRE."],
+      "pages": [["3615 POLITESSE - CAS PARTICULIER", "", "S'IL GARDE SON MANTEAU :", "IL NE RESTE PAS.", "", "S'IL GARDE SON CHAPEAU :", "IL RESTE, MAIS IL MENT."]],
+      "repeatable": true, "found": { "secret": "manners" }, "note": "Embroidered on a napkin, in red."
+    },
+    "TOCTOC": {
+      "screen": ["3615 TOC TOC", "", "QUI EST LA ?", "", "...", "", "C'EST AUSSI CE QU'ON SE DEMANDE."],
+      "pages": [["3615 TOC TOC - SUITE", "", "VOUS AVEZ FRAPPE DE L'INTERIEUR.", "QUELQU'UN A OUVERT.", "", "REGARDEZ DERRIERE VOUS.", "NON. PLUS MAINTENANT."]],
+      "repeatable": true, "found": { "secret": "knocking_back" }, "note": "Slid under the door, from the inside."
+    },
+    "APPEL": {
+      "screen": ["3615 APPEL", "", "PERROT ?     PRESENTE.", "MARCEAU ?    PRESENT.", "VASSEUR ?    EN AVANCE.", "VOUS ?", "", "VOUS ?"],
+      "pages": [["3615 APPEL - LES ABSENTS", "", "ON NE LES RAYE PAS.", "ON LES APPELLE EN DERNIER,", "ET ON ATTEND UN PEU."]],
+      "repeatable": true, "found": { "secret": "the_name" }, "note": "At the foot of a school register, in pencil."
+    },
     "TREIZE": {
       "screen": [
         "3615 TREIZE",

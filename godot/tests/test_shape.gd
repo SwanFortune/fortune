@@ -325,7 +325,9 @@ func _test_one_sign_is_told_at_a_time() -> void:
 			for k in 3:
 				await process_frame
 			var told: Array = content.readers.filter(func(r): return _says(screen, i18n.reader_field(r, "rule")))
-			check(told == [content.readers[i]], "%s: on reader %d the screen tells %d of them" % [px, i, told.size()])
+			# The empty niche tells nobody's.
+			var due: Array = [] if profile.reader_hidden(content.readers[i]) else [content.readers[i]]
+			check(told == due, "%s: on reader %d the screen tells %d of them" % [px, i, told.size()])
 			var over := words.get_v_scroll_bar().max_value - words.size.y
 			check(over < 1.0, "%s: %s is %dpx too tall for the plate" % [px, content.readers[i]["name"], over])
 			check(root.get_visible_rect().encloses(begin.get_global_rect()), "%s: BEGIN is off the screen, at %s" % [px, begin.get_global_rect()])

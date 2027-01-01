@@ -312,6 +312,46 @@ static func _shouts(text: String) -> bool:
 	return text.length() > 2 and text == text.to_upper() and text != text.to_lower()
 
 
+## HOW FAR ALONG SOMETHING COUNTED IS, drawn: a slot of ink filled with amber, cut into
+## as many as there are to do while there are few enough to be seen apart.
+static func measure(now: int, of: int, wide: float, high: float = 9.0) -> Control:
+	var c := Control.new()
+	c.name = "Measure"
+	c.custom_minimum_size = Vector2(wide, high)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var all := Rect2(Vector2.ZERO, c.size)
+		c.draw_rect(all, CUT)
+		var slot := all.grow(-2.0)
+		c.draw_rect(slot, Color("4a2c46"))
+		c.draw_rect(Rect2(slot.position, Vector2(slot.size.x * clampf(float(now) / maxi(of, 1), 0.0, 1.0), slot.size.y)), AMBER)
+		if of > 1 and slot.size.x / of > 9.0 and of <= 10:
+			for i in range(1, of):
+				var x := slot.position.x + slot.size.x * i / of
+				c.draw_line(Vector2(x, slot.position.y), Vector2(x, slot.end.y), CUT, 1.5))
+	return c
+
+
+## A drop of red wax at the end of a button's words, while the notebook has a page nobody
+## has looked at.
+static func unread_dot(b: Button) -> void:
+	b.set_meta("unread", not Secrets.unread().is_empty())
+	if not b.get_meta("unread"):
+		return
+	b.draw.connect(func():
+		var wide := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+		var from := b.get_theme_stylebox("normal").content_margin_left if b.alignment == HORIZONTAL_ALIGNMENT_LEFT else (b.size.x - wide) * 0.5
+		drop(b, Vector2(from + wide + 14.0, b.size.y * 0.5)))
+
+
+## The drop itself.
+static func drop(c: CanvasItem, at: Vector2, r: float = 5.0) -> void:
+	c.draw_circle(at, r + 1.8, CUT, true, -1.0, true)
+	c.draw_circle(at, r, WAX, true, -1.0, true)
+	c.draw_circle(at - Vector2(r, r) * 0.3, r * 0.28, Color("ef8a68"), true, -1.0, true)
+
+
 ## The same label printed on paper: ink, and no shadow under it.
 static func on_paper(l: Label, color: Color = PAPER_INK) -> Label:
 	l.add_theme_color_override("font_color", color)

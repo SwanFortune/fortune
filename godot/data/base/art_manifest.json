@@ -1281,6 +1281,14 @@
       "pixels": "128x128",
       "status": "wip"
     },
+    "ui/niche": {
+      "display": "The place on the wall of a sign nobody has met",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "768x1024",
+      "status": "wip"
+    },
     "ui/paper": {
       "display": "The paper every card is printed on",
       "file": "",
