@@ -50,10 +50,11 @@ func play(seed_text: String, level: int, reader: String, i: int) -> Dictionary:
 		if str(readers[k]["k"]) == reader:
 			pick = k
 	run.pick_reader(content.readers.find(readers[pick]))
-	var out := {"reader": readers[pick]["k"], "fights": 0, "night": 3, "step": 0, "done": false, "elites": 0, "margin": [], "deck": 0, "marks": 0, "by": ""}
+	var out := {"reader": readers[pick]["k"], "fights": 0, "night": 3, "step": 0, "faith": 0, "done": false, "elites": 0, "margin": [], "deck": 0, "marks": 0, "by": ""}
 	var guard := 0
 	while str(run.state["screen"]) != "over" and guard < 400:
 		guard += 1
+		out["faith"] = maxi(int(out["faith"]), int(run.state.get("faith", 0)))
 		match str(run.state["screen"]):
 			"pick": _pick()
 			"map": _choose()
@@ -76,6 +77,7 @@ func play(seed_text: String, level: int, reader: String, i: int) -> Dictionary:
 					# How close it was: readings left over, as a share of them all.
 					out["margin"].append(snappedf(float(int(g["turns"]) - int(g["turn"])) / maxf(1.0, float(g["turns"])), 0.01))
 			_: break
+	out["faith"] = int(run.state.get("faith", 0))
 	out["done"] = true
 	out["deck"] = run.state["deck"].size()
 	out["marks"] = run.state["marks"].size()

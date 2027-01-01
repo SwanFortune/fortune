@@ -6,7 +6,7 @@ Two things go from one evening to the next, and they are not the same kind of th
 |---|---|---|
 | In a word | counted, in the open | never counted, never announced |
 | It opens | to whoever has played enough | to whoever knows, at once, on any profile |
-| Says how far off it is | always: "7 of 10" | never; not even that it exists |
+| Says how far off it is | always: "7 of 25" | never; not even that it exists |
 | Could be given to a friend | no | yes, out loud |
 | Kept in | `Profile.STATS` | the player's head; the notebook only remembers |
 | Written in | `unlock` on a reader, `unlock_at` on a week | `data/base/secrets.json`, and the Minitel's codes |
@@ -21,6 +21,18 @@ and the game must say how far along they are.
 Somebody new has four signs, one of each element. Eight more stand in the tray, dimmed, with
 what opens them and how far along it is. A lost evening counts: what opens the first ones is
 finishing and people sent home whole, not winning. The harder weeks open by evenings finished.
+
+**How fast they open was measured**, on 180 evenings by each of three simulated players
+(`tests/run_sim.gd`), replayed in random order. Median evening each opens on:
+
+| | Lion | Virgin | Fish | Water Bearer | Scorpion | Archer | Scales | Goat |
+|---|---|---|---|---|---|---|---|---|
+| plans the sentence | 1 | 2 | 3 | 4 | 4 | 2 | 2 | 2 |
+| lays the best card at a time | 1 | 2 | 3 | 4 | 5 | 3 | 3 | 6 |
+| ends early, most evenings | 1 | 4 | 8 | 4 | 13 | 10 | never | never |
+
+The first numbers were guesses, and opened five of the eight on the first evening. The last two
+want a good evening and not only many of them.
 
 - `Profile.ahead()`: the doors in sight, nearest first, as `{reader, now, of, text}`.
 - `Profile.just_opened`: what the last run to end opened, for its last page.
@@ -67,7 +79,7 @@ its own.
 | where | what it shows | what it never shows |
 |---|---|---|
 | **The notebook** (`scenes/Records.gd` on `scenes/Book.gd`), on the menu and behind MENU during an evening | the first flag is what you have done, with the doors in sight; the others are what you know, one thing at a time on the right page | a flag with nothing under it, an empty frame, a count of what is known |
-| **Choosing a sign** (`scenes/SignSelect.gd`) | a shut sign in the dark with its measure on the sill; chosen, what it does, what opens it, "7 of 10" | of a hidden one, anything: `ui/niche` is an arch with nobody in it |
+| **Choosing a sign** (`scenes/SignSelect.gd`) | a shut sign in the dark with its measure on the sill; chosen, what it does, what opens it, "7 of 25" | of a hidden one, anything: `ui/niche` is an arch with nobody in it |
 | **The last page** (`scenes/RunOver.gd`, `_what_carries_over()`) | whom the evening opened, what it taught (`Run.state["learned"]`), the nearest door | that somebody can still be found |
 | **A leaf under MENU** (`autoload/Slips.gd`) | that the notebook has a new page; for a secret done, what it told | over a choice, a count, an open menu, a rule being told |
 

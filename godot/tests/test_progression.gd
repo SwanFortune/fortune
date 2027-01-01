@@ -69,7 +69,7 @@ func _test_every_door_in_sight_can_be_opened_and_says_how_far() -> void:
 		profile._values[u["stat"]] = range(nearly + 1).map(str) if list else nearly + 1
 		check(not profile.reader_locked(a["reader"]), "%s does not open" % a["reader"]["k"])
 	profile.reset()
-	profile._values["total_mended"] = 9
+	profile._values["total_mended"] = 24
 	check(profile.ahead()[0]["reader"]["k"] == "virgo", "the nearest is not first")
 	done()
 
@@ -77,7 +77,7 @@ func _test_every_door_in_sight_can_be_opened_and_says_how_far() -> void:
 ## The last page is told what the evening opened, once, and a lost evening opens things too.
 func _test_an_evening_says_what_it_opened() -> void:
 	run.pick_reader(0)
-	run.state["mended"] = 10
+	run.state["mended"] = 25
 	run.state["ledger"] = [{"name": "Mme Perrot", "outcome": "left"}]
 	run.end_run("failed")
 	check(profile.just_opened["readers"] == ["leo", "virgo"], "opened: %s" % [profile.just_opened])
