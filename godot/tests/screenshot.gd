@@ -68,6 +68,7 @@ func _initialize() -> void:
 		"minitel": "res://scenes/MinitelScreen.tscn",
 		"help": "res://scenes/HowToPlay.tscn",
 		"credits": "res://scenes/Credits.tscn",
+		"studio": "res://scenes/Studio.tscn",
 		"menu_saved": "res://scenes/MainMenu.tscn",
 	}
 	var scene_path: String
@@ -111,6 +112,18 @@ func _initialize() -> void:
 		# couple of seconds and was being caught halfway through.
 		await create_timer(float(args[5]) if args.size() > 5 else 0.6).timeout
 
+	# PARLOUR_TIP=<text>: the tooltip of the first control whose words, or whose
+	# tip, contain it. A capture has no pointer to rest on anything.
+	var about := OS.get_environment("PARLOUR_TIP")
+	if about != "":
+		var c := _with_tip(instance, about)
+		if c == null:
+			printerr("no tooltip matching '%s' found" % about)
+		else:
+			root.get_node("Tips").set_process(false)
+			await root.get_node("Tips").show_for(c)
+			await process_frame
+
 	if OS.get_environment("PARLOUR_DEBUG_SIZES") == "1":
 		_debug_sizes(instance)
 
@@ -145,6 +158,17 @@ func _press_button(n: Node, needle: String) -> bool:
 		if _press_button(child, needle):
 			return true
 	return false
+
+
+func _with_tip(n: Node, needle: String) -> Control:
+	if n is Control and ((n as Control).tooltip_text != "" or n.has_meta("tip")) \
+			and (str((n as Control).tooltip_text) + " " + _text_of(n)).contains(needle):
+		return n
+	for child in n.get_children():
+		var found := _with_tip(child, needle)
+		if found != null:
+			return found
+	return null
 
 
 ## Every Label under `n`, joined — what a person would read on that row.
@@ -229,6 +253,21 @@ func _setup(name: String) -> void:
 						worn.append(m)
 						break
 			run.state["marks"] = worn
+		"read_taken":
+			# A card taken out of the hand by their sign before the reading starts.
+			_setup("read")
+			run.state["f"]["taken"] = run.state["f"]["hand"].pop_back()["n"]
+		"read_alone":
+			# The last card in hand, which floats above two open hands instead
+			# of being held — to see the gap between the fingertips and the card.
+			_setup("read")
+			run.state["f"]["hand"] = run.state["f"]["hand"].slice(0, 1)
+		"read_worn":
+			# EVERYTHING the base game hands out, on at once — every mark and every
+			# relic, each where its `on` says. The crowded case: if the thumb, the
+			# wrist and the nails read here, they read in any run.
+			_setup("read")
+			run.state["marks"] = content.marks + content.relics
 		"reading_wall":
 			# The same, against the one sign that has a denial WALL, so the
 			# ledger's "their denial holds it off" line has something to show.
@@ -248,6 +287,15 @@ func _setup(name: String) -> void:
 			for c in f["hand"].duplicate():
 				if int(c.get("cost", 0)) <= int(run.state["f"]["energy"]):
 					run.lay_card(c["uid"])
+		# THE ROOM REMEMBERING: every trace room.json can leave, already on the
+		# table, as they would be late in a long visit. The only way to see all
+		# of them together, which is how their spots were chosen.
+		"read_room":
+			_setup("read")
+			var content: Node = root.get_node("Content")
+			for rule in content.traces:
+				if str(rule.get("becomes", "")) != "":
+					run.leave_trace(rule)
 		"win":
 			_setup("read")
 			var f: Dictionary = run.state["f"]
@@ -265,6 +313,13 @@ func _setup(name: String) -> void:
 			_setup("map")
 			run.state["pick"] = run.build_shop()
 			run.state["screen"] = "pick"
+		"burn":
+			_setup("shop")
+			run.state["coin"] = 40
+			run.take_pick(run.state["pick"]["opts"].size() - 1)
+		"after", "after_card", "after_mark":
+			_setup({"after": "event1", "after_card": "event5", "after_mark": "event7"}[name])
+			run.take_pick(0)
 		"lose":
 			# A sitter who leaves as they came, which ends the run. The result
 			# screen has a losing face nobody had rendered.

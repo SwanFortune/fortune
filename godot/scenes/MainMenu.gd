@@ -32,14 +32,14 @@ func _ready() -> void:
 func _build() -> void:
 	if _root != null:
 		_root.queue_free()
-	_root = UIKit.root_control(Table.VIEW_DOOR)
+	_root = UIKit.root_control(Table.VIEW_DOOR, 0.17)
 	add_child(_root)
 	# The menu is a COLUMN down the left, not a stack of buttons stretched from
 	# one side of the window to the other. Two reasons, and the second is the
 	# one that matters: a 1100-pixel-wide button is bad at any resolution, and
 	# leaving the right two thirds clear is what lets the room behind be a room
 	# rather than a texture behind some widgets.
-	_root.add_child(UIKit.side_scrim(MENU_WIDTH * UIKit.text_scale * 1.6))
+	_root.add_child(UIKit.side_scrim(MENU_WIDTH * UIKit.text_scale * 1.7, 0.85))
 	var m := UIKit.margin(48)
 	_root.add_child(m)
 	var row := UIKit.hbox(0)
@@ -48,22 +48,29 @@ func _build() -> void:
 	# describing it, and at the old spacing that pushed QUIT off the bottom of a
 	# 720p window — a menu whose last entry you cannot reach is a bug, not a
 	# tight layout.
-	var v := UIKit.vbox(12)
-	v.custom_minimum_size.x = MENU_WIDTH * UIKit.text_scale
+	var v := UIKit.vbox(4 if Shape.low() else 12)
+	v.custom_minimum_size.x = UIKit.fit(MENU_WIDTH * UIKit.text_scale * (0.88 if Shape.low() else 1.0))
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 
-	v.add_child(UIKit.block(I18n.t("PARLOUR"), 40, UIKit.GOLD))
-	v.add_child(UIKit.block("a fortune-teller's ledger, in card form — Godot vertical-slice port", 14, UIKit.DIM))
-	# The version, where a player can find it without being asked to. The first
-	# thing a bug report needs is which build it happened on.
-	v.add_child(UIKit.block(Version.full(), 11, UIKit.DIM))
+	var low := Shape.low()
+	v.add_child(UIKit.label(I18n.t("PARLOUR"), 46 if low else 68, UIKit.GOLD))
+	v.add_child(UIKit.moons((MENU_WIDTH * 0.88 if low else MENU_WIDTH) * UIKit.text_scale))
+	# The prototype's own words. What this build IS — a port, the engine, the
+	# version — belongs to the workshop, and the credits carry the version for a
+	# player writing a bug report.
+	if not low:
+		v.add_child(UIKit.block(I18n.t("a fortune-teller's ledger, in card form"), 17, UIKit.INK))
+	if Mode.is_work():
+		v.add_child(UIKit.block(Version.full(), 11, UIKit.DIM))
 
 	var saved: Dictionary = Save.peek()
 	if not saved.is_empty():
-		v.add_child(UIKit.button(
-			I18n.t("RESUME ANYWAY") if _dropped > 0 else I18n.t("CONTINUE"), _continue))
+		var again := UIKit.button(
+			I18n.t("RESUME ANYWAY") if _dropped > 0 else I18n.t("CONTINUE"), _continue)
+		UIKit.style_primary(again)
+		v.add_child(again)
 		v.add_child(UIKit.block(_saved_line(saved), 11, UIKit.DIM))
 		if Save.restored_from_backup:
 			# Quietly rolling a player back in time is the kind of thing they
@@ -95,34 +102,69 @@ func _build() -> void:
 			"NOTHING IS BEING SAVED — your run, settings and unlocks will all be lost when you close the game. %s"
 		) % (write_problem if write_problem != "" else Save.last_error), 11, UIKit.RED))
 
-	v.add_child(UIKit.button(_begin_label(), _begin))
-	# Above LIBRARY on purpose: a player who has just arrived needs this more
-	# than they need the card editor, and a rules screen nobody finds is worth
-	# about as much as no rules screen.
-	v.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
-	v.add_child(UIKit.button(I18n.t("RECORDS"), func(): Nav.goto_records()))
-	v.add_child(UIKit.button(I18n.t("LIBRARY"), func(): Nav.goto_library()))
+	var begin := UIKit.button(_begin_label(), _begin)
+	if saved.is_empty():
+		UIKit.style_primary(begin)
+	else:
+		UIKit.quiet(begin, 18 if low else 21)
+	v.add_child(begin)
+	# WORDS ON THE WALL, NOT BOXES: seven bars were the only thing on this screen that was
+	# not drawn. HOW TO PLAY first: a player who has just arrived needs it, and a rules
+	# screen nobody finds is worth about as much as no rules screen.
+	# Two by two on a phone, which has the height for four lines and not for seven, and in
+	# the work view, which has three more doors under them.
+	var others := GridContainer.new()
+	others.name = "Places"
+	others.columns = 2 if low or Mode.is_work() else 1
+	others.add_theme_constant_override("h_separation", 8)
+	others.add_theme_constant_override("v_separation", 0 if not low else 4)
+	v.add_child(others)
+	others.add_child(UIKit.button(I18n.t("HOW TO PLAY"), func(): Nav.goto_how_to_play()))
+	var notebook := UIKit.button(I18n.t("THE NOTEBOOK"), func(): Nav.goto_records())
+	UIKit.unread_dot(notebook)
+	others.add_child(notebook)
 	# Always shown, never teased. A hidden entry that appears once you already
 	# know a code is a worse secret than an ordinary-looking machine that
-	# happens to answer to four letters.
-	v.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
-	v.add_child(UIKit.button(I18n.t("MODS"), func(): Nav.goto_mods()))
-	v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
-	v.add_child(UIKit.button(I18n.t("QUIT"), _quit))
+	# happens to answer to codes.
+	others.add_child(UIKit.button(I18n.t("MINITEL"), func(): Nav.goto_minitel()))
+	others.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings()))
+	# A page in a browser is closed by closing it.
+	if not OS.has_feature("web"):
+		others.add_child(UIKit.button(I18n.t("QUIT"), _quit))
+	for b: Button in others.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.quiet(b, 18 if low else 21)
+	# THE WORKSHOP'S DOORS, in the work view only (Mode.gd): the studio, the
+	# card editor, the mod packs.
+	# ONE ROW for the three: as three more full-width entries they pushed QUIT
+	# off the bottom of a 720p window (tests/test_resolutions.gd).
+	if Mode.is_work():
+		var doors := UIKit.hbox(8)
+		for pair in [[I18n.t("STUDIO"), func(): Nav.goto_studio()],
+				[I18n.t("LIBRARY"), func(): Nav.goto_library()],
+				[I18n.t("MODS"), func(): Nav.goto_mods()]]:
+			var b := UIKit.button(pair[0], pair[1])
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			doors.add_child(b)
+		v.add_child(doors)
 
 	var edits := CardEdits.edit_count()
-	if edits > 0:
-		v.add_child(UIKit.block("%d card(s) changed in the Library." % edits, 11, UIKit.GOLD))
+	if edits > 0 and Mode.is_work():
+		v.add_child(UIKit.block(I18n.t("%d card(s) changed in the Library.") % edits, 11, UIKit.GOLD))
 
-	if not Content.load_errors.is_empty():
+	# A pack that failed to load is the workshop's news: a player can do
+	# nothing about it, and "see MODS" points at a door they do not have.
+	if not Content.load_errors.is_empty() and Mode.is_work():
 		v.add_child(UIKit.block(
 			"%d %s" % [Content.load_errors.size(), I18n.t("content warning(s) — see MODS.")], 12, UIKit.RED))
-	UIKit.focus_first(self)
+	# Asked to confirm, the player is still on the button that asked. The first
+	# thing on the screen is CONTINUE, and a second press resumed the old run.
+	UIKit.focus_first(begin if _begin_armed else self)
 
 
 func _begin_label() -> String:
 	if _begin_armed:
-		return I18n.t("THIS ENDS THE RUN IN PROGRESS — BEGIN ANYWAY")
+		return I18n.t("END THE RUN IN PROGRESS?")
 	return I18n.t("BEGIN A READING")
 
 

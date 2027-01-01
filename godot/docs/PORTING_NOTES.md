@@ -24,33 +24,38 @@ hand — and hand-written packs are what docs/MODDING.md is for.
 Found by tests/test_against_the_prototype.gd the first time it was pointed at
 autoText(): 304 of 600 generated cards read differently, every one of them this.
 
-## The wall the port regrew from the wrong number
+## The wall that followed a field nobody reads
 
-Not a judgment call — a plain bug, and it is here because it hid among the
-judgment calls for the whole of the port.
+This section used to be called "The wall the port regrew from the wrong
+number", and it described a fix that was itself the bug. What is true:
 
-`shieldNext` is what a sitter's denial wall grows to for their next reading. The
-prototype grows it from the wall the reading actually faced, which is the
-sitter's denial AFTER a piercing reader has gone through it. `Rules.next_wall()`
-grew it from the raw figure, so in the port a reader whose entire trait is going
-through walls never wore one down: it came back at full height every reading,
-for ever, while in the prototype piercing compounds across a fight.
+In the prototype a piercing reader takes 4 off the wall FOR THE READING — the
+wall a reading faces is `max(0, f.denial - 4)` — and the wall then regrows from
+its own height: `resolveRead()` (~2185) does `f.denial += f.denialUp`, and so
+does the prototype's own balance sim, `simFight()` (~1647). Pierce goes through
+a wall; it does not knock it down.
 
-Nothing caught it. It is invisible in a single reading — every other field of
-every reading agreed — and it only shows as a fight that goes longer than it
-should. It is very likely why pierce measured "at the bare floor, the same win
-rate as a reader with no trait at all"; the compensation added at the time
-(`pierce.spare`) was treating the symptom.
+The prototype's `simulate()` also returns `shieldNext: denial + f.denialUp`,
+computed from the PIERCED figure. Nothing reads it. v20 showed it as a preview
+("denial after this"), which disagreed with its own resolveRead; v22 removed the
+preview and left the field. When the differential first compared every field of
+`simulate()`, this one disagreed on 215 of 2000 readings, and `next_wall()` was
+changed to grow from the pierced figure to match — making pierce COMPOUND. A
+pierce mark held a Pisces wall at 4 for a whole fight where the prototype grows
+it 4, 8 … 28, and against Taurus the wall shrank every reading: fights the
+prototype loses, the port won.
 
-Found by tests/test_against_the_prototype.gd on its first run: 215 of 2000
-random readings disagreed, all of them on this one field. Measured afterwards on
-a fixed seed, Scorpio goes from 47.4% to 59.0% and the whole field tightens from
-a 36-point spread to 32. `spare` is still load-bearing — without it Scorpio
-drops to 24%, under the floor — so both stay.
+Found by the same test once it played WHOLE FIGHTS through the prototype's own
+`startFight()`/`resolveRead()` instead of comparing one reading's fields. The
+lesson is the repository's usual one, one level up: a field in the
+specification is a claim, and whether anything acts on it has to be checked
+too. `shieldNext` is now left out of the reading comparison, and a check fails
+the day the prototype starts reading it again.
 
-The empty reading keeps growing from the raw wall, which is the prototype's own
-asymmetry between its blank branch and its main one, and reads as intended
-rather than as a slip: you pierce nothing by saying nothing.
+Measured on PARLOUR_SEED=42, 6500 fights, the whole field at the default point
+in the run: Scorpio 90.1% -> 83.0%, overall 88.6% -> 88.2%, no reader under the
+floor. (The 47.4% -> 59.0% quoted for the earlier change came from a run whose
+sample and seed were not written down, so it is not compared here.) `pierce.spare` stays.
 
 ## How this was ported
 
@@ -106,11 +111,9 @@ The user asked for best judgment on these, flagged rather than silently made:
   design pivot) despite the project, `HANDOFF.md`, and the generated
   `parlour-rules.md` all calling it Parlour. Went with the name every other
   artifact agrees on.
-- **Signs are all unlocked from the start**, matching v23's actual (if
-  possibly unintentional) behavior — every reader's `unlock` field is `null`
-  and nothing in the source gates sign selection despite a design chat
-  mentioning an intended lock-and-unlock system. No meta-progression exists
-  in this port; see "Not in this pass" below.
+- **Signs were all unlocked from the start**, as in v23, until the author asked for a
+  progression: four are open now and the rest are opened by playing or by knowing
+  (`docs/PROGRESSION.md`).
 - **Relics and marks stayed as two separate data pools** (`relics.json`,
   `marks.json`) even though both just populate the same runtime `state.marks`
   list of passive bonuses — that's how the source keeps them (relics from
@@ -141,9 +144,6 @@ The user asked for best judgment on these, flagged rather than silently made:
   AUDIT tab equivalent IS ported — see `Rules.fx_audit()` and
   `tests/test_content_audit.gd`.
 - **Full Steam Workshop / Steamworks integration** — see `docs/STEAM_WORKSHOP.md`.
-- **Any actual meta-progression content.** The unlock *mechanism* is now real
-  (see below) but no base reader uses it; all 13 are still available from the
-  first launch, which is the source's behaviour and not mine to change.
 - **Real sound design.** The audio layer and placeholder sounds are in; they
   are stand-ins, and `docs/SOUND_GUIDE.md` is the brief for replacing them,
   exactly as `docs/ART_GUIDE.md` is for the art.
@@ -197,7 +197,7 @@ otherwise have nothing to put back.
 ## Sound
 
 `master_volume` and `muted` drove the real AudioServer master bus with nothing
-on it. There is now an `Audio.gd` autoload with nine named moments
+on it. There is now an `Audio.gd` autoload with named moments
 (`Audio.EVENTS`), a moddable `sounds` registry, and placeholder audio so the
 bus carries something.
 
@@ -361,12 +361,8 @@ nothing — inert scaffolding. `Profile.gd` (cross-run stats at
 it, and the sign-select screen greys out a locked reader and says what it wants
 rather than hiding it.
 
-**No progression is invented for the base game.** All 13 base readers keep
-`unlock: null`, and `tests/test_profile.gd` asserts it, so making the mechanism
-work cannot quietly become a design change. The example pack ships a locked
-reader so the feature is exercised rather than merely present. If a base reader
-should ever be locked the obvious candidate is Serpentarius — "You were never
-on the wheel" — but that is the author's call, not a porting one.
+The base game locked nobody until the author asked for two progressions, one in the open and
+one that is only knowledge. They are described in `docs/PROGRESSION.md`.
 
 A `runs_started` stat was written and then dropped: there is no unambiguous
 screen transition for it, it would have needed persistence calls inside
@@ -470,7 +466,8 @@ hardest sign (next is Cancer at 73.6%), with the reader spread narrowed to
 Both the drain and the ceiling live in the new `denial_wall` registry in
 `fx.json`, and the growth rate stays in `denial_shield`, so this is retunable
 (and mod-overridable) without touching engine code. An fx with no `denial_wall`
-entry keeps the source's exact behaviour, which is what Pisces (`tide`) does.
+entry keeps the source's exact behaviour. Pisces (`tide`) did until whole evenings
+were measured; see below.
 
 ### Virgo (the reader) — a design fix, not a win-rate fix
 
@@ -1950,6 +1947,88 @@ exactly the bug this whole exercise was about. `Run.SET_OUTRIGHT` names the keys
 a higher rung replaces instead of adding to, and `test_run.gd` checks every
 declared value survives the fold.
 
+## Whole evenings, which nothing had ever played
+
+`tests/balance_sim.gd` prices one fight, on the ten cards a run starts with. A
+player meets something else: the deck grows and marks pile up while the callers
+get harder, and ONE of them leaving as they came is the end of the run. So
+`tests/run_sim.gd` plays the real `Run` from the first pick to the last knock
+(`python3 tests/run_sim.py 40 level=3 policy=greedy`), with something that
+searches the orders its hand can be said in, and something that lays one best
+card at a time, which is how a beginner plays.
+
+Three things were wrong, none visible one fight at a time:
+
+- **Once learned, the game asked nothing.** The planner finished 96% of evenings
+  with 67% of its readings to spare. The callers' composure climbed in a
+  straight line and a deck does not. The climb is now data (`evening` in
+  `fx.json`: `per_knock` 0.018 and `bend` 0.0070, since moved, twice: see "Gifts that could not grow" and "Two nights nobody could lose"; the source has 0.045 and 0).
+- **One sign ended most of the evenings that were lost.** Pisces' wall thickened
+  4 after every reading with no ceiling: 22 of 30 defeats for the beginner, and
+  half of the planner's. It now comes in by 3 and stops at the sitter's own
+  denial (`denial_wall.tide.cap` 1).
+- **The beginner died of Pisces, not of playing badly**, so softening it helped
+  the player who needed it while the climb caught the one who did not.
+
+Over 39 seeded evenings: the planner finishes 77%, the beginner 41%, and no one
+sign is behind more than a fifth of the defeats. The ladder falls as it should
+for the planner, over 64 evenings a rung: 69% on the first, 58% on the third,
+53% on the fifth, 41% on the sixth. Read those as give or take six points: two
+sweeps of 56 had the fourth and the sixth level with each other. The 77% and the
+69% are the same rung on different evenings. `tests/test_evenings.gd` holds the
+first rung.
+
+All of it is in `fx.json`, so the differential test still compares the rules with
+the prototype's own arithmetic: it empties the registry and gets the source's
+line back. `tests/test_balance.gd` now measures the readers at the fifth knock of
+the second night, because the old position had moved up the new curve.
+
+## The parlour stopped being drawn in code
+
+The room was polygons. It is now a 3D model (`art/blender/`), rendered once per
+light and added back together in a shader, so the lamp can still breathe and the
+rain still pass. The same camera writes `layout.json` — where the door, the cup,
+the Minitel, the pile and every spot on the table are — so what a player can
+touch cannot drift from what they see.
+
+Restyling the interface turned up a quieter one. The locale said 99% French while
+every card's spoken line, the difficulty names, the rewards and the agenda were
+in English: they never passed through a list the coverage was counted against.
+`tests/test_leaks.gd` renders the game in a masked language and reads every
+label on 471 screens for a word that came through unmasked.
+
+## One name for each kind of thing, and a tooltip that is a page
+
+The author played it and said three things: the cards should be the colour of
+their type, the type should be the same everywhere, the tooltips were ugly.
+
+- **An element had two signs.** The drawn icons were added beside the
+  specification's shapes (△ ▽ ◇ □) and never replaced them, so a fire card wore
+  a flame and was called △ in every rule about it. `Rules.auto_text()` still
+  prints the shapes, because it is compared with the prototype letter for
+  letter; `UIKit.in_words()` turns them into the element's name on the way to
+  the screen. `tests/test_leaks.gd` fails if one reaches a player.
+- **A card is dyed.** `UIKit.card_kind()` is the one place that says what a card
+  is: an element, neutral, shifting, or every. Its colour is the card's stock,
+  its icon and word are in the same place on each face. The archetype badge came
+  off the face, being a second system of icons in the same corner; it is in the
+  tip, in words.
+- **The tooltips are ours** (`autoload/Tips.gd`). Godot's is one unwrapped line
+  in the engine's font. Every screen still sets `tooltip_text` and nothing else.
+  They answer to focus too when the keys are in use.
+- **A card you could not afford could not be read.** Disabled rows ignored the
+  mouse, which took their tip away along with their click.
+- **Colour marks, ink says.** Rules were set in violet and gold on a dark
+  ground. They are in ink now with a coloured edge, on the map and in the
+  reading alike (`UIKit.rule_note()`).
+- **The element beside a sitter's name was the wrong one.** `sitters.json`
+  gives each of them an `el` and `Rules.simulate()` pays +2 for the element of
+  their SIGN, which is drawn separately; so the priest was marked WATER while
+  the cards he answered to were Air. Found when the author asked for the element
+  and the sign to be one line, since a sign belongs to an element.
+  `UIKit.sign_note()` says "AIR · AQUARIUS — THE ABSENCE", and the job's rule
+  stands under the job's own name. A sitter's `el` only lights their portrait.
+
 ## Where to look
 
 - `autoload/Rules.gd` — the scoring engine, pure and stateless, the intended
@@ -1992,3 +2071,144 @@ declared value survives the fold.
   under a real Xvfb + software-GL display and saves a PNG — how every UI
   layout claim in this file and in commit messages was actually verified,
   not guessed at; requires `xvfb-run`, not part of the pass/fail test suite).
+
+## You choose first and find out afterwards
+
+The author's rule, and the largest thing the port does that the prototype does not. The
+first choices are made without being told what they do; doing a thing once teaches it, and
+what is known stays known in every later run (`Profile.knows()`, fed by `Run.met`).
+
+- A CARD keeps its number and its rule until it has been READ OUT. Laying it is not
+  enough: a laid card can be taken back, and would have taught for nothing. The sum on the
+  bar says "+?" while such a card is in it. When it is read, its rule is written under its
+  number and held a little longer.
+- A MARK until it has been put on, A SIGN until somebody of it has sat down. At the table
+  the sign's rule is always written in full: it is the choice at the door that is blind.
+- AN EVENT shows its answers and nothing of what they give, then a page says what came of
+  it. An answer given before, in any run, has its gains written on it.
+- The seven basics are known from the start, so that a first reading has something to
+  stand on. The work view knows everything; "Tell me everything" in the settings does too.
+
+The card that burns is chosen by the player. It was the lowest number, which measured as
+one of the best cards in the deck more often than not.
+
+Measured with a player who lays one card at a time and takes a card it does not know for a
+plain 3 (390 evenings, five in a row for each new player): 15% finished on the first
+evening, 23, 28, 26 and 36% on the fifth, by which time it knows 39 cards of 56. The same
+player told everything finishes 40%. So what is learned IS the progression, and nothing
+else is handed out for it.
+
+## Gifts that could not grow
+
+Aries' +1 on the first card is +1 on the first knock and on the last, whatever has been
+taken in between; eight readers of thirteen were like that, and a reward for them was only
+ever a card. Seven of them grow now. `grows` in `readers.json` is {with, per}: one more for every `per` cards of
+their element (Aries, Cancer, Virgo, Scorpio), of the element they have least
+of (Libra, who is for balance), for every element with three cards (Serpentarius, who has
+no element), or for every so many centimes kept (Capricorn, which makes spending a
+choice). `Rules.grown()` counts, `Run.run_ctx()` carries it, YOUR DECK says how far it is.
+
+Over 585 evenings with nothing growing, a planner finished 73%, from 44% (Serpentarius) to
+96% (Sagittarius). The first version of this left 63% to 93%, and 93 is a sign you pick to
+win. Now, over 650: 67%, from 58% (Aries, Aquarius, Libra) to 76% (Gemini), with fifty each,
+so give or take seven. A beginner finishes 32%.
+
+What it took: the climb at 0.018 / 0.0084. Leo's extra energy is worth more than anything
+else a reader is given, with or without a +1 on fire (87% to 89%), and is paid for with a
+card in hand (`hand`: -1; 67%). Gemini and Pisces came out short of the steeper climb:
+Gemini's air restores 2 (`own`). Sagittarius does not grow: two readings from the start is
+70%, and one that grew was 74% over an evening but 22% with its first ten cards. Taurus'
+chain is worth 5, Aquarius' each-other 2. A mark that does the same as a gift does not grow.
+
+tests/test_balance.gd plays the ten starting cards alone, against that climb, so its band
+is wide and says only that nobody starts with cards that cannot play.
+
+Those figures, and the bands, have moved since: see the next section.
+
+## Two nights nobody could lose
+
+The evenings came out even, and a study of what they were like to play said they were not
+interesting for the right reasons. Every figure is from something that searches its
+sentences, opens to whoever looks easiest and goes to the apothecary up to four times,
+unless it says otherwise; "a beginner" lays one best card at a time. Plus or minus is 95%.
+
+What was found, over about three thousand seeded evenings:
+
+- **Nothing was ever lost on the first night**, by anybody: 0 of 192, and 0 of 195 for a
+  beginner. On the second, 2 and 26. Sixteen knocks got ready for a danger that was all in
+  the last eight, where one visit took 6.1 readings against 2.4 at the start, for a
+  composure six times as large and sentences not twice as strong.
+- **The difficult caller was always the answer.** They leave a ring and asked a third
+  more. Letting them in every time finished 84% (+-6) against 65% (+-7), so the figure we
+  had been tuning to was not what a good player does.
+- **Three marks did nothing that could be measured.** They shared their number with a
+  reader's gift, which is small because it is there from the first knock and grows.
+- **Plain cards were beaten by other plain cards**, at the same price and element.
+
+What was changed:
+
+- Every sitter stays two readings less and the Mayor too (`turns`). The climb is 0.04 /
+  0.0037: nearly as much line as bend, so the second night is already a question.
+- A difficult caller asks 1.68 times a plain one's composure, and HAS SAT WITH A READER
+  BEFORE 1.93 (`maxMul` in `elite_twists.json`; 1.35 and 1.55 before).
+- A mark can carry its own `amount` (`Rules.gift()`): the first card, the last card and the
+  first card with no element restore 5. The reader's gift is untouched. Nothing in the
+  registry still means the source's rule, which is how the differential test sees none of
+  this.
+- Cards: Agree That It Is Unfair restores 4, Cry A Little With Them 9, Strength 12; Send Them
+  Out The Back Door, Read Their Palm and Ask Them Why restore 8 and cost 2; Lay The Stones
+  Out opens for 4. (Agree at 5 gave Cancer 88% with the ten cards it starts with.)
+- Four readers, each by their own number, where the shorter visit moved them. Taurus'
+  chain is worth 7. Capricorn grows every 30 centimes and not 70. Sagittarius no longer has
+  +1 on fire: two readings more out of five was 81%. Aquarius' own element restores 3.
+- The ladder: a reading out of five costs far more than one out of seven did, and the top
+  rung stood at 3%. The first rung asks a twentieth more and not a tenth; the third, which
+  takes a reading away, and the fifth, which takes a card, ask for less composure along
+  with it; the fourth sends fewer difficult ones (0.75, and both at once 0.05).
+
+| | before | after | evenings after |
+|---|---|---|---|
+| planner, the easiest caller | 65% +-7 | 63% +-3 | 1326 |
+| planner, the difficult one every time | 84% +-6 | 69% +-5 | 390 |
+| a beginner | 34% +-7 | 33% +-5 | 390 |
+| planner who never shops | 61% +-7 | 42% +-6 | 234 |
+| readings in a visit, by night | 2.4, 3.8, 6.1 | 2.3, 3.1, 4.8 | 1326 |
+| a beginner lost on night 1, 2, 3 | 0, 26, 102 of 195 | 6, 43, 213 of 390 | |
+
+By rung, 234 evenings each (+-6): 52, 47, 39, 32, 21%, from 63 on the lowest. By reader, 102
+each (+-9): Leo 71, Scorpio 70, Serpentarius 70, Capricorn 68, Sagittarius 66, Cancer 65,
+Pisces 65, Gemini 64, Taurus 62, Aries 61, Virgo 61; Aquarius 64 (+-5, 390) and Libra 55
+(+-6, 297), who is the one to watch. On the same 390 evenings the difficult caller is worth
+7 points more (+-6).
+
+How sure: the planner's row, the rungs, the beginner's and that of who never shops were
+measured with difficult callers at 1.65 and Aquarius weaker; the last numbers were played
+over 390 of the same evenings and moved the planner by one point (+-2), and the three
+harder rungs by 1 to 4 (+-6). The machine is never surprised and knows every card, so none
+of this says what an evening feels like.
+
+Two things it brought out. Who never shops falls much further behind than they did: marks
+carry an evening more than they used to. Eight visits instead of four are worth 3 points
+(+-8), so it is going at all that counts. And **these simulators had been playing with the
+example mod's card**, which is loaded whenever the game runs from its source. They play the
+base pack alone now (`SimEngine.base_game()`), so older figures in this file have it in.
+
+`tests/run_sim.gd` takes `door=hard`, `shops=N` and `from=I`.
+
+## The room stopped being a photograph of a model
+
+`art/blender/` rendered the parlour as wood and cloth, and the people in it as carved
+dolls. The author liked neither the dolls nor, once three others stood beside it, the
+look. `art/ink/` draws all of it again as SVG, rasterised by Chromium: same names, same
+pieces, same places in `layout.json`, so nothing in the game had to learn it, except:
+
+- The glow behind whoever is sitting is not in a picture. `room.gdshader` cuts it, so that
+  it burns tooth by tooth, opens as they mend, and follows `Sitter.TALL` and `HIDDEN`.
+- The table's far edge went from 0.386 to 0.440 of the frame, and people are larger.
+- Flats and hatching are smaller lossless in 64 colours than lossy, and sharper; the
+  pictures with a real glow in them stay lossy (`cards_a.py`).
+- On the door's screen the words of an elite with three rules pushed LET THEM IN off the
+  bottom, on some evenings (test_resolutions, unseeded). What is not a rule now makes
+  room: `Map._make_room()`.
+
+`art/blender/glyphs.py` is still where the twelve signs come from.

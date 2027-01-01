@@ -479,6 +479,61 @@ func _test_an_override_may_restate_only_what_it_changes() -> void:
 # the rest of the game — so this exercises the real code rather than a mock of
 # it.
 
+## A MOD'S PICTURES ARE FILES IN ITS FOLDER, art/<id>.png, and its own card, a
+## card of the base game and a face with one mood all have to find them. The
+## guide promised this for months while Art.gd read one manifest, the base game's.
+func _test_a_mod_ships_its_own_art() -> void:
+	var content: Node = root.get_node("Content")
+	var art: Node = root.get_node("Art")
+	var dir := _pack("art", {}, {})
+	var paint := func(id: String, w: int) -> void:
+		var path := dir.path_join("art").path_join(id + ".png")
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var img := Image.create(w, 3, false, Image.FORMAT_RGBA8)
+		img.fill(Color.RED)
+		img.save_png(path)
+	paint.call("card/a-card-only-this-mod-has", 5)
+	paint.call("card/pour-the-tea", 6)
+	paint.call("sitter/mme-perrot", 7)
+	content.reload()
+	var own: Texture2D = art.card_texture({"n": "A Card Only This Mod Has"})
+	check(own != null and own.get_width() == 5, "a mod's card should show the picture in the mod's folder")
+	var over: Texture2D = art.card_texture({"n": "Pour The Tea"})
+	check(over != null and over.get_width() == 6, "a mod should be able to redraw a card of the base game")
+	var face: Texture2D = art.sitter_mood({"name": "Mme Perrot"}, 1.0)
+	check(face != null and face.get_width() == 7, "a face a mod drew once should not turn into the base game's halfway through")
+	DirAccess.remove_absolute(dir.path_join("art/card/a-card-only-this-mod-has.png"))
+	DirAccess.remove_absolute(dir.path_join("art/card/pour-the-tea.png"))
+	DirAccess.remove_absolute(dir.path_join("art/sitter/mme-perrot.png"))
+	for d in ["art/card", "art/sitter", "art"]:
+		DirAccess.remove_absolute(dir.path_join(d))
+	_clean()
+	content.reload()
+	check(art.card_texture({"n": "A Card Only This Mod Has"}) == null, "and it goes when the mod does")
+	done()
+
+
+## THE EXAMPLE IS WHAT SOMEBODY COPIES, and the reader it adds stood in the tray as an
+## initial in a circle beside thirteen engravings. Everything in it that is shown has its
+## picture, in its own folder, the size the guide asks for.
+func _test_the_example_mod_is_illustrated() -> void:
+	var content: Node = root.get_node("Content")
+	var art: Node = root.get_node("Art")
+	var dir := "res://mods_example/example_mod/"
+	var seen := 0
+	for file: String in ["cards_minor", "readers"]:
+		for rec: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(dir + file + ".json"))[file]:
+			seen += 1
+			var id: String = art.reader_id(rec) if file == "readers" else art.card_id(rec)
+			var want := Vector2(768, 1024) if file == "readers" else Vector2(768, 576)
+			var pic: Texture2D = art.load_texture(dir + "art/" + id + ".webp")
+			check(pic != null, "the example mod has no picture for %s" % id)
+			check(pic == null or pic.get_size() == want, "%s is %s and should be %s" % [id, pic.get_size() if pic != null else Vector2.ZERO, want])
+			check(art.texture(id) != null or not content.packs.any(func(p): return str(p["path"]).contains("mods_example") and p.get("enabled", false)), "and the game does not find it")
+	check(seen >= 2, "only %d records in the example mod were looked at" % seen)
+	done()
+
+
 ## Where a simulated item is written: deliberately NOT under user://mods, so
 ## that a pack found here can only have been found through Workshop. Under
 ## user://mods it would load either way and the test would pass without the
@@ -607,4 +662,25 @@ func _test_a_pack_from_nowhere_does_not_blame_steam() -> void:
 		"the Mods screen should have a sentence for a pack from elsewhere, not the raw code")
 
 	_rm_rf(ITEM_ROOT)
+	done()
+
+
+## THE CARD POOLS ARE WRITTEN ONCE, AND THEY ARE ALL OF THEM. CARD_POOLS replaced
+## six copies of the same list; this holds it to the categories the loader
+## actually merges, so a fifth `cards_` pool added to one and not the other is a
+## failure here rather than a pool the Library, the index and the generators
+## quietly never see.
+func _test_the_card_pools_are_every_card_category() -> void:
+	var loader: GDScript = load("res://autoload/ModLoader.gd")
+	var consts: Dictionary = loader.get_script_constant_map()
+	var derived: Array = consts["ARRAY_KEY_FIELDS"].keys().filter(func(k): return str(k).begins_with("cards_"))
+	derived.sort()
+	var listed: Array = consts["CARD_POOLS"].duplicate()
+	listed.sort()
+	check(derived == listed, "CARD_POOLS says %s and the loader merges %s" % [listed, derived])
+	var content: Node = root.get_node("Content")
+	var counted := 0
+	for pool in consts["CARD_POOLS"]:
+		counted += content.registries.get(pool, []).size()
+	check(content.all_cards().size() == counted, "all_cards() should be every card in every pool: %d of %d" % [content.all_cards().size(), counted])
 	done()

@@ -20,7 +20,9 @@ const UIKit := preload("res://scenes/UIKit.gd")
 ## cannot be written to disk. Callers add whatever comes back without caring
 ## which, so every screen with a header inherits the warning.
 static func build(host: Node) -> Control:
-	var bar := _bar(host)
+	var bar := UIKit.plate(5, 0.70)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(_bar(host))
 	if not Save.write_failed:
 		return bar
 	# Loud, permanent, and NOT a modal: a player mid-reading should not have
@@ -37,20 +39,27 @@ static func build(host: Node) -> Control:
 
 static func _bar(host: Node) -> Control:
 	var st: Dictionary = Run.state
-	var bar := UIKit.hbox(14)
+	var bar := UIKit.hbox(9)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var reader: Dictionary = st.get("reader", {})
-	bar.add_child(UIKit.label("%s  %s" % [
-		UIKit.el_glyph(reader.get("el", "")), I18n.reader_field(reader, "name")
-	], 12, UIKit.el_color(reader.get("el", ""))))
+	var el := str(reader.get("el", ""))
+	var icon := UIKit.kind_icon(el, int(17 * UIKit.text_scale), UIKit.el_color(el))
+	if icon != null:
+		bar.add_child(icon)
+	var who := UIKit.label(I18n.reader_field(reader, "name"), 13, UIKit.INK)
+	# Which evening it is, on the hover, and written out on the page a run ends with:
+	# a number nobody reads during it took the width MENU needed.
+	who.tooltip_text = "%s %s. %s" % [I18n.t("Evening no."), st.get("seed", ""),
+		I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again.")]
+	who.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar.add_child(who)
 
 	bar.add_child(_stat(I18n.t("Faith"), str(st.get("faith", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["faith"])))
 	bar.add_child(_stat(I18n.t("Centimes"), str(st.get("coin", 0)), UIKit.GOLD, I18n.t(UIKit.KEYS["centimes"])))
 	bar.add_child(_stat(I18n.t("Mended"), str(st.get("mended", 0)), UIKit.GREEN, ""))
-	# WHICH RUN THIS IS — the difficulty and the seed chosen on the sign screen.
-	# Without them a player halfway up the ladder cannot tell a hard run from an
-	# ordinary one, and a seed handed to somebody else is unverifiable.
+	# WHICH RUN THIS IS. Without it a player halfway up the ladder cannot tell a hard
+	# run from an ordinary one.
 	var level := int(st.get("level", 0))
 	if level > 0:
 		var rung: Dictionary = {}
@@ -59,11 +68,6 @@ static func _bar(host: Node) -> Control:
 				rung = r
 		bar.add_child(_stat(I18n.t("Level"), str(level), UIKit.RED,
 			I18n.t(str(rung.get("text", "")))))
-	var seed_text := str(st.get("seed", ""))
-	if seed_text != "":
-		bar.add_child(_stat(I18n.t("Evening no."), seed_text, UIKit.DIM,
-			I18n.t("Every roll this run makes comes from this. Type it on the sign screen to play it again.")))
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -75,24 +79,11 @@ static func _bar(host: Node) -> Control:
 	# Reads "MARKS (0)" rather than hiding when empty, so it is discoverable as
 	# a thing that fills up rather than appearing from nowhere.
 	bar.add_child(_chip("%s (%d)" % [I18n.t("MARKS"), marks.size()], func(): _show_marks(host)))
-	# An overlay rather than a scene change: looking a rule up mid-reading
-	# should not mean leaving the reading.
-	bar.add_child(_chip(I18n.t("RULES"), func(): _show_rules(host)))
-	bar.add_child(_chip(I18n.t("SETTINGS"), func():
-		Nav.goto_settings(host.scene_file_path)
-	))
-	# THE WAY OUT of a run, and the only route back to the Library, the Minitel,
-	# the mods list and QUIT once one has started. See UIKit.WAY_OUT.
-	#
-	# No confirmation, because there is nothing to confirm: the run is flushed to
-	# disk on the way out and CONTINUE picks it up mid-reading, cards in hand.
-	# That is what the save keeping the fight is for.
-	var way_out := _chip(I18n.t("MENU"), func():
-		Save.flush()
-		Nav.goto_main_menu()
-	)
-	way_out.add_to_group(UIKit.WAY_OUT)
-	bar.add_child(way_out)
+	# Three doors behind one: the rules, the settings and the way out were as big as the
+	# deck, at the top of every screen, all evening.
+	var more := _chip(I18n.t("MENU"), func(): _show_menu(host))
+	more.add_to_group(UIKit.WAY_OUT)
+	bar.add_child(more)
 	return bar
 
 
@@ -114,6 +105,7 @@ static func handle_shortcut(event: InputEvent, host: Node) -> bool:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("parlour_deck") \
 				or event.is_action_pressed("parlour_marks"):
 			_close(open)
+		_scroll_by_key(open, event)
 		# Swallowed either way: an in-run shortcut must not reach the screen
 		# behind a modal. Focus navigation (ui_left, Tab, ...) is routed by the
 		# viewport before _unhandled_input and is unaffected.
@@ -125,6 +117,23 @@ static func handle_shortcut(event: InputEvent, host: Node) -> bool:
 		_show_marks(host)
 		return true
 	return false
+
+
+## The rules are a page with nothing on it to focus, so the arrows turn it. Focus
+## movement takes them first wherever there is something to move to.
+static func _scroll_by_key(layer: Node, event: InputEvent) -> void:
+	var pages := layer.find_children("*", "ScrollContainer", true, false)
+	if pages.is_empty():
+		return
+	var page: ScrollContainer = pages[0]
+	if event.is_action_pressed("ui_down", true):
+		page.scroll_vertical += 60
+	elif event.is_action_pressed("ui_up", true):
+		page.scroll_vertical -= 60
+	elif event.is_action_pressed("ui_page_down", true):
+		page.scroll_vertical += int(page.size.y * 0.9)
+	elif event.is_action_pressed("ui_page_up", true):
+		page.scroll_vertical -= int(page.size.y * 0.9)
 
 
 ## Nodes in this group are the modal layers built by _overlay(). A group rather
@@ -150,11 +159,18 @@ static func _stat(caption: String, value: String, color: Color, tip: String) -> 
 	return row
 
 
+## A chip a finger can find. They are eighteen of a phone's units high, and a finger is
+## twice that: what is pressed is larger than what is drawn, over the bar and under it.
+class Chip extends Button:
+	func _has_point(at: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow_individual(4, 12, 4, 14).has_point(at) if Shape.low() else Rect2(Vector2.ZERO, size).has_point(at)
+
+
 static func _chip(text: String, on_pressed: Callable) -> Control:
-	var b := Button.new()
+	var b := Chip.new()
 	b.text = text
 	b.pressed.connect(on_pressed)
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", int(round((14 if Shape.low() else 13) * UIKit.text_scale)))
 	# The same surface as every other button at three fifths of the treatment:
 	# these sit above the game and should not shout.
 	UIKit.style_button(b, 0.6)
@@ -166,7 +182,8 @@ static func _chip(text: String, on_pressed: Callable) -> Control:
 ## A modal panel over the current screen. Used instead of a scene change so
 ## opening the deck mid-reading can't disturb the reading's own state — the
 ## screen underneath is untouched and simply revealed again on close.
-static func _overlay(host: Node, title: String, build_body: Callable) -> void:
+## `small` is a panel the size of what is in it, in the middle, for a few buttons.
+static func _overlay(host: Node, title: String, build_body: Callable, small := false) -> void:
 	var layer := Control.new()
 	layer.add_to_group(OVERLAY_GROUP)
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -182,7 +199,7 @@ static func _overlay(host: Node, title: String, build_body: Callable) -> void:
 	# ever met does. The scrim was inert, so the only way out with a mouse was
 	# to find the CLOSE button.
 	var scrim := ColorRect.new()
-	scrim.color = Color(0, 0, 0, 0.66)
+	scrim.color = Color(UIKit.CUT, 0.74)
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.gui_input.connect(func(event: InputEvent):
@@ -194,12 +211,14 @@ static func _overlay(host: Node, title: String, build_body: Callable) -> void:
 	var m := UIKit.margin(48)
 	layer.add_child(m)
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UIKit.BG
-	style.set_content_margin_all(18)
-	style.set_border_width_all(1)
-	style.border_color = Color(UIKit.GOLD, 0.4)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UIKit.surface(UIKit.BG, Color(UIKit.GOLD, 0.9), 2, 18, 1.0))
+	UIKit.ruled(panel)
+	if small:
+		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		panel.custom_minimum_size.x = 340 * UIKit.text_scale
+		# Beside the panel is outside it: the margin takes no press.
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(panel)
 
 	var v := UIKit.vbox(10)
@@ -229,42 +248,100 @@ static func _close(layer: Node) -> void:
 		came_from.grab_focus()
 
 
+## What is not about this evening: the rules, the notebook, the settings, and the way out.
+static func _show_menu(host: Node) -> void:
+	_overlay(host, I18n.t("MENU"), func(v: VBoxContainer):
+		# An overlay rather than a scene change: looking a rule up mid-reading should not
+		# mean leaving the reading.
+		v.add_child(UIKit.button(I18n.t("RULES"), func():
+			_close(open_overlay(host))
+			_show_rules(host)))
+		# What is known is what an evening is played with. A new page is marked on the way in.
+		var notebook := UIKit.button(I18n.t("THE NOTEBOOK"), func(): Nav.goto_records(host.scene_file_path))
+		UIKit.unread_dot(notebook)
+		v.add_child(notebook)
+		v.add_child(UIKit.button(I18n.t("SETTINGS"), func(): Nav.goto_settings(host.scene_file_path)))
+		# THE WAY OUT of a run, and the only route back to the Minitel and QUIT once one
+		# has started. No confirmation, because there is nothing to confirm: the run is
+		# flushed to disk and CONTINUE picks it up mid-reading, cards in hand.
+		v.add_child(UIKit.button(I18n.t("LEAVE THE TABLE"), func():
+			Save.flush()
+			Nav.goto_main_menu()))
+		v.add_child(UIKit.block(I18n.t("The evening is kept as it is."), 12, UIKit.DIM)), true)
+
+
 ## The deck, grouped by card so a deck with four copies of one card reads as
 ## "x4" rather than four identical rows you have to count by eye.
 static func _show_deck(host: Node) -> void:
 	_overlay(host, I18n.t("YOUR DECK"), func(v: VBoxContainer):
 		var deck: Array = Run.state.get("deck", [])
-		var counts := {}
-		var first := {}
-		for c in deck:
-			var n: String = c.get("n", "?")
-			counts[n] = int(counts.get(n, 0)) + 1
-			if not first.has(n):
-				first[n] = c
-		v.add_child(UIKit.block(
-			"%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
+		# What you do yourself, and how far this deck has brought it (Rules.grown()).
+		v.add_child(UIKit.block(I18n.reader_field(Run.state["reader"], "rule"), 14, UIKit.INK))
+		var grown := int(Run.run_ctx()["grown"])
+		if grown > 0:
+			var more := UIKit.block(I18n.t("Your gift has grown by %d.") % grown, 14, UIKit.GOLD)
+			more.name = "Grown"
+			v.add_child(more)
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 400)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
-		var fan := HFlowContainer.new()
-		fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fan.add_theme_constant_override("h_separation", 8)
-		fan.add_theme_constant_override("v_separation", 8)
-		scroll.add_child(fan)
-		var names: Array = counts.keys()
-		names.sort()
-		for n in names:
-			var box := UIKit.vbox(2)
-			# Shown, not pressable. These were focusable and did nothing when
-			# pressed, so a keyboard player paging through a ten-card deck met
-			# ten dead stops before reaching CLOSE — which is now what focus
-			# lands on when the overlay opens.
-			box.add_child(UIKit.card_face(first[n], Callable(), true, false))
-			var count_l := UIKit.label("x%d" % counts[n], 12, UIKit.GOLD if counts[n] > 1 else UIKit.DIM)
+		var all := UIKit.vbox(10)
+		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(all)
+		var rule := UIKit.block(I18n.t("Touch a card to read what it does.") if Shape.by_touch else I18n.t("Point at a card to read what it does."), 14, UIKit.INK)
+		rule.name = "Rule"
+		rule.custom_minimum_size.y = 24 * UIKit.text_scale
+		# WHERE EACH OF THEM IS, during a reading: what may still come is what a line is
+		# planned on, and it was a number. By name, so that it does not say what is next.
+		var f: Dictionary = Run.state.get("f", {})
+		if str(Run.state.get("screen", "")) == "read" and not f.is_empty():
+			for part in [[I18n.t("Left to draw"), f["draw"]], [I18n.t("In your hand"), f["hand"] + f["cross"]], [I18n.t("Set aside"), f["disc"]]]:
+				if not part[1].is_empty():
+					all.add_child(UIKit.block("%s · %d" % [part[0], part[1].size()], 13, UIKit.GOLD))
+					all.add_child(UIKit.for_mounts(_fan_of(part[1], rule)))
+		else:
+			all.add_child(UIKit.block("%d %s" % [deck.size(), I18n.t("cards")], 12, UIKit.DIM))
+			all.add_child(UIKit.for_mounts(_fan_of(deck, rule)))
+		v.add_child(rule)
+	)
+
+
+## `cards` side by side by name, each once with how many there are. Pointed at or
+## reached, one says what it does in `rule`.
+static func _fan_of(cards: Array, rule: Label) -> Control:
+	var counts := {}
+	var first := {}
+	for c in cards:
+		var n: String = c.get("n", "?")
+		counts[n] = int(counts.get(n, 0)) + 1
+		if not first.has(n):
+			first[n] = c
+	var fan := HFlowContainer.new()
+	fan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fan.add_theme_constant_override("h_separation", 8)
+	fan.add_theme_constant_override("v_separation", 8)
+	var names: Array = counts.keys()
+	names.sort()
+	for n in names:
+		var box := UIKit.vbox(2)
+		var face := UIKit.card_face(first[n], func(): pass, true)
+		_says_in(face, str(face.get_meta("line", "")).replace("\n", " "), rule)
+		box.add_child(face)
+		# Only when there is more than one: ten of "×1" is ten things to read
+		# that say nothing.
+		if counts[n] > 1:
+			var count_l := UIKit.label("×%d" % counts[n], 13, UIKit.GOLD)
 			count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(count_l)
-			fan.add_child(box)
-	)
+		fan.add_child(box)
+	return fan
+
+
+static func _says_in(thing: Control, text: String, rule: Label) -> void:
+	for said: String in ["mouse_entered", "focus_entered"]:
+		thing.connect(said, func():
+			if is_instance_valid(rule):
+				rule.text = text)
 
 
 ## The same rules the HOW TO PLAY screen shows, from the same function — so
@@ -277,7 +354,7 @@ static func _show_rules(host: Node) -> void:
 	var HowToPlay = load("res://scenes/HowToPlay.gd")
 	_overlay(host, I18n.t("HOW TO PLAY"), func(v: VBoxContainer):
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 420)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
 		var inner := UIKit.vbox(6)
 		inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -295,18 +372,37 @@ static func _show_marks(host: Node) -> void:
 		if marks.is_empty():
 			v.add_child(UIKit.block(I18n.t("Nothing on your hands yet. Rings and marks come from elites, events and the apothecary."), 13, UIKit.DIM))
 			return
+		# EACH AS IT IS DRAWN, and the words of the one you are on: a box a name each was
+		# a table of twenty-one lines, and nothing on it looked like what is on the hand.
 		var scroll := UIKit.scroll()
-		scroll.custom_minimum_size = Vector2(0, 360)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(scroll)
-		var list := UIKit.vbox(6)
-		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(list)
+		var all := HFlowContainer.new()
+		all.name = "Worn"
+		all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		all.add_theme_constant_override("h_separation", 10)
+		all.add_theme_constant_override("v_separation", 10)
+		scroll.add_child(UIKit.for_mounts(all))
+		var rule := UIKit.vbox(2)
+		rule.name = "Rule"
+		rule.custom_minimum_size.y = 58 * UIKit.text_scale
+		var called := UIKit.block("", 20, UIKit.GOLD)
+		var does := UIKit.block("", 16, UIKit.INK)
+		rule.add_child(called)
+		rule.add_child(does)
+		var Table = load("res://scenes/Table.gd")
+		var side := (54.0 if Shape.low() else 74.0) * UIKit.text_scale
 		for mk in marks:
-			var el = mk.get("el")
-			var col: Color = UIKit.el_color(el) if el != null and el != "" else UIKit.GOLD
-			list.add_child(UIKit.panel_button([
-				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "n", str(mk.get("n", ""))), 15, col],
-				[str(mk.get("kind", "")), 10, UIKit.DIM],
-				[I18n.content("mark/" + Art.slug(str(mk.get("n", ""))), "text", str(mk.get("text", ""))), 12, UIKit.INK],
-			], func(): pass, true))
+			var id := "mark/" + Art.slug(str(mk.get("n", "")))
+			var name_ := I18n.content(id, "n", str(mk.get("n", "")))
+			var text := I18n.content(id, "text", str(mk.get("text", "")))
+			var tile := UIKit.panel_button([Table.token(mk, side)], func(): pass, true)
+			tile.size_flags_horizontal = Control.SIZE_FILL
+			_says_in(tile, name_, called)
+			_says_in(tile, text, does)
+			if called.text == "":
+				called.text = name_
+				does.text = text
+			all.add_child(tile)
+		v.add_child(rule)
 	)

@@ -36,7 +36,8 @@ func _ready() -> void:
 	m.add_child(outer)
 	UIKit.page_column(outer)
 
-	outer.add_child(UIKit.block(I18n.t("HOW TO PLAY"), 26, UIKit.GOLD))
+	outer.add_child(UIKit.page_head(I18n.t("HOW TO PLAY"), _back, [UIKit.button(I18n.t("CREDITS"), func():
+		get_tree().change_scene_to_file("res://scenes/Credits.tscn"))]))
 
 	_scroll = UIKit.scroll()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -48,20 +49,42 @@ func _ready() -> void:
 	_scroll.add_child(v)
 	build_into(v)
 
-	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
-	actions.add_child(UIKit.button(I18n.t("CREDITS"), func():
-		get_tree().change_scene_to_file("res://scenes/Credits.tscn")
-	))
-	outer.add_child(actions)
-	UIKit.focus_first(self)
+	UIKit.focus_first(v, self)
 
 
 ## Fills `v` with the whole explanation. Shared with the in-run overlay
 ## (RunHeader), so the rules a player reads mid-reading cannot drift from the
 ## ones on the menu — they are the same function.
 static func build_into(v: VBoxContainer) -> void:
-	render_sections(v, sections())
+	# FIVE SENTENCES, and the rest folded under its headings, one open at a time. It was
+	# eleven hundred words in one roll, which is what nobody reads before playing.
+	for line in _in_short():
+		v.add_child(UIKit.block(line, 17, UIKit.INK))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	v.add_child(gap)
+	var bodies: Array[Control] = []
+	for section in sections():
+		var body := UIKit.vbox(6)
+		body.visible = false
+		render_sections(body, [["", section[1]]])
+		var heading := UIKit.button(str(section[0]), func():
+			for other in bodies:
+				other.visible = other == body and not body.visible)
+		UIKit.quiet(heading, 18)
+		v.add_child(heading)
+		v.add_child(body)
+		bodies.append(body)
+
+
+static func _in_short() -> Array[String]:
+	return [
+		I18n.t("Somebody sits down: fill their composure before your readings with them run out."),
+		I18n.t("Lay cards from left to right, spending energy, then READ IT."),
+		I18n.t("The order counts: most cards look at what was said before them."),
+		I18n.t("Their sign and their work each change one rule: read those two first."),
+		I18n.t("One who leaves as they came is the end of the run."),
+	]
 
 
 ## Renders [heading, [lines]] pairs. Shared with the credits screen, which is
@@ -70,8 +93,11 @@ static func render_sections(v: VBoxContainer, list: Array) -> void:
 	for section in list:
 		var sp := Control.new()
 		sp.custom_minimum_size.y = 10
-		v.add_child(sp)
-		v.add_child(UIKit.block(str(section[0]), 13, UIKit.GOLD))
+		if str(section[0]) != "":
+			v.add_child(sp)
+			v.add_child(UIKit.block(str(section[0]), 13, UIKit.GOLD))
+		else:
+			sp.free()
 		for line in section[1]:
 			v.add_child(UIKit.block(str(line), 13, UIKit.INK if str(line).begins_with("·") else UIKit.DIM))
 
@@ -81,23 +107,25 @@ static func render_sections(v: VBoxContainer, list: Array) -> void:
 static func sections() -> Array:
 	return [
 		[I18n.t("THE NIGHT"), [
-			I18n.t("Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole."),
+			I18n.t("Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole. One who leaves as they came is the end of the run."),
 			I18n.t("Eight knocks a night, three nights. The last one on the third night is the mayor, and he is not like the others."),
 			I18n.t("Between knocks you take a road: another sitter, the apothecary, or whatever the evening puts in front of you."),
+			I18n.t("Taking the hour off is allowed, and it is not free: whoever you leave outside talks, and everyone after them has a little more to be moved, until the end of the run. The apothecary puts his prices up a little each time you buy."),
 			I18n.t("The evening runs on a clock, and the whole of it is on the left of the map: half-hourly from eight until half past eleven, with who has already been, who is at the door now, and the shape of what is still to come. Plan against it — the mayor is always the last half-hour of the third night."),
 		]],
 		[I18n.t("ONE READING"), [
 			I18n.t("You draw a hand. You lay cards left to right, spending energy, and then you READ IT — they are spoken as one sentence, in the order you laid them."),
 			I18n.t("THE ORDER IS THE WHOLE GAME. Most cards pay attention to what came before them, and a card laid in the wrong place is worth a fraction of the same card laid in the right one."),
+			I18n.t("A card with a ? has never been said. Say it once and you know what it does, in every run after."),
 			I18n.t("Energy comes back in full every reading. Your hand does not: whatever is left is discarded and you draw fresh."),
 			I18n.t("Nothing is committed until you read it. The composure bar shows what the cards on the table would do before you do it — gold for what reaches them, violet for what their denial eats first — and TAKE IT BACK returns the last card you laid, with its energy. What you cannot undo is the reading."),
 			I18n.t("Reading it out shows you the working: every card, the link it made, and what it paid. Any key skips it."),
 		]],
 		[I18n.t("THE WHEEL"), _wheel_lines()],
 		[I18n.t("WHAT THEY WILL NOT SAY"), [
-			I18n.t("Every sitter carries their sign's denial — one named thing it does to every reading you give them. Some of them hold off the first points of anything you say, like a wall; some cut a reading in half; some refuse to hear the same sign twice."),
+			I18n.t("Every sitter carries their sign's denial — one named thing it does to every reading you give them. Some of them hold off the first points of anything you say, like a wall; some cut a card in half; some refuse to hear the same element twice."),
 			I18n.t("It is written under their name before you start. Read it first: it is usually the difference between a good deck and a good night."),
-			I18n.t("A card that PIERCES ignores denial entirely."),
+			I18n.t("A card that PIERCES goes straight through a wall. Every other denial still works on it."),
 		]],
 		[I18n.t("THE WORDS ON A CARD"), _glossary_lines()],
 		[I18n.t("THE FOUR ELEMENTS"), _element_lines()],
@@ -138,8 +166,8 @@ static func _wheel_lines() -> Array:
 		I18n.t("The elements run in a ring, and each card's place on it is measured against the card before:"),
 		"· " + loop,
 		I18n.t("Following the ring forward is a TURN. Saying the same element again is SAME. Going backwards is BACK, and jumping across is a BREAK."),
-		I18n.t("A card that reads \"+4 more if it follows △\" wants the card before it to have carried that element. That is what you are arranging when you decide the order."),
-		I18n.t("A card matching the sitter's own element is always worth a little more."),
+		I18n.t("A card that reads \"+4 more if it follows FIRE\" wants the card before it to have carried that element. That is what you are arranging when you decide the order."),
+		I18n.t("A card of the same element as the sitter's sign is always worth 2 more."),
 	]
 
 
@@ -192,8 +220,9 @@ func _back() -> void:
 ## would put a focus ring on a block of text and still not scroll it.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_back()
+		# First: going back takes this screen out of the tree, and it has no viewport after.
 		get_viewport().set_input_as_handled()
+		_back()
 		return
 	if _scroll == null:
 		return

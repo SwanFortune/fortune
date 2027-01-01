@@ -27,12 +27,12 @@
       "fx": "opener3"
     },
     "THE SCHOOLTEACHER": {
-      "t": "Saying the same sign twice in a row restores +3.",
+      "t": "Saying the same element twice in a row restores +3.",
       "fl": "She marks your work.",
       "fx": "steady3"
     },
     "THE BUTCHER": {
-      "t": "Every reading pays 3 centimes.",
+      "t": "Every reading that is not enough pays 3 centimes.",
       "fl": "He pays by weight.",
       "fx": "coin3"
     },

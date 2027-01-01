@@ -46,17 +46,21 @@ func _test_english_is_passthrough() -> void:
 	done()
 
 
-## The double-quoted literal directly inside an I18n.t( call — the same narrow
-## rule the template's scraper uses, and deliberately the same narrowness: a
+## The double-quoted literal directly inside an I18n.t( call, on the same line
+## or the next — the same narrow rule the template's scraper uses, and deliberately the same narrowness: a
 ## computed argument is a key from data, covered by the content half.
 func _t_literals(text: String) -> Array[String]:
 	var out: Array[String] = []
+	# The opening quote may be on the next line — see the template's scraper,
+	# which missed every such call. Found here by a pattern rather than by the
+	# same loop, so the two still disagree if either is wrong.
+	var opener := RegEx.create_from_string("I18n\\.t\\(\\s*\"")
 	var at := 0
 	while true:
-		var call_at := text.find("I18n.t(\"", at)
-		if call_at < 0:
+		var m := opener.search(text, at)
+		if m == null:
 			break
-		var i := call_at + 8
+		var i := m.get_end()
 		var s := ""
 		while i < text.length():
 			var c := text[i]
@@ -152,6 +156,27 @@ func _test_french_translates() -> void:
 	done()
 
 
+## A RULE SAYS THE SAME NUMBER IN BOTH LANGUAGES. Three marks were raised to +5 and went on
+## promising +1 and +2 in French, and nothing in the suite read both sides.
+func _test_numbers_survive_translation() -> void:
+	var pack: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))
+	var digits := RegEx.create_from_string("\\d+")
+	var told := func(s: String) -> Array:
+		var all: Array = digits.search_all(s).map(func(m): return m.get_string())
+		all.sort()
+		return all
+	var read := 0
+	for key: String in pack["_source"]:
+		var ours := str(pack["locale_fr"].get(key, ""))
+		# A figure of speech: "the N°1 reason" is "la première raison".
+		if ours == "" or key == "reader/aries/line":
+			continue
+		read += 1
+		check(told.call(str(pack["_source"][key])) == told.call(ours), "%s says '%s' and in French '%s'" % [key, pack["_source"][key], ours])
+	check(read > 500, "only %d lines were compared" % read)
+	done()
+
+
 ## The whole point of source-string-as-key: a string nobody has translated
 ## yet must render as readable English, never as a bare identifier.
 func _test_untranslated_falls_back_to_english() -> void:
@@ -208,7 +233,7 @@ func _test_template_covers_runtime_ids() -> void:
 	# literal) and not the hand list. A French player read "Bases · basic". The
 	# vocabulary lives in the cards, so the check has to come from the cards too;
 	# a list typed here would be the same kind of thing that failed.
-	for pool in ["cards_basics", "cards_chroma", "cards_minor", "cards_arcana"]:
+	for pool in content.CARD_POOLS:
 		for c in content.registries.get(pool, []):
 			# Deduplicated: there are four rarity words and sixty cards, and a
 			# failure that names "ui/basic" eight times has spent its whole
@@ -406,3 +431,51 @@ func _remove_dir(path: String) -> void:
 		name = d.get_next()
 	d.list_dir_end()
 	DirAccess.remove_absolute(path)
+
+
+## NO SENTENCE REACHES THE SCREEN WITHOUT GOING THROUGH I18n. The check above
+## sees every literal handed to I18n.t(); it cannot see a literal that never is.
+## The main menu's subtitle went straight into UIKit.block() as English, and was
+## the first line a French player read. This looks for exactly that: a literal
+## with a word in it, passed straight to UIKit.block/label/button. A literal
+## with no word — "x%d", a count — is not a sentence and passes.
+##
+## NOT COVERED, and said rather than implied: English carried in data or built
+## into an array before it is shown (the map's ELITE tag was that shape).
+func _test_no_raw_sentence_reaches_a_label() -> void:
+	var direct := RegEx.create_from_string("UIKit\\.(block|label|button)\\(\\s*\"([^\"]*)\"")
+	var word := RegEx.create_from_string("[A-Za-z]{3,}")
+	var raw: Array[String] = []
+	for path in _gd_files("res://scenes"):
+		var text := _code_only(FileAccess.get_file_as_string(path))
+		for m in direct.search_all(text):
+			if word.search(m.get_string(2)) != null:
+				raw.append("%s: \"%s\"" % [path.get_file(), m.get_string(2)])
+	check(raw.is_empty(), "%d sentence(s) go to the screen without I18n.t(): %s" % [raw.size(), ", ".join(raw)])
+	done()
+
+
+## EVERY WORD THE LEDGER READS OUT. They are made in Rules.gd, one or several to a
+## card, and the screen looked the whole string up: "opens · past denial" is in no
+## locale, so the screen that explains the score was half in English.
+func _test_the_ledger_has_words() -> void:
+	var content: Node = root.get_node("Content")
+	var run: Node = root.get_node("Run")
+	var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))["locale_fr"]
+	var said := {}
+	run.state = run.fresh()
+	run.pick_reader(0)
+	var pool: Array = content.cards_basics + content.cards_chroma + content.cards_minor
+	for quirk in content.signs:
+		run.start_fight({"sitter": content.sitters[0], "quirk": quirk, "kind": "normal"})
+		var f: Dictionary = run.state["f"]
+		for i in range(0, pool.size() - 3, 2):
+			f["cross"] = pool.slice(i, i + 4)
+			for row in root.get_node("Rules").simulate(run.run_ctx(), f)["rows"]:
+				for word in [str(row["link"])] + Array(str(row["note"]).split(" · ")):
+					if word not in ["", "flat"]:
+						said[word] = true
+	check(said.size() >= 9, "the hands tried should say most of them, said %s" % [said.keys()])
+	for word in said:
+		check(str(fr.get("ui/" + word, "")) != "", "'%s' is read out and has no French" % word)
+	done()

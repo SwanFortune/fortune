@@ -1,12 +1,11 @@
-## Autoload. The prototype's own vector icons, rasterised at whatever size and
-## colour is asked for.
+## Autoload. Vector icons, rasterised at whatever size and colour is asked for.
 ##
-## The line art for every element, sign, planet and card archetype comes from
-## the source (EL_ART, SIGN_ART, PLANET_ART, ARCH in Parlour v23.dc.html). The
-## △▽◇□ text glyphs are only the character fallback, and only where an icon is
-## missing.
+## The signs, planets and card archetypes are the prototype's line art (SIGN_ART,
+## PLANET_ART, ARCH in Parlour v23.dc.html). The elements and who is at the door are
+## woodcuts, filled and gouged like the cards. The △▽◇□ text glyphs are only the
+## character fallback, and only where an icon is missing.
 ##
-## The path data is in data/base/icons.json, verbatim. Nothing here interprets
+## The path data is in data/base/icons.json. Nothing here interprets
 ## it: an icon is wrapped in a 24x24 SVG document and handed to
 ## Image.load_svg_from_string(), which is Godot's own renderer. That has three
 ## consequences worth having:

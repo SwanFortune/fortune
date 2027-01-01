@@ -1,14 +1,13 @@
-## The Minitel terminal. Dial 3615, type four letters, press ENVOI.
+## The Minitel terminal. Dial 3615, type a code, press ENVOI.
 ##
 ## The screen is a thin shell over autoload/Minitel.gd — it composes what the
 ## player typed, hands it to submit(), and prints what comes back. It holds no
 ## rules of its own on purpose: the tests drive Minitel directly, so anything
 ## that lived here would be untested by construction.
 ##
-## The player types the PREFIX too, rather than it being printed on the case as
-## decoration. Minitel.submit() refuses a wrong prefix with its own line, and a
-## refusal nobody can trigger is not worth having; more to the point, dialling
-## 3615 is the half of the gesture people remember.
+## The PREFIX is a field and not decoration on the case, so that another number can be
+## tried and refused; it is dialled already, because what a player came to type is the
+## code, and four digits before every one of them was a toll.
 extends Control
 
 ## Loaded by path, not by `class_name` — see autoload/Content.gd's header.
@@ -16,30 +15,35 @@ const UIKit := preload("res://scenes/UIKit.gd")
 const Table := preload("res://scenes/Table.gd")
 
 ## The terminal's own palette, local to this screen. Everything else in the
-## game is ink-on-dark parchment; a Minitel was a cathode tube in a beige box,
-## and it should not look like the rest of the parlour.
-const SCREEN_BG := Color(0.04, 0.06, 0.05)
-const PHOSPHOR := Color(0.63, 0.94, 0.68)
-const PHOSPHOR_DIM := Color(0.63, 0.94, 0.68, 0.45)
+## game is ink-on-dark parchment; this is lit from inside, by whatever runs in it.
+const PHOSPHOR := Color(0.62, 0.95, 0.78)
+const PHOSPHOR_DIM := Color(0.62, 0.95, 0.78, 0.5)
 const PHOSPHOR_WARN := Color(0.95, 0.78, 0.42)
 
-## Roughly the width of a Minitel 1B's screen at this font size. See _build().
-const COLUMN_WIDTH := 600
-
-## The case around the tube. The screen had a green rectangle on it and nothing
-## else, which is a terminal emulator; the machine itself — the beige box, the
-## bezel, the curved dark glass, the scan lines and the little red light that
-## says it is on — is most of what anyone remembers about a Minitel, and it was
-## the one thing the game draws on the parlour table (see scenes/Table.gd) and
-## did not draw on the screen named after it.
-const TUBE_HEIGHT := 150
-const CASE_PAD := 26
-const CASE_FOOT := 30
-const CASE := Color(0.42, 0.39, 0.33)
-const CASE_LIT := Color(0.50, 0.46, 0.39)
-const CASE_SHADE := Color(0.27, 0.25, 0.21)
-const BEZEL := Color(0.13, 0.12, 0.10)
-const POWER_LED := Color(0.92, 0.30, 0.22)
+## The machine itself, a picture (room/minitel_front, art/ink/room.py) with a
+## dark tube the game prints on. Where the glass is in it comes from the same drawing,
+## by way of layout.json.
+##
+## Over it lies room/minitel_glow: the sap and the caps, alone, on black. The
+## machine is alive, and this is how it says so (sap.gdshader): the light runs from
+## the roots up to the caps, which open one after another, and all of it runs brighter
+## while a page is coming in.
+const MACHINE_HEIGHT := 652.0
+const GLOW_REST := 0.20
+const GLOW_FULL := 0.46
+## How many times brighter it is as a page comes in.
+const GLOW_BUSY := 1.7
+const SPORES := 10
+## How tall a picture is on the glass, and the squares it is made of.
+const PICTURE_HEIGHT := 170.0
+const PICTURE_CELL := 3.0
+const GLASS_PAD := 20.0
+## How round the roots make the corners of the glass.
+const GLASS_ROUND := 46.0
+## What there is to press, beside the machine rather than under it.
+const PANEL_WIDTH := 430
+## The last few found are keys; older ones are in the directory.
+const UNTRIED_SHOWN := 6
 
 var _return_scene: String = "res://scenes/MainMenu.tscn"
 
@@ -50,8 +54,26 @@ var _last: Dictionary = {}
 var _prefix_field: LineEdit
 var _code_field: LineEdit
 
+## Which page of the last answer is on the tube.
+var _page := 0
+## Whether the next fill of the tube prints at the line's speed: only when
+## something new arrives, never when the screen is merely rebuilt.
+var _arriving := false
+var _lines_box: VBoxContainer
+var _page_mark: Label
+var _keys: Dictionary = {}
+var _print_tween: Tween
+## 0..1, how far the ring a new page makes on the glass has spread.
+var _ring := 1.0
+var _skin: Control
+var _glow: TextureRect
+var _motes: Control
+var _drawn := -1
+
 
 func _ready() -> void:
+	if Nav.minitel_return_scene != "":
+		_return_scene = Nav.minitel_return_scene
 	_build()
 
 
@@ -64,40 +86,55 @@ func _build() -> void:
 	var m := UIKit.margin(32)
 	root.add_child(m)
 
-	# Centred, and CAPPED IN WIDTH. Every other screen in the game fills the
-	# window because it is showing a hand or a list that wants the room; this
-	# one is a single object sitting on a sideboard, and stretched across a
-	# 1152px window the tube read as a banner rather than as a screen. The cap
-	# is what makes it look like a machine.
-	var page := UIKit.vbox(0)
-	page.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	m.add_child(page)
-	var outer := UIKit.vbox(12)
-	outer.custom_minimum_size.x = COLUMN_WIDTH
-	outer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(outer)
+	var row := UIKit.hbox(14 if Shape.low() else 36)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.add_child(row)
+	# As wide as the panel leaves it. A picture wider than that goes off to the left,
+	# branches first: it pushed the keys off the right of the window instead.
+	var machine := _terminal()
+	var berth := Control.new()
+	var panel := 300 if Shape.low() else PANEL_WIDTH
+	berth.custom_minimum_size = Vector2(minf(machine.custom_minimum_size.x,
+		float(ProjectSettings.get_setting("display/window/size/viewport_width")) - 64.0 - 36.0 - PANEL_WIDTH), machine.custom_minimum_size.y)
+	berth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	berth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	machine.position.x = berth.custom_minimum_size.x - machine.custom_minimum_size.x
+	if Shape.low():
+		# On a phone, close to the glass: the roots and the keyboard run off.
+		var glass: Control = machine.find_child("Glass", true, false)
+		berth.custom_minimum_size = Vector2(518, 452)
+		berth.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		berth.clip_contents = true
+		machine.position = berth.custom_minimum_size * Vector2(0.5, 0.48) - (glass.position + glass.size * 0.5)
+	berth.add_child(machine)
+	row.add_child(berth)
+
+	var plate := UIKit.plate()
+	plate.custom_minimum_size.x = panel
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(plate)
+	var outer := UIKit.vbox(14)
+	plate.add_child(outer)
 
 	outer.add_child(UIKit.block(I18n.t("MINITEL"), 26, UIKit.GOLD))
-	outer.add_child(UIKit.block(
-		I18n.t("It hums on the sideboard where the telephone used to be. Someone left the bill unpaid and it never stopped working."),
-		12, UIKit.DIM))
-
-	outer.add_child(_terminal())
+	# A phone has not the height for the story and a row of codes.
+	if not Shape.low():
+		outer.add_child(UIKit.block(
+			I18n.t("It took root on the sideboard, where the telephone used to be. Nobody paid the bill, and it never stopped growing."),
+			12, UIKit.DIM))
 	outer.add_child(_composer())
-	outer.add_child(_log())
+	outer.add_child(_function_keys())
+	var found := _found()
+	if found != null:
+		outer.add_child(found)
 
 	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
+	actions.add_child(UIKit.button(I18n.t("HANG UP"), _back))
 	outer.add_child(actions)
 
-	# The PREFIX field, not the code and not the first button. The player came
-	# here to type, and the gesture is "dial 3615, then four letters" — landing
-	# on the second half of it means typing a code and being refused for a
-	# prefix you were never put in front of.
-	if _prefix_field != null:
-		_prefix_field.call_deferred("grab_focus")
-	elif _code_field != null:
+	# The CODE: the number before it is dialled already.
+	if _code_field != null:
 		_code_field.call_deferred("grab_focus")
 	else:
 		UIKit.focus_first(self)
@@ -109,31 +146,156 @@ func _build() -> void:
 ## the service's own idle line, so the screen is never a blank rectangle the
 ## player has to guess at.
 func _terminal() -> Control:
+	var front: Dictionary = Table.layout().get("minitel_front", {})
+	var shape: Array = front.get("size", [1010, 1040])
+	var part: Array = front.get("glass", [0.18, 0.15, 0.64, 0.45])
 	var stack := Control.new()
-	stack.custom_minimum_size.y = TUBE_HEIGHT + CASE_PAD * 2 + CASE_FOOT
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tall := MACHINE_HEIGHT if not Shape.low() else 740.0
+	stack.custom_minimum_size = Vector2(tall * float(shape[0]) / float(shape[1]), tall)
+	var glass := Rect2(
+		Vector2(part[0], part[1]) * stack.custom_minimum_size, Vector2(part[2], part[3]) * stack.custom_minimum_size)
 
-	# The machine, drawn behind the text. A plain Control rather than a
-	# PanelContainer with a StyleBox: a StyleBox can do a rounded beige box and
-	# cannot do scan lines, a curved glass edge or a power light, and those are
-	# the three things that make it a Minitel rather than a green rectangle.
+	var body := TextureRect.new()
+	body.texture = Art.room_texture("minitel_front")
+	body.set_anchors_preset(Control.PRESET_FULL_RECT)
+	body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	body.stretch_mode = TextureRect.STRETCH_SCALE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(body)
+	_glow = _sap()
+	if _glow != null:
+		stack.add_child(_glow)
+	stack.add_child(_spores())
+
+	var tube := Control.new()
+	tube.name = "Glass"
+	tube.position = glass.position
+	tube.size = glass.size
+	tube.clip_contents = true
+	tube.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(tube)
+
+	_lines_box = UIKit.vbox(0)
+	_lines_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines_box.position = Vector2(GLASS_PAD, GLASS_PAD)
+	_lines_box.size.x = glass.size.x - GLASS_PAD * 2.0
+	tube.add_child(_lines_box)
+
+	# The surface of the glass, over what is printed on it.
 	var skin := Control.new()
 	skin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skin.draw.connect(func(): _draw_case(skin))
-	skin.resized.connect(func(): skin.queue_redraw())
-	stack.add_child(skin)
+	skin.draw.connect(func(): _draw_glass(skin))
+	tube.add_child(skin)
+	_skin = skin
 
-	var pad := MarginContainer.new()
-	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "top", "right"]:
-		pad.add_theme_constant_override("margin_" + side, CASE_PAD + 12)
-	pad.add_theme_constant_override("margin_bottom", CASE_PAD + CASE_FOOT + 12)
-	stack.add_child(pad)
+	# Which page this is, in the corner of the glass, the way a Minitel printed it.
+	_page_mark = UIKit.label("", 12, PHOSPHOR_DIM)
+	_page_mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_page_mark.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_page_mark.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_page_mark.offset_right = -GLASS_PAD - 6.0
+	_page_mark.offset_bottom = -12.0
+	tube.add_child(_page_mark)
+	_fill_tube()
+	return stack
 
-	var v := UIKit.vbox(2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+## What shines on the machine, added over it. Null when there is none to add — or
+## when somebody has painted the machine and not its light: one drawing's glow on
+## another drawing's bark would be lines of light in the wrong places.
+func _sap() -> TextureRect:
+	var tex := Art.room_texture("minitel_glow")
+	if tex == null or not one_hand(Art.path_of("room/minitel_front"), Art.path_of("room/minitel_glow")):
+		return null
+	var g := TextureRect.new()
+	g.name = "Sap"
+	g.texture = tex
+	g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sap := ShaderMaterial.new()
+	sap.shader = load("res://assets/shaders/sap.gdshader")
+	sap.set_shader_parameter("rest", GLOW_FULL if UIKit.motion_off() else GLOW_REST)
+	sap.set_shader_parameter("full", GLOW_FULL)
+	g.material = sap
+	return g
+
+
+## Everything on the machine that lives by itself, on the world's own drawings.
+func _process(_delta: float) -> void:
+	if Feel.drawing == _drawn or UIKit.motion_off():
+		return
+	_drawn = Feel.drawing
+	if is_instance_valid(_glow):
+		(_glow.material as ShaderMaterial).set_shader_parameter("clock", fposmod(Feel.held(Feel.world), 3600.0))
+	if is_instance_valid(_motes):
+		_motes.queue_redraw()
+
+
+## Whether two pictures come from the same place: both drawn, or both rendered.
+static func one_hand(a: String, b: String) -> bool:
+	return a.get_extension() == b.get_extension()
+
+
+## What the caps let go of: a few cut stars, rising off the top and turning over.
+func _spores() -> Control:
+	var c := Control.new()
+	c.name = "Spores"
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UIKit.motion_off():
+		return c
+	_motes = c
+	c.draw.connect(func():
+		var now := Feel.held(Feel.world)
+		for i in SPORES:
+			var life := fposmod(now / (7.0 + i % 3) + i * 0.37, 1.0)
+			# From under the caps, on the left of the case and on the right.
+			var from := Vector2(0.20 + 0.026 * (i % 6), 0.10) if i < 6 else Vector2(0.67 + 0.035 * (i % 4), 0.11)
+			var at := (from + Vector2(0.02 * sin(now * 0.7 + i * 2.1), -0.17 * life)) * c.size
+			# They swell and shrink, and never fade: they are cut out.
+			var r := (3.4 + (i % 3) * 1.4) * sin(PI * life)
+			if r < 0.6:
+				continue
+			var star := PackedVector2Array()
+			for k in 8:
+				star.append(at + Vector2.from_angle(PI * 0.25 * k + now * 0.6 + i) * r * (1.0 if k % 2 == 0 else 0.36))
+			c.draw_colored_polygon(star, PHOSPHOR))
+	return c
+
+
+## The pond, touched: a ring spreads over the glass, and the sap runs bright and
+## settles. Played when a page comes in.
+func _stir() -> void:
+	if UIKit.motion_off():
+		return
+	_ring = 0.0
+	var t := UIKit.bound_tween(_skin)
+	t.tween_method(func(v: float):
+		_ring = v
+		_skin.queue_redraw(), 0.0, 1.0, UIKit.dur(1.3)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _glow != null:
+		_glow.modulate.a = GLOW_BUSY
+		UIKit.bound_tween(_glow).tween_property(_glow, "modulate:a", 1.0, UIKit.dur(1.6))
+		(_glow.material as ShaderMaterial).set_shader_parameter("since", fposmod(Feel.held(Feel.world), 3600.0))
+
+
+## Prints the current page on the tube — and nothing else on the screen, so a
+## key pressed to turn the page keeps its focus (see CLAUDE.md on rebuilding a
+## panel from a control's own signal).
+func _fill_tube() -> void:
+	if _lines_box == null or not is_instance_valid(_lines_box):
+		return
+	if _print_tween != null and _print_tween.is_valid():
+		_print_tween.kill()
+	for c in _lines_box.get_children():
+		c.queue_free()
+	var printed: Array[Label] = []
+	var shown := _picture()
+	if shown != null:
+		_lines_box.add_child(shown)
 	for line in _screen_lines():
 		# An empty line in a service's text is a deliberate blank row, and a
 		# Label with no text collapses to nothing — so it becomes a spacer of
@@ -141,12 +303,57 @@ func _terminal() -> Control:
 		if str(line[0]) == "":
 			var sp := Control.new()
 			sp.custom_minimum_size.y = 14
-			v.add_child(sp)
+			_lines_box.add_child(sp)
 		else:
-			v.add_child(UIKit.block(str(line[0]), 15, line[1]))
-	v.add_child(_cursor())
-	pad.add_child(v)
-	return stack
+			var l := UIKit.block(str(line[0]), 15, line[1])
+			l.add_theme_font_override("font", UIKit.font("tube"))
+			l.add_theme_font_size_override("font_size", int(23 * UIKit.text_scale))
+			_lines_box.add_child(l)
+			printed.append(l)
+	_lines_box.add_child(_cursor())
+	_update_keys()
+	if _arriving:
+		_arriving = false
+		_stir()
+		_print(printed)
+
+
+## THE LINE'S SPEED. Every character arrives in order, at Minitel.chars_per_second(),
+## the whole page one stream of text rather than a line at a time. A key press
+## finishes it (see _unhandled_input()); with motion off it is simply there.
+func _print(labels: Array[Label]) -> void:
+	var total := 0
+	for l in labels:
+		total += l.get_total_character_count()
+	if total == 0 or UIKit.motion_off():
+		return
+	for l in labels:
+		l.visible_characters = 0
+	_print_tween = create_tween()
+	_print_tween.tween_method(_show_up_to.bind(labels), 0.0, float(total),
+		UIKit.dur(float(total) / Minitel.chars_per_second()))
+
+
+func _show_up_to(shown: float, labels: Array[Label]) -> void:
+	var left := int(shown)
+	for l in labels:
+		if not is_instance_valid(l):
+			continue
+		var n := l.get_total_character_count()
+		l.visible_characters = clampi(left, 0, n) if left < n else -1
+		left -= n
+
+
+## Whether the tube is still printing. For the tests, and for the key that
+## finishes it.
+func printing() -> bool:
+	return _print_tween != null and _print_tween.is_valid() and _print_tween.is_running()
+
+
+## Everything there is to print, at once.
+func finish_printing() -> void:
+	if printing():
+		_print_tween.custom_step(1e6)
 
 
 ## The block cursor sitting under the last line, blinking. A cathode terminal
@@ -165,89 +372,134 @@ func _cursor() -> Control:
 	return caret
 
 
-## The beige box, the bezel, the glass and the light.
-func _draw_case(c: Control) -> void:
-	var s := c.size
-	if s.x < 40.0 or s.y < 40.0:
-		return
-	var body := Rect2(Vector2.ZERO, s)
-	_rounded(c, body, 12.0, CASE_SHADE)
-	_rounded(c, Rect2(body.position, body.size - Vector2(0, 3)), 12.0, CASE)
-	# The lit top edge, which is what makes moulded plastic read as moulded.
-	c.draw_line(Vector2(14, 2), Vector2(s.x - 14, 2), Color(CASE_LIT, 0.9), 2.0, true)
-
-	# The bezel, then the glass sunk into it.
-	var glass := Rect2(CASE_PAD, CASE_PAD, s.x - CASE_PAD * 2.0, s.y - CASE_PAD - CASE_FOOT)
-	_rounded(c, glass.grow(5.0), 9.0, BEZEL)
-	_rounded(c, glass, 7.0, SCREEN_BG)
-
-	# The phosphor haze, brightest in the middle where the text is.
+## A breath of light in the middle of the glass, its scan lines, and the rings a
+## new page sends across it.
+func _draw_glass(c: Control) -> void:
 	for i in range(6, 0, -1):
-		var f := float(i) / 6.0
-		c.draw_circle(glass.position + glass.size * Vector2(0.5, 0.45),
-			glass.size.x * 0.52 * f, Color(PHOSPHOR, 0.012))
-
-	# Scan lines. Three pixels apart is what reads as a tube rather than as a
-	# hatch pattern, and the alpha has to stay low enough to leave the words
-	# alone — the point is the surface, not the effect.
-	var y := glass.position.y + 1.0
-	while y < glass.end.y:
-		c.draw_line(Vector2(glass.position.x + 2.0, y), Vector2(glass.end.x - 2.0, y),
-			Color(0, 0, 0, 0.16), 1.0)
+		c.draw_circle(c.size * Vector2(0.5, 0.45), c.size.x * 0.5 * float(i) / 6.0, Color(PHOSPHOR, 0.012))
+	var y := 1.0
+	while y < c.size.y:
+		var into := maxf(maxf(GLASS_ROUND - y, y - (c.size.y - GLASS_ROUND)), 0.0)
+		var edge := 3.0 + GLASS_ROUND - sqrt(maxf(GLASS_ROUND * GLASS_ROUND - into * into, 0.0))
+		c.draw_line(Vector2(edge, y), Vector2(c.size.x - edge, y), Color(0, 0, 0, 0.16), 1.0)
 		y += 3.0
-
-	# The corners of the glass, going off into the dark the way a curved tube
-	# does. Four soft wedges rather than a real barrel distortion, which would
-	# need a shader and would be the wrong amount of work for a bezel.
-	for i in 10:
-		var f := float(i) / 10.0
-		var inset := glass.grow(-glass.size.y * 0.42 * f)
-		c.draw_rect(Rect2(glass.position, Vector2(glass.size.x, inset.position.y - glass.position.y)), Color(0, 0, 0, 0.035))
-		c.draw_rect(Rect2(glass.position.x, inset.end.y, glass.size.x, glass.end.y - inset.end.y), Color(0, 0, 0, 0.035))
-
-	# The foot: vents, and the light that says it is on.
-	var foot_y := glass.end.y + 12.0
-	for i in 9:
-		var vx := s.x - CASE_PAD - 8.0 - float(i) * 9.0
-		c.draw_line(Vector2(vx, foot_y), Vector2(vx, foot_y + 9.0), Color(CASE_SHADE, 0.85), 3.0)
-	c.draw_circle(Vector2(CASE_PAD + 6.0, foot_y + 5.0), 6.0, Color(POWER_LED, 0.18))
-	c.draw_circle(Vector2(CASE_PAD + 6.0, foot_y + 5.0), 2.6, POWER_LED)
+	for i in 3:
+		var out := _ring * 1.25 - i * 0.12
+		if _ring < 1.0 and out > 0.0:
+			c.draw_arc(c.size * Vector2(0.5, 0.45), c.size.x * 0.62 * out, 0.0, TAU, 72, Color(PHOSPHOR, 0.22 * (1.0 - _ring) / (i + 1)), 2.0, true)
 
 
-## A filled rounded rectangle. Same construction as scenes/Table.gd's; kept
-## local because this screen is the only thing in the file that needs one.
-func _rounded(c: Control, rect: Rect2, r: float, col: Color) -> void:
-	r = minf(r, minf(rect.size.x, rect.size.y) * 0.5)
-	var pts := PackedVector2Array()
-	const CORNERS := [[PI, 1.5 * PI], [1.5 * PI, TAU], [0.0, 0.5 * PI], [0.5 * PI, PI]]
-	var centres := [
-		rect.position + Vector2(r, r),
-		rect.position + Vector2(rect.size.x - r, r),
-		rect.end - Vector2(r, r),
-		rect.position + Vector2(r, rect.size.y - r),
-	]
-	for i in 4:
-		for j in 7:
-			var a: float = lerpf(CORNERS[i][0], CORNERS[i][1], float(j) / 6.0)
-			pts.append(centres[i] + Vector2(cos(a), sin(a)) * r)
-	c.draw_colored_polygon(pts, col)
-
-
-## [text, colour] rows for the tube.
+## [text, colour] rows for the tube: the page on show.
 func _screen_lines() -> Array:
 	if _last.is_empty():
-		return [
-			[Minitel.SAY_IDLE, PHOSPHOR],
-			["", PHOSPHOR],
-			[Minitel.SAY_FORMAT, PHOSPHOR_DIM],
-		]
+		var all := Minitel.directory()
+		if all.is_empty():
+			return [[Minitel.SAY_IDLE, PHOSPHOR], ["", PHOSPHOR], [Minitel.SAY_FORMAT, PHOSPHOR_DIM]]
+		# What has not been tried yet is lit; the rest is there to go back to.
+		var dialled := Minitel.entered()
+		var here := all.slice(_page * Minitel.DIRECTORY_PAGE, (_page + 1) * Minitel.DIRECTORY_PAGE)
+		var out := [[Minitel.SAY_DIRECTORY, PHOSPHOR], ["", PHOSPHOR]]
+		for part in [here.filter(func(c): return not dialled.has(c)), here.filter(func(c): return dialled.has(c))]:
+			if not part.is_empty():
+				out.append([", ".join(part) + ".", PHOSPHOR if not dialled.has(part[0]) else PHOSPHOR_DIM])
+		return out
 	var colour: Color = PHOSPHOR
 	if _last["kind"] == Minitel.UNKNOWN or _last["kind"] == Minitel.BAD_FORMAT:
 		colour = PHOSPHOR_WARN
+	var all: Array = _last.get("pages", [_last["lines"]])
 	var out: Array = []
-	for line in _last["lines"]:
+	for line in all[clampi(_page, 0, all.size() - 1)]:
 		out.append([str(line), colour])
 	return out
+
+
+func _page_count() -> int:
+	if _last.is_empty():
+		return maxi(1, ceili(Minitel.directory().size() / float(Minitel.DIRECTORY_PAGE)))
+	return maxi(1, _last.get("pages", [[]]).size())
+
+
+## The picture on this page, as the tube draws one: in cells, in its own light,
+## from the top down as it comes in. Null when the page has none, or when the id
+## leads to nothing.
+func _picture() -> Control:
+	if not _last.get("kind", "") in [Minitel.OK, Minitel.ALREADY]:
+		return null
+	var ids := Minitel.pictures(str(_last.get("code", "")))
+	if _page >= ids.size() or ids[_page] == "":
+		return null
+	var tex := Art.load_texture(Art.path_of(ids[_page]))
+	if tex == null:
+		return null
+	var r := TextureRect.new()
+	r.name = "Picture"
+	r.texture = tex
+	r.custom_minimum_size.y = PICTURE_HEIGHT
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/videotex.gdshader")
+	mat.set_shader_parameter("light", PHOSPHOR)
+	mat.set_shader_parameter("cell_size", PICTURE_CELL)
+	mat.set_shader_parameter("height", PICTURE_HEIGHT)
+	r.material = mat
+	if _arriving and not UIKit.motion_off():
+		mat.set_shader_parameter("shown", 0.0)
+		UIKit.bound_tween(r).tween_property(mat, "shader_parameter/shown", 1.0, UIKit.dur(1.4))
+	return r
+
+
+# ── the function keys ───────────────────────────────────────────────────
+
+## SOMMAIRE, RETOUR and SUITE, the keys that were printed on every Minitel's
+## keyboard: the start again, the page before, the page after. ENVOI is with the
+## code, where it is pressed.
+func _function_keys() -> Control:
+	var row := UIKit.hbox(8)
+	_keys = {
+		"sommaire": UIKit.button(I18n.t("SOMMAIRE"), _home),
+		"retour": UIKit.button(I18n.t("RETOUR"), _turn.bind(-1)),
+		"suite": UIKit.button(I18n.t("SUITE"), _turn.bind(1)),
+	}
+	for k in ["sommaire", "retour", "suite"]:
+		row.add_child(_keys[k])
+	_update_keys()
+	return row
+
+
+## The page number on the glass, and which keys have somewhere to go. Separate
+## from _fill_tube(): the keys are built after the tube, and refilling it to
+## label them would cut off the page it had just started to print.
+func _update_keys() -> void:
+	var n := _page_count()
+	if _page_mark != null and is_instance_valid(_page_mark):
+		_page_mark.text = "%d/%d" % [_page + 1, n] if n > 1 else ""
+	if _keys.has("suite") and is_instance_valid(_keys["suite"]):
+		_keys["suite"].disabled = _page >= n - 1
+		_keys["retour"].disabled = _page <= 0
+		_keys["sommaire"].disabled = _last.is_empty()
+
+
+## The page before or after, if there is one.
+func _turn(by: int) -> void:
+	var to := clampi(_page + by, 0, _page_count() - 1)
+	if to == _page:
+		return
+	_page = to
+	_arriving = true
+	Audio.play("ui_move")
+	_fill_tube()
+
+
+## Back to the directory's own page.
+func _home() -> void:
+	if _last.is_empty():
+		return
+	_last = {}
+	_page = 0
+	_arriving = true
+	_fill_tube()
 
 
 # ── the keyboard ────────────────────────────────────────────────────────
@@ -255,7 +507,8 @@ func _screen_lines() -> Array:
 func _composer() -> Control:
 	var row := UIKit.hbox(10)
 
-	_prefix_field = _field(4, "3615")
+	_prefix_field = _field(4, Minitel.PREFIX)
+	_prefix_field.text = Minitel.PREFIX
 	# Digits only, and no accidental letters in the tariff prefix: it is a
 	# number you dialled, not a word.
 	_prefix_field.text_changed.connect(func(t: String): _clean(_prefix_field, t, false))
@@ -267,7 +520,8 @@ func _composer() -> Control:
 	)
 	row.add_child(_prefix_field)
 
-	_code_field = _field(Minitel.CODE_LENGTH, "ABCD")
+	_code_field = _field(Minitel.CODE_LONGEST, "CODE")
+	_code_field.custom_minimum_size.x = 110 if Shape.low() else 170
 	_code_field.text_changed.connect(func(t: String): _clean(_code_field, t, true))
 	# Enter sends, because on a Minitel the ENVOI key was the whole interface.
 	_code_field.text_submitted.connect(func(_t: String): _send())
@@ -285,7 +539,8 @@ func _field(length: int, placeholder: String) -> LineEdit:
 	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	e.custom_minimum_size = Vector2(90, 36)
 	e.add_theme_color_override("font_color", PHOSPHOR)
-	e.add_theme_font_size_override("font_size", 18)
+	e.add_theme_font_override("font", UIKit.font("tube"))
+	e.add_theme_font_size_override("font_size", 24)
 	return e
 
 
@@ -311,6 +566,8 @@ func _send() -> void:
 	var prefix := _prefix_field.text
 	var code := _code_field.text
 	_last = Minitel.submit(prefix, code)
+	_page = 0
+	_arriving = true
 	Audio.play("ui_press" if _last["kind"] == Minitel.OK else "ui_move")
 	# A code that took clears the field; a refused one is left in place, so the
 	# player can see the typo rather than retyping from memory.
@@ -322,30 +579,58 @@ func _send() -> void:
 		_code_field.text = code
 		_code_field.caret_column = code.length()
 	_prefix_field.text = prefix
+	# The number is dialled; what the next call needs is its code.
+	if prefix == Minitel.PREFIX:
+		_code_field.call_deferred("grab_focus")
 
 
-# ── what has been dialled ───────────────────────────────────────────────
+# ── what has been found ─────────────────────────────────────────────────
 
-## The player's own history. No hints and no counter of undiscovered codes:
-## "3 of 8 found" turns a secret into a chore, and there is no honest total to
-## print anyway once a mod can add its own.
-func _log() -> Control:
-	var v := UIKit.vbox(4)
-	var seen: Array = Minitel.entered()
-	if seen.is_empty():
-		v.add_child(UIKit.block(I18n.t("You have not dialled anything yet."), 11, UIKit.DIM))
-		return v
-	v.add_child(UIKit.block(I18n.t("SERVICES YOU HAVE REACHED"), 12, UIKit.GOLD))
-	for code in seen:
-		v.add_child(UIKit.block("3615 " + str(code), 12, UIKit.DIM))
+## The codes found and not yet tried, each a key that dials it: a pad has no
+## letters. No counter of the ones still out there: "3 of 8 found" turns a secret
+## into a chore, and there is no honest total once a mod can add its own.
+func _found() -> Control:
+	var dialled := Minitel.entered()
+	var untried := Minitel.directory().filter(func(c): return not dialled.has(c))
+	if untried.is_empty():
+		return null
+	var v := UIKit.vbox(6)
+	v.add_child(UIKit.block(I18n.t("FOUND, NOT TRIED YET"), 12, UIKit.GOLD))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	v.add_child(row)
+	untried.reverse()
+	for code in untried.slice(0, UNTRIED_SHOWN):
+		var b := UIKit.button(code, func():
+			_prefix_field.text = Minitel.PREFIX
+			_code_field.text = code
+			_send())
+		b.tooltip_text = Minitel.note(code)
+		row.add_child(b)
 	return v
 
 
 func _back() -> void:
+	Nav.minitel_return_scene = ""
 	get_tree().change_scene_to_file(_return_scene)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Anything pressed while the tube prints finishes the page first, as
+	# impatience did on the real thing.
+	if printing() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) \
+			and event.is_pressed():
+		finish_printing()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
+		# First: going back takes this screen out of the tree, and it has no viewport after.
+		get_viewport().set_input_as_handled()
 		_back()
+	elif event.is_action_pressed("ui_page_down"):
+		_turn(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_page_up"):
+		_turn(-1)
 		get_viewport().set_input_as_handled()

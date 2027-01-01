@@ -389,7 +389,8 @@ func _rehydrate(st: Dictionary) -> int:
 	# The pick screen (reward / shop / event) holds card offers.
 	var pick = st.get("pick", {})
 	if typeof(pick) == TYPE_DICTIONARY:
-		for opt in pick.get("opts", []):
+		# And the shop behind it, when what is on screen is which card to burn.
+		for opt in pick.get("opts", []) + pick.get("back", {}).get("opts", []):
 			if typeof(opt) == TYPE_DICTIONARY and opt.has("card") and typeof(opt["card"]) == TYPE_DICTIONARY:
 				var c = _relive_card(opt["card"])
 				if c != null:

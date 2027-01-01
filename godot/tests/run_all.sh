@@ -32,6 +32,13 @@ set -u
 GODOT="${GODOT:-$HOME/bin/godot}"
 cd "$(dirname "$0")/.." || exit 2
 
+# A user:// of its own, empty: the suite compares English words and writes saves, so it
+# failed on a machine whose player had chosen French, and wrote over their evening.
+# (Linux only: Godot reads this variable nowhere else.)
+XDG_DATA_HOME="$(mktemp -d)" || exit 2
+export XDG_DATA_HOME
+trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+
 # THE SEED THE WHOLE RUN IS PLAYED ON.
 #
 # Fifty-nine of the suite's runs are started with no seed, on purpose: a

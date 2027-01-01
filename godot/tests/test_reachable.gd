@@ -61,6 +61,7 @@ func _initialize() -> void:
 	await _walk("records", "res://scenes/Records.tscn", func(): pass)
 	await _walk("how to play", "res://scenes/HowToPlay.tscn", func(): pass)
 	await _walk("credits", "res://scenes/Credits.tscn", func(): pass)
+	await _walk("studio", "res://scenes/Studio.tscn", func(): pass)
 	await _walk("sign", "res://scenes/SignSelect.tscn", func(): run.state = run.fresh())
 	await _walk("pick (gift)", "res://scenes/PickScreen.tscn", func():
 		run.state = run.fresh()
@@ -119,7 +120,10 @@ func _walk(label: String, path: String, setup: Callable) -> void:
 		for action in ["ui_left", "ui_up", "ui_right", "ui_down"]:
 			# Focus is put back before each direction so all four are tried from
 			# the same place. Pressing them in sequence would walk away after the
-			# first one and never ask the other three of this control.
+			# first one and never ask the other three of this control. A direction may
+			# have had the page rebuilt under it.
+			if not is_instance_valid(from) or not from.is_inside_tree():
+				break
 			from.grab_focus()
 			await process_frame
 			var press := InputEventAction.new()
@@ -139,6 +143,9 @@ func _walk(label: String, path: String, setup: Callable) -> void:
 
 	var stranded: Array[String] = []
 	for c in here:
+		# Gone while the walk was on — a line that said itself and faded.
+		if not is_instance_valid(c):
+			continue
 		if not seen.has(c.get_instance_id()):
 			stranded.append(_describe(c))
 	if not stranded.is_empty():

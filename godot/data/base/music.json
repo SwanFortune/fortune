@@ -1,61 +1,78 @@
 {
-  "_comment": "THE SCORE AND THE ROOM, added in the port — the prototype had neither, and neither did this until Settings grew the two sliders that drive them. Same shape as sounds.json and the same promise: a missing file is silence, never an error, so the game runs at any point between no music and all of it. `status` is placeholder | wip | final; every track that ships today is a synthesised stand-in (tests/gen_sounds.py) and is meant to be replaced — see docs/SOUND_GUIDE.md, which names the CC0 sources a stock track can come from. `loop` is what separates these from sounds.json: a cue plays until something else replaces it. `fade` is the crossfade in seconds. A cue with no file just does not play.",
+  "_comment": "THE SCORE AND THE ROOM, added in the port — the prototype had neither, and neither did this until Settings grew the two sliders that drive them. Same shape as sounds.json and the same promise: a missing file is silence, never an error, so the game runs at any point between no music and all of it. `status` is placeholder | wip | final; every track that ships today is a synthesised stand-in (tests/gen_music.py) and is meant to be replaced — see docs/SOUND_GUIDE.md, which names the CC0 sources a stock track can come from. `loop` is what separates these from sounds.json: a cue plays until something else replaces it. `fade` is the crossfade in seconds. A cue with no file just does not play. An entry with `with` is a LAYER: it plays while any cue it names does, as loud as whoever is at the table is mended, from `least` of itself (0..1) up to all of itself.",
   "music": {
     "parlour": {
       "kind": "music",
       "status": "placeholder",
-      "gain_db": -14.0,
+      "gain_db": -9.0,
       "loop": true,
       "fade": 2.5,
-      "notes": "The menu and everything outside a run. Slow, sparse, a room with the lamp on and nobody in it yet."
+      "notes": "The menu and everything outside a run. The lamp is on and nobody is in yet: low strings that come and go, and a music box trying its tune."
     },
     "the_evening": {
       "kind": "music",
       "status": "placeholder",
-      "gain_db": -15.0,
+      "gain_db": -10.0,
       "loop": true,
       "fade": 2.5,
-      "notes": "The map: the night's plan in front of you. Walking pace, a little expectant."
+      "notes": "The map: the night's plan in front of you. A plucked string walking, not in a hurry, a little expectant."
     },
     "the_table": {
       "kind": "music",
       "status": "placeholder",
-      "gain_db": -17.0,
+      "gain_db": -13.0,
       "loop": true,
       "fade": 2.0,
-      "notes": "A reading. Quietest of the three — somebody is talking over this and the cards are the event."
+      "notes": "A reading. The quietest: somebody is talking over this and the cards are the event. One long low string and a key now and then."
+    },
+    "the_table_warm": {
+      "kind": "music",
+      "with": [
+        "the_table"
+      ],
+      "least": 0.0,
+      "status": "placeholder",
+      "gain_db": -11.0,
+      "loop": true,
+      "fade": 2.0,
+      "notes": "Comes in over the_table as they are mended, and must be exactly as long as it: the kind third, and the tune, which only sitter_win finishes."
     },
     "the_mayor": {
       "kind": "music",
       "status": "placeholder",
-      "gain_db": -13.0,
+      "gain_db": -10.0,
       "loop": true,
       "fade": 1.5,
-      "notes": "The last half hour of the third night. The only track allowed to be uncomfortable."
+      "notes": "The last half hour of the third night. Uneasy, not frightening: a clock that is a little late, and one note that would rather be its neighbour."
     },
     "after": {
       "kind": "music",
       "status": "placeholder",
-      "gain_db": -14.0,
+      "gain_db": -9.0,
       "loop": true,
       "fade": 3.0,
-      "notes": "The end of a run, win or lose. What is left when the knocking stops."
+      "notes": "The end of a run, win or lose. The knocking has stopped, and the tune comes down the stairs."
     },
     "rain": {
       "kind": "ambience",
       "status": "placeholder",
-      "gain_db": -20.0,
+      "gain_db": -21.0,
       "loop": true,
       "fade": 3.0,
-      "notes": "The default room: rain on the window of a small house in bad weather. Under everything, all night."
+      "notes": "The room: weather on the far side of the glass, a drop off the gutter. Under everything, all night."
     },
     "fire": {
       "kind": "ambience",
+      "with": [
+        "the_table",
+        "the_mayor"
+      ],
+      "least": 0.35,
       "status": "placeholder",
-      "gain_db": -22.0,
+      "gain_db": -21.0,
       "loop": true,
       "fade": 3.0,
-      "notes": "The grate, for the hours indoors. Optional second layer under rain."
+      "notes": "The glow behind whoever is there: embers, close. It burns up as they are mended, as the glow does."
     }
   }
 }

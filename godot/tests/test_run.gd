@@ -136,6 +136,24 @@ func _test_full_encounter_to_resolution() -> void:
 			check(run.state["over"]["head"] != "", "end-of-run screen should be populated")
 	done()
 
+## The last visitor of the third night is followed by the end: the game offered a card for a
+## deck nobody would ever play again.
+func _test_the_last_one_is_followed_by_the_end() -> void:
+	for last: bool in [false, true]:
+		run.state = run.fresh("the last one")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["night"] = 2
+		run.state["step"] = 7 if last else 6
+		run.choose(0)
+		run.win(run.state["f"])
+		var cta := str(run.state["res"]["cta"])
+		run.after_res()
+		check(run.state["screen"] == ("over" if last else "pick"), "step %d led to %s" % [run.state["step"], run.state["screen"]])
+		check((cta == "TAKE SOMETHING FOR IT") != last, "the button said '%s'" % cta)
+	done()
+
+
 ## AN EVENT THAT NAMES A CARD HAS TO NAME A CARD THAT EXISTS.
 ##
 ## An option may say `"card": "Pour The Tea"` instead of carrying a whole copy
@@ -316,8 +334,13 @@ func _test_the_ladder() -> void:
 		check(int(s["turns"]) <= last_turns,
 			"level %s should not give more readings than the rung below it" % rung.get("n"))
 		check(int(s["turns"]) >= 1, "no level may leave an encounter with no readings in it")
-		check(int(s["max"]) >= last_max,
-			"level %s should not ask for less composure than the rung below it" % rung.get("n"))
+		# A rung may ask for less only if that same rung takes something away: a reading out
+		# of five is worth more than one out of seven was, and a card out of the hand with
+		# it, and neither comes in halves. tests/test_evenings.gd plays the top of the
+		# ladder against the bottom, which is where "harder" is measured.
+		var takes: bool = rung.get("fx", {}).has("turns_sub") or rung.get("fx", {}).has("hand_sub")
+		check(int(s["max"]) >= last_max or takes,
+			"level %s asks for less composure than the rung below it, and takes nothing for it" % rung.get("n"))
 		# A rung's fractions must survive the fold. JSON hands every number over
 		# as a float, so a key folded as an amount turns a 1.1 multiplier into 1
 		# — a rung that silently does nothing, which is what this whole ladder was
@@ -387,3 +410,86 @@ func _test_the_ledger_and_the_ending() -> void:
 		check(str(ledger[0].get("said", "")) != "", "the ledger should carry their own closing line")
 	done()
 
+
+## NOTHING OFFERED IS A RING THAT DOES NOTHING. An effect worn once is worn; only an
+## element's marks add up (Run._that_add()).
+func _test_a_mark_offered_does_something() -> void:
+	var content: Node = root.get_node("Content")
+	var the_run: Node = root.get_node("Run")
+	var the_rules: Node = root.get_node("Rules")
+	the_run.state = the_run.fresh("marks")
+	the_run.pick_reader(0)
+	for from: Array in [content.marks, content.relics]:
+		the_run.state["marks"] = []
+		for i in from.size() * 3:
+			var m = the_run.roll_mark() if from == content.marks else the_run.roll_relic()
+			if m == null:
+				break
+			var ctx := {"reader": the_run.state["reader"], "marks": the_run.state["marks"]}
+			var adds := func(x): return str(x.get("fx", "")) == "el" or not the_rules.has(ctx, str(x.get("fx", "")))
+			var left := from.filter(func(x): return not the_run._wears(x) and adds.call(x))
+			check(adds.call(m) or left.is_empty(), "%s was offered to somebody who already has %s" % [m["n"], m.get("fx", "")])
+			the_run.state["marks"].append(m)
+	# And with every effect worn there is still something to hand over.
+	the_run.state["marks"] = content.relics.slice(1)
+	check(the_run.roll_relic() != null, "the last relic is never given")
+	done()
+
+
+## WHAT AN HOUR OFF COSTS, and who pays: everybody after it, the Mayor included, and not
+## for a door a Minitel code opened.
+func _test_a_break_makes_the_next_ones_heavier() -> void:
+	var content: Node = root.get_node("Content")
+	var the_run: Node = root.get_node("Run")
+	the_run.state = the_run.fresh("breaks")
+	the_run.pick_reader(0)
+	var who: Dictionary = content.sitters[0]
+	var before: int = the_run.scale_sitter(who, 1, 0)["max"]
+	var mayor: int = the_run.scale_boss(content.boss)["max"]
+	check(mayor == int(content.boss["max"]), "at level 0 with no break the Mayor is as written, is %d" % mayor)
+	the_run.state["options"] = [{"kind": "break", "rest": content.shop}]
+	the_run.choose(0)
+	check(int(the_run.state["breaks"]) == 1, "the apothecary's hour should count")
+	check(the_run.scale_sitter(who, 1, 0)["max"] > before, "a break should make the next caller heavier")
+	check(the_run.scale_boss(content.boss)["max"] > mayor, "and the Mayor")
+	var secret: Array = content.events.filter(func(e): return bool(e.get("secret", false)))
+	check(not secret.is_empty(), "there should be a secret event")
+	the_run.state["options"] = [{"kind": "break", "rest": secret[0]}]
+	the_run.choose(0)
+	check(int(the_run.state["breaks"]) == 1, "what a code opened should cost nothing")
+	done()
+
+
+func _test_the_apothecary_notices() -> void:
+	var the_run: Node = root.get_node("Run")
+	the_run.state = the_run.fresh("prices")
+	the_run.pick_reader(0)
+	the_run.state["coin"] = 100
+	var burn := func(): return int(the_run.build_shop()["opts"][-1]["cost"])
+	var first: int = burn.call()
+	the_run.state["pick"] = the_run.build_shop()
+	the_run.take_pick(the_run.state["pick"]["opts"].size() - 1)
+	the_run.take_pick(0)
+	check(int(the_run.state["coin"]) == 100 - first, "the first thing should cost what it says")
+	check(burn.call() > first, "and the next one more: %d then %d" % [first, burn.call()])
+	done()
+
+
+## The week's difficulty reaches the last knock too, and a first reading in a hard winter
+## is a short one.
+func _test_the_ladder_reaches_everybody() -> void:
+	var content: Node = root.get_node("Content")
+	var the_run: Node = root.get_node("Run")
+	the_run.state = the_run.fresh("ladder", 5)
+	the_run.pick_reader(0)
+	var b: Dictionary = the_run.scale_boss(content.boss)
+	# What each of his readings has to restore: the hardest week takes one away from him.
+	check(float(b["max"]) / int(b["turns"]) > float(content.boss["max"]) / int(content.boss["turns"]) and int(b["turns"]) < int(content.boss["turns"]), "the Mayor at level 5 is the Mayor at level 0")
+	the_run.start_fight({"kind": "elite", "sitter": the_run.elite_of(content.sitters[0], true), "quirk": content.signs[0]})
+	var f: Dictionary = the_run.state["f"]
+	check(int(f["energy"]) == int(f["energyMax"]) - 1, "the first reading should have an energy fewer, has %d of %d" % [f["energy"], f["energyMax"]])
+	the_run.begin_turn(f.merged({"turn": 2}, true))
+	var marks: int = the_run.state["marks"].size()
+	the_run.win(f)
+	check(the_run.state["marks"].size() == marks, "on the hardest weeks a difficult one leaves nothing")
+	done()

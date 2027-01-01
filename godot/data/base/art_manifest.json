@@ -12,7 +12,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "agree that it is unfair",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-about-the-family": {
       "archetype": "",
@@ -25,7 +25,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "ask about the family",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-them-to-sit": {
       "archetype": "timing",
@@ -38,7 +38,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "ask them to sit",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-them-why": {
       "archetype": "",
@@ -51,7 +51,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "ask them why",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-what-it-costs": {
       "archetype": "channel",
@@ -64,7 +64,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "ask what it costs",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-what-the-village-would-say": {
       "archetype": "",
@@ -77,7 +77,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "ask what the village would say",
-      "status": "missing"
+      "status": "wip"
     },
     "card/ask-who-told-them-that": {
       "archetype": "switch",
@@ -90,7 +90,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "ask who told them that",
-      "status": "missing"
+      "status": "wip"
     },
     "card/burn-the-letter": {
       "archetype": "",
@@ -103,7 +103,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "burn the letter",
-      "status": "missing"
+      "status": "wip"
     },
     "card/check-the-date": {
       "archetype": "",
@@ -116,7 +116,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "check the date",
-      "status": "missing"
+      "status": "wip"
     },
     "card/count-it-out-in-coins": {
       "archetype": "channel",
@@ -129,7 +129,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "count it out in coins",
-      "status": "missing"
+      "status": "wip"
     },
     "card/cry-a-little-with-them": {
       "archetype": "",
@@ -142,7 +142,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "cry a little with them",
-      "status": "missing"
+      "status": "wip"
     },
     "card/draw-the-house-on-paper": {
       "archetype": "",
@@ -155,7 +155,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "draw the house on paper",
-      "status": "missing"
+      "status": "wip"
     },
     "card/give-them-one-instruction": {
       "archetype": "switch",
@@ -168,7 +168,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "give them one instruction",
-      "status": "missing"
+      "status": "wip"
     },
     "card/hold-their-hand": {
       "archetype": "digging",
@@ -181,7 +181,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "hold their hand",
-      "status": "missing"
+      "status": "wip"
     },
     "card/judgement": {
       "archetype": "pinpoint",
@@ -194,7 +194,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/kick-the-chair-over": {
       "archetype": "timing",
@@ -207,7 +207,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "kick the chair over",
-      "status": "missing"
+      "status": "wip"
     },
     "card/lay-the-stones-out": {
       "archetype": "timing",
@@ -220,20 +220,20 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "lay the stones out",
-      "status": "missing"
+      "status": "wip"
     },
     "card/let-them-say-the-worst-of-it": {
       "archetype": "pinpoint",
       "display": "Let Them Say The Worst Of It",
       "element": "water",
       "file": "",
-      "flavor": "Long, quiet. The worst is only the worst once.",
+      "flavor": "Long, quiet. The worst of it is never the first thing they say.",
       "kind": "card",
       "notes": "",
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "let them say the worst of it",
-      "status": "missing"
+      "status": "wip"
     },
     "card/light-the-lamp": {
       "archetype": "timing",
@@ -246,7 +246,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "light the lamp",
-      "status": "missing"
+      "status": "wip"
     },
     "card/look-at-their-hands": {
       "archetype": "",
@@ -259,7 +259,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "look at their hands",
-      "status": "missing"
+      "status": "wip"
     },
     "card/make-them-promise-a-date": {
       "archetype": "timing",
@@ -272,7 +272,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "make them promise a date",
-      "status": "missing"
+      "status": "wip"
     },
     "card/mention-the-mother": {
       "archetype": "",
@@ -285,7 +285,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "mention the mother",
-      "status": "missing"
+      "status": "wip"
     },
     "card/name-the-feeling": {
       "archetype": "switch",
@@ -298,7 +298,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "name the feeling",
-      "status": "missing"
+      "status": "wip"
     },
     "card/point-out-the-pattern": {
       "archetype": "digging",
@@ -311,7 +311,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "point out the pattern",
-      "status": "missing"
+      "status": "wip"
     },
     "card/pour-the-tea": {
       "archetype": "",
@@ -324,7 +324,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "pour the tea",
-      "status": "missing"
+      "status": "wip"
     },
     "card/read-for-yourself": {
       "archetype": "channel",
@@ -337,7 +337,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "read for yourself",
-      "status": "missing"
+      "status": "wip"
     },
     "card/read-their-palm": {
       "archetype": "",
@@ -350,7 +350,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "read their palm",
-      "status": "missing"
+      "status": "wip"
     },
     "card/say-nothing-at-all": {
       "archetype": "channel",
@@ -363,7 +363,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "say nothing at all",
-      "status": "missing"
+      "status": "wip"
     },
     "card/say-their-name": {
       "archetype": "pinpoint",
@@ -376,7 +376,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "say their name",
-      "status": "missing"
+      "status": "wip"
     },
     "card/send-them-out-the-back-door": {
       "archetype": "",
@@ -389,7 +389,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "send them out the back door",
-      "status": "missing"
+      "status": "wip"
     },
     "card/set-down-the-cloth": {
       "archetype": "timing",
@@ -402,7 +402,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "set down the cloth",
-      "status": "missing"
+      "status": "wip"
     },
     "card/shuffle-and-cut": {
       "archetype": "",
@@ -415,7 +415,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "shuffle and cut",
-      "status": "missing"
+      "status": "wip"
     },
     "card/sit-in-the-silence": {
       "archetype": "",
@@ -428,7 +428,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "sit in the silence",
-      "status": "missing"
+      "status": "wip"
     },
     "card/stand-up-mid-sentence": {
       "archetype": "digging",
@@ -441,7 +441,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "stand up mid-sentence",
-      "status": "missing"
+      "status": "wip"
     },
     "card/stir-the-soup": {
       "archetype": "digging",
@@ -454,7 +454,7 @@
       "pool": "cards_chroma",
       "rarity": "common",
       "spoken": "stir the soup",
-      "status": "missing"
+      "status": "wip"
     },
     "card/strength": {
       "archetype": "pinpoint",
@@ -467,7 +467,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/take-their-coat": {
       "archetype": "channel",
@@ -480,7 +480,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "take their coat",
-      "status": "missing"
+      "status": "wip"
     },
     "card/tell-them-to-go": {
       "archetype": "",
@@ -493,7 +493,7 @@
       "pool": "cards_minor",
       "rarity": "common",
       "spoken": "tell them to go",
-      "status": "missing"
+      "status": "wip"
     },
     "card/tell-them-to-have-it-out": {
       "archetype": "",
@@ -506,7 +506,7 @@
       "pool": "cards_minor",
       "rarity": "rare",
       "spoken": "tell them to have it out",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-chariot": {
       "archetype": "digging",
@@ -519,7 +519,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-devil": {
       "archetype": "",
@@ -532,7 +532,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-emperor": {
       "archetype": "",
@@ -545,7 +545,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-empress": {
       "archetype": "digging",
@@ -558,7 +558,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-fool": {
       "archetype": "",
@@ -571,7 +571,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-hermit": {
       "archetype": "channel",
@@ -584,7 +584,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-hierophant": {
       "archetype": "switch",
@@ -597,7 +597,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-high-priestess": {
       "archetype": "",
@@ -610,7 +610,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-lovers": {
       "archetype": "digging",
@@ -623,20 +623,20 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-magician": {
       "archetype": "switch",
       "display": "The Magician",
       "element": "air",
       "file": "",
-      "flavor": "Follows anything, and anything follows it.",
+      "flavor": "It becomes what the other one is waiting for.",
       "kind": "card",
       "notes": "",
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-moon": {
       "archetype": "timing",
@@ -649,7 +649,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-star": {
       "archetype": "timing",
@@ -662,7 +662,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-sun": {
       "archetype": "channel",
@@ -675,7 +675,7 @@
       "pool": "cards_arcana",
       "rarity": "uncommon",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/the-world": {
       "archetype": "switch",
@@ -688,7 +688,7 @@
       "pool": "cards_arcana",
       "rarity": "rare",
       "spoken": "",
-      "status": "missing"
+      "status": "wip"
     },
     "card/turn-the-top-card": {
       "archetype": "",
@@ -701,7 +701,7 @@
       "pool": "cards_basics",
       "rarity": "basic",
       "spoken": "turn the top card",
-      "status": "missing"
+      "status": "wip"
     },
     "card/weigh-what-they-brought": {
       "archetype": "switch",
@@ -714,7 +714,7 @@
       "pool": "cards_minor",
       "rarity": "uncommon",
       "spoken": "weigh what they brought",
-      "status": "missing"
+      "status": "wip"
     },
     "card/whatever-is-in-season": {
       "archetype": "channel",
@@ -727,7 +727,305 @@
       "pool": "cards_chroma",
       "rarity": "common",
       "spoken": "say whatever is in season",
+      "status": "wip"
+    },
+    "mark/a-bird-on-the-thumb": {
+      "display": "A Bird On The Thumb",
+      "file": "",
+      "flavor": "Air cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "thumb",
+      "status": "wip"
+    },
+    "mark/a-borrowed-ring": {
+      "display": "A Borrowed Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "Two more readings with everyone.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "",
       "status": "missing"
+    },
+    "mark/a-dead-mans-signet": {
+      "display": "A Dead Man's Signet",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "Three more cards in hand.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "little",
+      "status": "missing"
+    },
+    "mark/a-debt-collectors-band": {
+      "display": "A Debt Collector's Band",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "Five centimes extra off everyone you restore.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "wrist",
+      "status": "missing"
+    },
+    "mark/a-drowned-sailors-mark": {
+      "display": "A Drowned Sailor's Mark",
+      "file": "",
+      "flavor": "Water cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "back",
+      "status": "wip"
+    },
+    "mark/a-glass-of-water": {
+      "display": "A Glass Of Water",
+      "file": "",
+      "flavor": "Draw three more every reading.",
+      "kind": "mark",
+      "mark_kind": "BOON",
+      "notes": "",
+      "on": "",
+      "status": "wip"
+    },
+    "mark/a-long-white-line": {
+      "display": "A Long White Line",
+      "file": "",
+      "flavor": "Whatever you speak first restores +5.",
+      "kind": "mark",
+      "mark_kind": "SCAR",
+      "notes": "",
+      "on": "back",
+      "status": "wip"
+    },
+    "mark/a-silver-ring": {
+      "display": "A Silver Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "One more energy every reading.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "",
+      "status": "missing"
+    },
+    "mark/a-split-knuckle": {
+      "display": "A Split Knuckle",
+      "file": "",
+      "flavor": "The first card with no element in a reading restores +5.",
+      "kind": "mark",
+      "mark_kind": "SCAR",
+      "notes": "",
+      "on": "knuckles",
+      "status": "wip"
+    },
+    "mark/a-steady-voice": {
+      "display": "A Steady Voice",
+      "file": "",
+      "flavor": "Every reading pierces 4 of a wall. If it is 4 or less, the first card restores +3.",
+      "kind": "mark",
+      "mark_kind": "BOON",
+      "notes": "",
+      "on": "",
+      "status": "wip"
+    },
+    "mark/a-thread-around-the-wrist": {
+      "display": "A Thread Around The Wrist",
+      "file": "",
+      "flavor": "Each card of your element restores +2 for every other one.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "wrist",
+      "status": "wip"
+    },
+    "mark/a-thumb-ring": {
+      "display": "A Thumb Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "Three more cards in hand.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "thumb",
+      "status": "missing"
+    },
+    "mark/a-tide-on-the-wrist": {
+      "display": "A Tide On The Wrist",
+      "file": "",
+      "flavor": "Water cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "wrist",
+      "status": "wip"
+    },
+    "mark/a-twelve-point-star": {
+      "display": "A Twelve-Point Star",
+      "file": "",
+      "flavor": "Whatever you speak last restores +5.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "back",
+      "status": "wip"
+    },
+    "mark/a-wheel-in-the-palm": {
+      "display": "A Wheel In The Palm",
+      "file": "",
+      "flavor": "Going on to the next element of the wheel restores +3.",
+      "kind": "mark",
+      "mark_kind": "SCAR",
+      "notes": "",
+      "on": "back",
+      "status": "wip"
+    },
+    "mark/ash-rubbed-into-the-wrist": {
+      "display": "Ash Rubbed Into The Wrist",
+      "file": "",
+      "flavor": "Fire cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "wrist",
+      "status": "wip"
+    },
+    "mark/salt-under-the-nails": {
+      "display": "Salt Under The Nails",
+      "drawn_by": "scenes/Table.gd, _draw_nail()",
+      "file": "",
+      "flavor": "Earth cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "nails",
+      "status": "missing"
+    },
+    "mark/smoke-in-the-throat": {
+      "display": "Smoke In The Throat",
+      "file": "",
+      "flavor": "Fire cards restore +2.",
+      "kind": "mark",
+      "mark_kind": "TATTOO",
+      "notes": "",
+      "on": "",
+      "status": "wip"
+    },
+    "mark/the-sergeants-thumb-ring": {
+      "display": "The Sergeant's Thumb Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "Three more cards in hand every reading.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "thumb",
+      "status": "missing"
+    },
+    "mark/the-widows-wedding-band": {
+      "display": "The Widow's Wedding Band",
+      "drawn_by": "scenes/Table.gd, RINGS",
+      "file": "",
+      "flavor": "One more energy every reading.",
+      "kind": "mark",
+      "mark_kind": "RING",
+      "notes": "",
+      "on": "ring",
+      "status": "missing"
+    },
+    "mark/usury": {
+      "display": "Usury",
+      "file": "",
+      "flavor": "Everyone you restore pays 5 centimes more.",
+      "kind": "mark",
+      "mark_kind": "BOON",
+      "notes": "",
+      "on": "",
+      "status": "wip"
+    },
+    "prop/ash": {
+      "anchor": "center",
+      "display": "ash",
+      "draw": "ash",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "272x128",
+      "status": "wip"
+    },
+    "prop/cloth": {
+      "anchor": "center",
+      "display": "cloth",
+      "draw": "cloth",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "400x196",
+      "status": "wip"
+    },
+    "prop/coins": {
+      "anchor": "center",
+      "display": "coins",
+      "draw": "coins",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "224x132",
+      "status": "wip"
+    },
+    "prop/house": {
+      "anchor": "center",
+      "display": "house",
+      "draw": "paper",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "288x196",
+      "status": "wip"
+    },
+    "prop/lamplight": {
+      "anchor": "center",
+      "display": "lamplight",
+      "draw": "glow",
+      "drawn_by": "scenes/RoomTraces.gd, _glow()",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "status": "missing"
+    },
+    "prop/stones": {
+      "anchor": "center",
+      "display": "stones",
+      "draw": "stones",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "320x96",
+      "status": "wip"
+    },
+    "prop/their-coat": {
+      "anchor": "top",
+      "display": "their_coat",
+      "draw": "coat",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "232x452",
+      "status": "wip"
+    },
+    "prop/their-cup": {
+      "anchor": "center",
+      "display": "their_cup",
+      "draw": "teacup",
+      "file": "",
+      "kind": "prop",
+      "notes": "",
+      "pixels": "240x192",
+      "status": "wip"
     },
     "reader/aquarius": {
       "display": "The Water Bearer — AQUARIUS",
@@ -737,7 +1035,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "URANUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/aries": {
       "display": "The Ram — ARIES",
@@ -747,7 +1045,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MARS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/cancer": {
       "display": "The Crab — CANCER",
@@ -757,7 +1055,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MOON",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/capricorn": {
       "display": "The Goat — CAPRICORN",
@@ -767,7 +1065,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "SATURN",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/gemini": {
       "display": "The Twins — GEMINI",
@@ -777,7 +1075,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MERCURY",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/leo": {
       "display": "The Lion — LEO",
@@ -787,7 +1085,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "SUN",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/libra": {
       "display": "The Scales — LIBRA",
@@ -797,7 +1095,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "VENUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/pisces": {
       "display": "The Fishes — PISCES",
@@ -807,7 +1105,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "NEPTUNE",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/sagittarius": {
       "display": "The Archer — SAGITTARIUS",
@@ -817,7 +1115,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "JUPITER",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/scorpio": {
       "display": "The Scorpion — SCORPIO",
@@ -827,7 +1125,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "PLUTO",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/serpentarius": {
       "display": "The Serpent Bearer — SERPENTARIUS",
@@ -837,7 +1135,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "CHIRON",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/taurus": {
       "display": "The Bull — TAURUS",
@@ -847,7 +1145,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "VENUS",
-      "status": "missing"
+      "status": "wip"
     },
     "reader/virgo": {
       "display": "The Maiden — VIRGO",
@@ -857,7 +1155,7 @@
       "kind": "reader",
       "notes": "",
       "planet": "MERCURY",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/ambroise-marchand": {
       "display": "Ambroise Marchand · THE BUTCHER",
@@ -867,7 +1165,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/colette-fabre": {
       "display": "Colette Fabre · THE SCHOOLTEACHER",
@@ -877,7 +1175,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/guillaume": {
       "display": "Guillaume · THE POSTMAN",
@@ -887,7 +1185,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mathis-aubert": {
       "display": "Mathis Aubert · THE ELECTRICIAN",
@@ -897,7 +1195,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "they",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mayor-havel": {
       "boss": true,
@@ -908,7 +1206,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/mme-perrot": {
       "display": "Mme Perrot · THE LAUNDRESS",
@@ -918,7 +1216,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/odile-vasseur": {
       "display": "Odile Vasseur · THE CLOCKMAKER",
@@ -928,7 +1226,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/old-marceau": {
       "display": "Old Marceau · THE GRAVEDIGGER",
@@ -938,7 +1236,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/pere-renaud": {
       "display": "Père Renaud · THE PRIEST",
@@ -948,7 +1246,7 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "he",
-      "status": "missing"
+      "status": "wip"
     },
     "sitter/therese": {
       "display": "Thérèse · SHE WILL NOT MARRY HIM",
@@ -958,7 +1256,102 @@
       "kind": "sitter",
       "notes": "",
       "pronoun": "she",
-      "status": "missing"
+      "status": "wip"
+    },
+    "ui/card-back": {
+      "display": "The back of every card",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "status": "wip"
+    },
+    "ui/energy": {
+      "display": "An energy still to be spent",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
+    },
+    "ui/energy-spent": {
+      "display": "The place where an energy was",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
+    },
+    "ui/niche": {
+      "display": "The place on the wall of a sign nobody has met",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "768x1024",
+      "status": "wip"
+    },
+    "ui/paper": {
+      "display": "The paper every card is printed on",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "366x552",
+      "status": "wip"
+    },
+    "ui/seal": {
+      "display": "The wax a card's price is pressed into",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "128x128",
+      "status": "wip"
+    },
+    "ui/sign-air": {
+      "display": "The sign of a card's kind, on its face: air",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-earth": {
+      "display": "The sign of a card's kind, on its face: earth",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-every": {
+      "display": "The sign of a card's kind, on its face: every",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-fire": {
+      "display": "The sign of a card's kind, on its face: fire",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-shifting": {
+      "display": "The sign of a card's kind, on its face: shifting",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
+    },
+    "ui/sign-water": {
+      "display": "The sign of a card's kind, on its face: water",
+      "file": "",
+      "kind": "ui",
+      "notes": "",
+      "pixels": "64x64",
+      "status": "wip"
     }
   },
   "spec": {
@@ -968,9 +1361,29 @@
       ],
       "aspect": "4:3 landscape",
       "format": "PNG, RGBA, transparent background allowed",
-      "notes": "Displayed at roughly 106x79 in the hand at 1x, so it must still read at thumbnail size. 768 gives headroom for a zoomed card-inspect view later.",
+      "notes": "Displayed at roughly 108x81 in the hand at 1x, so it must still read at thumbnail size. 768 gives headroom for a zoomed card-inspect view later.",
       "pixels": "768x576",
       "safe_zone": "None. The card holds a window of exactly this shape open and nothing is drawn over it — the numbers sit above it, the name and badges below."
+    },
+    "cardback_art": {
+      "applies_to": [
+        "ui"
+      ],
+      "aspect": "18:25 portrait, the card's own shape",
+      "format": "PNG, RGBA",
+      "notes": "The back of every card: the pile on the table (about 61x85 px at 720p, a little crooked) and each card as it flies from the pile to the hand and turns over (124x172 px). One drawing for the whole deck.",
+      "pixels": "496x688",
+      "safe_zone": "The whole card; it is shown entire. Round the corners yourself if you want them round — the stand-in does, and nothing is masked."
+    },
+    "mark_art": {
+      "applies_to": [
+        "mark"
+      ],
+      "aspect": "1:1, square canvas",
+      "format": "PNG, RGBA, transparent background",
+      "notes": "Worn on the player's hands at the bottom of the reading, where its `on` field says (a finger, the thumb, the nails, the back of the hand, the wrist, the knuckles, or held above). Small: the square is about a tenth to a fifth of the hands' height — a ring is roughly 10 px across at 720p — so it has to read as a shape and a colour, not as detail. A mark on the nails is drawn once and shown on all four fingertips.",
+      "pixels": "256x256",
+      "safe_zone": "The mark alone, centred, on a transparent square, drawn with its TOP toward the fingertip: a ring is turned to lie across the finger it is on, and a tattoo along it."
     },
     "naming": "<kind>/<slug>.png under assets/art/ — e.g. assets/art/card/pour-the-tea.png, assets/art/sitter/mme-perrot.png. The slug is the asset id after the kind prefix; use it exactly as written in this file.",
     "portrait_art": {
@@ -983,6 +1396,16 @@
       "notes": "Used for sitters (the villager across the table) and readers (your own fortune-teller on the sign-select screen).",
       "pixels": "768x1024",
       "safe_zone": "None. The slot is the same 3:4 shape, so the whole image is shown; the composure glow is a rim at the edges and never covers the face."
+    },
+    "prop_art": {
+      "applies_to": [
+        "prop"
+      ],
+      "aspect": "1:1, square canvas",
+      "format": "PNG, RGBA, transparent background",
+      "notes": "What a card becomes in the room when it is laid (data/base/room.json): the cup of tea, their coat, the ash of the letter. Drawn about as tall as the prop's `size` times the screen height — a cup is roughly 55 px high at 720p.",
+      "pixels": "512x512",
+      "safe_zone": "The thing itself, on a transparent square. It is centred on its spot on the table — or hung from it by its top edge when the prop says `anchor: top` (their coat, from the hook)."
     },
     "status_values": [
       "missing",

@@ -22,6 +22,15 @@ document explains how to read and use it.
 Anything with no art yet keeps rendering the current placeholder, so the game
 is always runnable — art can land one piece at a time, in any order.
 
+**Your PNG always wins.** Much of the game already has a picture: a `.webp`,
+drawn by a script, status `wip` in the manifest: a tarot woodcut seen at night by one
+lamp. `art/ink/reference.webp` is the look the author chose, and `art/ink/README.md` its
+nine rules and its palette: start there. Those are stand-ins you can draw over, replace
+or push further. Save
+`the-moon.png` beside `the-moon.webp` and yours is the one shown; delete yours
+and ours comes back. Never edit a `.webp`: it is written again by the
+scripts in `art/ink/`.
+
 ---
 
 ## Sizes and formats
@@ -33,7 +42,7 @@ is always runnable — art can land one piece at a time, in any order.
   an empty recess on every card in the game today — and the numbers, the name
   and the badges are all outside it, above and below. There is no safe zone to
   work around because there is nothing to work around.
-- It's displayed at about **106 × 79** in the player's hand, so **it has to
+- It's displayed at about **108 × 81** in the player's hand, so **it has to
   read at thumbnail size**. One clear silhouette beats fine detail. The 768
   source gives us headroom for a zoomed card-inspect view later.
 - A piece delivered in some other shape still works — it fills the window and
@@ -52,11 +61,59 @@ is always runnable — art can land one piece at a time, in any order.
   pixels deep at the edges — the face is never tinted.
 - **Sitters** are the villagers who sit across the table from you — this is
   the face the player watches for a whole encounter, and the one that visibly
-  softens as their composure fills. If it's practical, a **second variant**
-  showing them noticeably more at ease is very welcome (name it
-  `<slug>-mended.png`); it isn't required, and the game works fine with one.
+  softens as their composure fills. There can be **three faces**: `<slug>.png`
+  as they arrive, `<slug>-softer.png` once a third of the way there, and
+  `<slug>-mended.png` near the end. The game fades from one to the next as the
+  reading lands. Only the first is needed: draw one, and it is their face
+  throughout — ours never takes over from a drawing halfway.
 - **Readers** are the fortune-teller the player chooses to *be*, shown on the
   sign-select screen.
+
+### Somebody in the room — pieces, **800 × 800 px** each, PNG (RGBA)
+
+In a reading the person is not a framed portrait: they sit behind the table, facing
+you, breathing, blinking and turning toward the card you are on (`scenes/Sitter.gd`).
+That is made of pictures laid over each other, all the same square, in
+`assets/art/sitter/<slug>/`:
+
+| file | what is on it |
+|---|---|
+| `body` | shoulders and clothes, down past the bottom edge |
+| `head`, `head-softer`, `head-mended` | the head, in the three moods |
+| `lids`, `lids-softer`, `lids-mended` | the closed eyelids only, over the head |
+
+A missing mood uses the plain one. **A single drawn portrait wins over all of it**: put
+`sitter/<slug>.png` in and that is what is shown, framed, as before. Ours come from
+`art/ink/folk.py`, which draws the pieces and the portrait together.
+
+### The card back — **496 × 688 px**, the card's own shape, PNG (RGBA)
+
+- One drawing for the whole deck: `assets/art/ui/card-back.png`.
+- Shown entire, nothing masked: round the corners yourself if you want them
+  round.
+- Seen on the pile on the table (about 61 × 85 px at 720p, a little crooked)
+  and full size (124 × 172) on each card as it is dealt to the hand and turns
+  over. A strong, simple silhouette reads on the pile; the detail is for the
+  moment it flies.
+
+### Marks (rings, tattoos, scars, boons) — **256 × 256 px**, square, PNG (RGBA, transparent)
+
+- One drawing per mark or relic, `assets/art/mark/<slug>.png`; the slugs are
+  the `mark/…` rows of the manifest.
+- Worn on the player's hands at the bottom of the reading, where the mark's
+  `on` field says: a finger, the thumb, the nails (the one drawing on all four
+  fingertips), the back of the hand, the wrist, the knuckles, or held above.
+- **Draw it with its top toward the fingertip.** A ring is turned to lie across
+  the finger it is on, and ink to run along it.
+- **Small.** A ring is about 10 px across at 720p, a tattoo on the back of the
+  hand about 15. A shape and a colour, not detail.
+- The studio's HANDS tab shows one mark at a time, or all of them at once.
+- **The seven rings, the salt under the nails and `prop/lamplight` are not waiting
+  for you.** They have no file and never had one: the game bends each ring round
+  its finger, fills the nail it is under, and lays the light over the room. Their
+  rows say so (`drawn_by`). A PNG of yours still wins, but the square you are given is
+  as wide as a finger and half as wide as a wrist, so a ring in it stops at the
+  edge of the skin: ask for the sizes in `Table.MARK_ART_SIZE` to be changed first.
 
 ### File naming
 
@@ -74,6 +131,30 @@ assets/art/reader/serpentarius.png
 Accents are stripped from filenames on purpose so they stay portable across
 Windows/Mac/Linux and safe inside Steam Workshop archives — the accented name
 still displays correctly in-game, it's only the filename that's plain.
+
+### Animation — a card or a portrait that moves
+
+Any asset can be animated, two ways, whichever the animation tool exports:
+
+- **A folder of frames**: `assets/art/card/pour-the-tea/0001.png`, `0002.png`…
+  — a folder named for the asset instead of the single PNG. Frames play in the
+  order their names sort, the way a person counts (2 before 10). Each frame is
+  the size a still would be.
+- **A sprite sheet**: the usual `pour-the-tea.png` holding a grid of frames,
+  each the still's size, with `"frames": [columns, rows]` in its manifest entry
+  (and `"count"` if the last row is not full).
+
+`"fps"` sets the speed (12 by default); `"loop": false` plays it once and holds
+the last frame. Nothing else changes: the game gets an animated texture where
+it would have got a still, so every card face and portrait slot animates
+without knowing. Keep it short — 8 to 24 frames — since every frame is held
+in memory at full size. `tests/test_art.gd` holds each frame, and each cell of
+a sheet, to the size in the spec.
+
+**The studio** (CREDITS → STUDIO, or `godot --path godot -- --studio`) shows
+every asset as it looks now, copies the file name it wants, reloads the moment
+a file is saved, and writes blank templates at these sizes. `docs/ATELIER.md`
+is the same guide in French, for whoever is drawing.
 
 ### Checking a delivery
 
@@ -135,6 +216,7 @@ Fields you'll **read** (generated — don't edit, they'll be overwritten):
 | `archetype` | `digging`, `switch`, `pinpoint`, `channel`, `timing`, or blank — the card's mechanical family. |
 | `spoken` | The literal phrase the fortune-teller says, e.g. "pour the tea". **This is usually the single most useful field: it's the action to draw.** |
 | `flavor` | The card's flavor line. Tone reference, and often the actual image idea. |
+| `drawn_by` | Only on a row with no picture that is not waiting for one: what in the game draws it instead. |
 | `pronoun` | (sitters) `he` / `she` / `they`. |
 | `planet` | (readers) their ruling planet. |
 
@@ -159,19 +241,21 @@ own author's problem, and this list should be nothing but real work.)
 
 ## Elements — the colour language
 
-Four elements run through everything. Each already has a colour and a glyph
-in the game; art doesn't have to match the colour literally, but it should
+Four elements run through everything. Each has a colour, an icon
+(`data/base/icons.json`) and its name, always shown together, and a card is
+dyed the colour of its own all over (`UIKit.card_face()`), so a picture sits in
+a frame of that colour; art doesn't have to match the colour literally, but it should
 feel like it belongs to that family.
 
-| Element | Glyph | Colour | It means | The game's own words for it |
+| Element | Icon | Colour | It means | The game's own words for it |
 |---|---|---|---|---|
-| Fire | △ | warm orange `#D97F4C` | Empowerment, reckless action | "Take it. Refuse. Backflip. Scream. Destroy it. Action." |
-| Earth | □ | green `#8FBF6B` | Anchoring, the material world | "Coins, calluses, taxes, dates, the material world." |
-| Air | ◇ | pale gold `#D9C87A` | Understanding, intellect | "Naming it. The family, the pattern, the plot." |
-| Water | ▽ | blue `#5B9BD5` | Feeling, emotion | "Nodding, tea, silence, sitting closer, hugging." |
-| (none) | — | bone `#EAE4D7` | The plain human basics | The seven "basic decency" cards every reader starts with. |
+| Fire | flame | warm orange `#D97F4C` | Empowerment, reckless action | "Take it. Refuse. Backflip. Scream. Destroy it. Action." |
+| Earth | cube | green `#8FBF6B` | Anchoring, the material world | "Coins, calluses, taxes, dates, the material world." |
+| Air | wind | pale gold `#D9C87A` | Understanding, intellect | "Naming it. The family, the pattern, the plot." |
+| Water | drop | blue `#5B9BD5` | Feeling, emotion | "Nodding, tea, silence, sitting closer, hugging." |
+| Neutral | ring | grey-beige `#B3A899` | The plain human basics | The seven "basic decency" cards every reader starts with. |
 
-The UI background is near-black (`#141213`) with bone-coloured text, so art
+The UI background is nearly black (`#150c1c`, the dark of a plum) with bone-coloured text, so art
 sitting on it wants enough internal contrast not to disappear.
 
 ---
@@ -229,24 +313,40 @@ It prints a by-status summary (how many missing / wip / final).
 
 ---
 
-## What is drawn in code, and what replaces it
+## The room, the hands, and what is still drawn in code
 
-Three things on screen are not in the manifest, because they are not files:
-they are drawn procedurally by the game. They exist so the game looks like a
-game rather than a spreadsheet while the real art is being made, and each one
-is a placeholder with a clear replacement.
-
-| Where | What it draws | Replaced by |
+| Where | What it is | Replaced by |
 |---|---|---|
-| `scenes/UIKit.gd` — `sitter_portrait()` | A face: an oval, two eyes, a mouth whose curve follows the sitter's mood | A sitter portrait PNG, via the manifest. Already wired: deliver the file and the drawing stops being used. |
-| `scenes/Table.gd` | The parlour, behind EVERY screen in the game, in three views: the table (a papered wall, a door, a coat on a hook, a floor, the table in perspective with its cloth, a Minitel and a cup of tea on it, and the reader's two hands holding the fan with every mark drawn on them), the closed door, and the bare wall | Nothing yet. See below. |
-| `autoload/Icons.gd` | The element, sign, planet and archetype glyphs, rasterised at runtime from the vector paths in `data/base/icons.json` | These are FINISHED, not placeholders — they came from the design document and are meant to stay. Redraw a path in `icons.json` to change one. |
+| `assets/art/room/` | The parlour, behind EVERY screen, in three views: the table, the closed door, and the wall | Your PNG, see below |
+| `assets/art/ui/paper`, `seal`, `card-back` | The paper a card is printed on, the wax its price is pressed into, its back | `assets/art/ui/<name>.png`, at the size on its manifest row |
+| `scenes/Table.gd`, `assets/shaders/hand.gdshader` | The reader's two hands, engraved in a shader | See "The hands" |
+| `scenes/UIKit.gd` — `sitter_portrait()` | A drawn face, for a sitter with no picture at all (a mod's) | A portrait |
+| `autoload/Icons.gd` | The small one-colour icons, from `data/base/icons.json`: the elements, the kinds of card and what an hour of the evening holds, cut like the signs on the cards; the zodiac, planet and archetype glyphs, in line, from the design document | FINISHED, not placeholders |
 
-### The room, the table and the hands
+### The room
 
-`scenes/Table.gd` draws the reading screen's background and the pair of hands
-holding the player's cards. It is geometry — ellipses, tapered capsules, a few
-lines — and it is the piece most obviously waiting for a person.
+Each view is up to **three pictures of the same thing, one per light**, 2592 × 1440. Ours
+are three for the table, two for the door and one for the wall: a light that is not there
+is left out.
+
+| File | What is lit |
+|---|---|
+| `<view>_lamp` | what the candle lights |
+| `<view>_cold` | what the rain and the window light |
+| `<view>_glow` | what shines by itself: the flame, the Minitel's tube, the shade |
+
+`<view>` is `table`, `door` or `wall`. The game adds the three together and moves
+each on its own (`scenes/Room.gd`): the lamp breathes, the rain passes over the
+cold one, LIGHT THE LAMP turns the first up. To paint a view, save those you want as
+PNG over a black background. If you paint a single lit picture, save it as
+`_lamp`, and give plain black for any other we ship.
+
+The frame a 16:9 screen shows is the middle of the picture, on its bottom edge;
+the rest is there for wider and taller windows.
+
+**The things on the table have to stay where they are**, or be moved in
+`assets/art/room/layout.json`: it holds where the door, the cup, the Minitel and
+the pile of cards are, and the game reads it to know what a click has touched.
 
 **Every prop in it is something the game already says.** None were invented to
 fill space:
@@ -256,45 +356,45 @@ fill space:
 | The door | Someone knocks on it. A run ends when the knocking stops. |
 | The coat on a hook | TAKE THEIR COAT, a basic card in every deck. |
 | The cup of tea | POUR THE TEA and WARM THE CUP. |
-| The Minitel | The 3615 screen (`docs/MINITEL.md`) dials it. It had never been drawn. |
+| The Minitel | The 3615 screen (`docs/MINITEL.md`) dials it. |
 | The cloth | SET DOWN THE CLOTH. |
-| The lamplight | LIGHT THE LAMP — drawn as the light it throws, since the framing never shows a ceiling. |
+| The lamp | LIGHT THE LAMP. |
 
 If you add a prop, take it from the card list or the writing the same way. A
-teapot is fine; a crystal ball is a different game.
+teapot is fine; a crystal ball is a different game. And everything above the
+horizon is deliberately darker than the table, so it is recognised rather than
+read: a prettier wall that makes a sentence hard to read is a bad trade.
 
-**Two placement rules the drawing already follows.** The room is BEHIND the
-screen's words, and the reading screen's left third — from the composure bar
-down to the hand label — is solid text in every layout it produces. Props go in
-the gaps (`MINITEL_AT` and `TEACUP_AT` in the file), and everything above the
-horizon is deliberately darker than the table so it is recognised rather than
-read. A prettier wall that makes a sentence hard to read is a bad trade.
+### The Minitel, face on
 
-**It is not decoration, and whatever replaces it has to keep one thing.** The
-overlay that lists your relics is called YOUR HANDS; the four kinds of mark are
-rings, tattoos, scars and boons. The game has always described them as things
-on the reader's own hands, and for the whole port they were a list on a panel.
-Now a ring you win goes on a finger and stays there for the rest of the run,
-where you can see it while you play. A replacement that is a beautiful painting
-of hands with nothing on them would be a step backwards.
+What the 3615 screen shows is two pictures, the same size, one over the other:
 
-**There are three views, and a replacement needs all three** — `VIEW_TABLE`,
-`VIEW_DOOR` and `VIEW_WALL` in the file. They are the same room from three
-places in it, and they have to look like the same room: same wallpaper, same
-door, same light. The wall view is deliberately empty, because the screens that
-use it are dense with words.
+| File | What it is |
+|---|---|
+| `room/minitel_front` | the machine under the lamp, on nothing, its glass left dark: the game prints there |
+| `room/minitel_glow` | only what shines on it (the sap, the caps), on black. The game adds it over the first and makes it breathe |
 
-If you want to take it over, the two useful shapes are:
+It is a Minitel that grew: dark wet bark, moss, roots plaited round the glass,
+branches, river stones for keys, a phial of sap at the side. No teeth and no eyes; it is a kind
+thing. Paint `minitel_front.png` and our glow is left out rather than
+laid on a drawing it does not follow; paint `minitel_glow.png` too and yours
+breathes. If the glass moves, say where it is in `layout.json`
+(`minitel_front.glass`: left, top, width, height, as fractions of the picture,
+and `size`). The same machine stands on the table in the `table` view.
 
-- **A painted background.** One image, roughly 16:9, of a table with a cloth on
-  it, lit from above, dark at the edges. Drop-in: it replaces `background()`
-  and nothing else changes.
-- **Hands.** Harder, because four kinds of mark have to be able to land on
-  them at run time, in any number and any combination. The current version
-  solves that with `Table.mark_places()`, which returns a point per mark; art
-  would need the same — a hand image plus a small table of where a ring on
-  each finger, ink on the back, a scar across the knuckles, and a boon above
-  the hand each go. Talk to whoever is doing the code before starting.
+Its glass can show pictures: `assets/art/minitel/<name>`, about 2 to 1, high
+contrast on black. Draw them any way you like; the game turns them into squares of
+green light.
 
-Sizes are all fractions of the space the game gives it, so there is no fixed
-pixel size to match: it is drawn at whatever height the window works out to.
+### The hands
+
+The overlay that lists your relics is called YOUR HANDS, and the four kinds of
+mark are rings, tattoos, scars and boons. A ring you win goes on a finger and
+stays there for the rest of the run, where you can see it while you play. A
+beautiful painting of hands with nothing on them would be a step backwards.
+
+The marks can already be drawn one by one (above). The hands themselves MOVE:
+they rest, lay a card, flinch (the `gestures` in `data/base/feel.json`,
+`docs/FEEL_GUIDE.md`). A painted hand would need what `Table.hand_parts()` gives
+today — where each finger, the thumb, the back and the wrist are — so each mark
+can still be placed on it. Talk to whoever is doing the code before starting.

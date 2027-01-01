@@ -47,7 +47,7 @@ fi
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 # Each step is a label and the key that should get there from the one before.
-STEPS="menu: sign:Return gift:Return map:Return reading:Return laid:Return"
+STEPS="menu: sign:Return chosen:Return gift:Return map:Return reading:Return laid:Return"
 
 cat > "$OUT/drive.sh" <<'INNER'
 #!/bin/bash

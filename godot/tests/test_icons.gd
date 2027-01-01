@@ -115,6 +115,31 @@ func _test_colour_reaches_the_drawing() -> void:
 	done()
 
 
+## WHAT IS SEEN AT TWENTY PIXELS. The agenda's icons and the elements were a pen line, which
+## is one grey pixel at the size they are shown, and the difficult caller was a person in
+## red: in any other colour, or to anybody who does not see red, a person. So each is asked
+## for a body, and those two to be different with the colour taken away.
+func _test_the_small_icons_are_read_at_their_size() -> void:
+	const PX := 20
+	var solid := func(kind: String, name: String) -> Array:
+		var img: Image = icons.texture(kind, name, PX, Color.WHITE).get_image()
+		var on: Array = []
+		for y in PX:
+			for x in PX:
+				on.append(img.get_pixel(x, y).a > 0.5)
+		return on
+	for kind in ["hour", "element", "kind"]:
+		for name in content.icons[kind]:
+			var body: int = solid.call(kind, name).count(true)
+			check(body >= PX * PX / 4, "%s/%s is %d solid pixels of %d: a line, not a shape" % [kind, name, body, PX * PX])
+	for pair in [["sitter", "elite"], ["sitter", "boss"], ["elite", "boss"]]:
+		var a: Array = solid.call("hour", pair[0])
+		var b: Array = solid.call("hour", pair[1])
+		var apart := range(a.size()).filter(func(i): return a[i] != b[i]).size()
+		check(apart >= PX * PX / 8, "%s and %s differ by %d pixels: only the colour tells them apart" % [pair[0], pair[1], apart])
+	done()
+
+
 ## Rasterising an SVG is not free and a card face asks for the same badge many
 ## times a screen, so the same request must come back as the same texture.
 func _test_icons_are_cached() -> void:

@@ -25,10 +25,10 @@
     "shop.json",
     "difficulty.json",
     "endings.json",
-    "sounds.json",
+    "sounds.json", "feel.json", "room.json",
     "music.json",
     "icons.json",
-    "minitel.json",
+    "minitel.json", "secrets.json",
     "locale/fr.json"
   ]
 }

@@ -82,6 +82,21 @@ const DEFS := {
 	# The dim greys this game is written in are a deliberate look and a real
 	# problem for anyone who cannot pick them off the background.
 	"high_contrast": [false],
+	# Sparks, dust and embers round the cards (autoload/Feel.gd). Separate from
+	# game speed because some people want the motion and not the confetti; and
+	# INSTANT turns them off regardless, since particles are motion.
+	"particles": [true],
+	# Cards, marks and signs nobody has met keep what they do to themselves
+	# (Profile.knows()). Somebody who would rather read it first can.
+	"tell_everything": [false],
+	# Every sign can be played from the start (Profile.reader_locked()).
+	"open_everything": [false],
+	# ── haptics ──────────────────────────────────────────────────────────
+	# Gamepad rumble on the moments that matter (Feel.rumble). Its own switch,
+	# NOT tied to game speed: someone who cannot watch things move may very
+	# much want to feel them.
+	"haptics": [true],
+	"haptic_strength": [0.8, 0.0, 1.0],
 	# gameplay — the two knobs the prototype exposed as props (its cfg())
 	"start_energy": [3, 1, 8],
 	"hand_size": [5, 3, 10],
@@ -100,6 +115,12 @@ const DEFS := {
 	"disabled_mods": [[]],
 }
 
+## The sections a screen offers in one view: every one in the work view, and
+## the ones not marked `work` in the play view.
+func sections_for(work: bool) -> Array:
+	return SECTIONS.filter(func(sec): return work or not bool(sec.get("work", false)))
+
+
 ## How the settings screen groups these, and — as far as
 ## tests/test_settings.gd is concerned — the CONTRACT between the two. `keys`
 ## is not documentation: the test asserts that every key in DEFS appears in
@@ -111,13 +132,16 @@ const DEFS := {
 ## preloads UIKit, which refers to four autoloads and so cannot be compiled by
 ## a `godot -s` tool — the test could not have read it there.
 const SECTIONS := [
-	{"id": "gameplay", "title": "GAMEPLAY", "keys": ["start_energy", "hand_size"]},
+	# `work`: shown in the work view only (Mode.gd). The prototype's two
+	# knobs rebalance the whole game, and the content pane is about mod packs
+	# and example folders — both are the workshop's, not a player's.
+	{"id": "gameplay", "title": "GAMEPLAY", "keys": ["start_energy", "hand_size"], "work": true},
 	{"id": "video", "title": "VIDEO", "keys": ["window_mode", "resolution", "vsync", "max_fps", "ui_scale"]},
 	{"id": "audio", "title": "AUDIO", "keys": ["master_volume", "sfx_volume", "ui_volume", "music_volume", "ambience_volume", "muted"]},
-	{"id": "interface", "title": "INTERFACE", "keys": ["animation_scale", "text_scale", "high_contrast"]},
-	{"id": "controls", "title": "CONTROLS", "keys": ["keybinds"]},
+	{"id": "interface", "title": "INTERFACE", "keys": ["animation_scale", "text_scale", "high_contrast", "particles", "tell_everything", "open_everything"]},
+	{"id": "controls", "title": "CONTROLS", "keys": ["keybinds", "haptics", "haptic_strength"]},
 	{"id": "language", "title": "LANGUAGE", "keys": ["locale"]},
-	{"id": "content", "title": "CONTENT", "keys": ["load_example_mods", "disabled_mods"]},
+	{"id": "content", "title": "CONTENT", "keys": ["load_example_mods", "disabled_mods"], "work": true},
 ]
 
 ## Window modes, in the order the settings screen offers them. `borderless` is
@@ -195,6 +219,11 @@ func _apply_all() -> void:
 	_apply_display()
 	_apply_audio()
 	_apply_input()
+
+
+## Whether the player has set `key`, rather than it being what it starts as.
+func chosen(key: String) -> bool:
+	return _values.has(key)
 
 
 func get_value(key: String):
@@ -285,7 +314,9 @@ func key_label(action: String) -> String:
 		return "?"
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey:
-			return e.as_text_physical_keycode() if e.physical_keycode != 0 else e.as_text_keycode()
+			var name: String = e.as_text_physical_keycode() if e.physical_keycode != 0 else e.as_text_keycode()
+			# The keys with a word on them are named in English by the engine.
+			return get_node("/root/I18n").t(name) if name.length() > 3 else name
 	return "—"
 
 
@@ -294,18 +325,21 @@ func key_label(action: String) -> String:
 ## already promised that rebinding a key leaves the pad button alone, and a
 ## promise about a button nobody can see is not much of one.
 ##
-## The name comes from Godot's own as_text(), trimmed to the part that is
-## useful — it renders "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A,
-## Nintendo B)", and the parenthesised list is the half that tells a player
-## anything.
+## By what is printed on the button, Xbox then PlayStation. Godot's own as_text()
+## says "Bottom Action, Sony Cross, Xbox A, Nintendo B", which is four names for
+## a player who is holding one pad.
+const PAD_NAMES := {
+	JOY_BUTTON_A: "A / ✕", JOY_BUTTON_B: "B / ○", JOY_BUTTON_X: "X / □", JOY_BUTTON_Y: "Y / △",
+	JOY_BUTTON_LEFT_SHOULDER: "LB / L1", JOY_BUTTON_RIGHT_SHOULDER: "RB / R1",
+	JOY_BUTTON_BACK: "Back / Select", JOY_BUTTON_START: "Start",
+}
+
 func pad_label(action: String) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for e in InputMap.action_get_events(action):
 		if e is InputEventJoypadButton:
-			var text := e.as_text()
-			var open := text.find("(")
-			return text.substr(open + 1, text.rfind(")") - open - 1) if open >= 0 else text
+			return str(PAD_NAMES.get(e.button_index, e.as_text()))
 	return ""
 
 
@@ -398,6 +432,12 @@ func save_to_disk() -> void:
 		last_error = ""
 
 
+## Whether there is a window of ours to size. A phone and a browser have their own ideas,
+## and a size kept from elsewhere drew the game in a corner of the page.
+func owns_window() -> bool:
+	return not (OS.has_feature("mobile") or OS.has_feature("web") or Shape.low())
+
+
 ## The one setting group that can fail on the machine rather than in the code:
 ## a display server may refuse a mode, and headless has none at all. Every call
 ## here is guarded and none of them is load-bearing for the game running.
@@ -408,7 +448,7 @@ func _apply_display() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
 		tree.root.content_scale_factor = float(get_value("ui_scale"))
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile") or OS.has_feature("web"):
 		return
 
 	var mode := str(get_value("window_mode"))

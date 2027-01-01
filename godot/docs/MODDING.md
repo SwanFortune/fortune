@@ -98,6 +98,8 @@ each record is merged by:
 | `denial_wall` | object | (whole-object merge) | `fx.json` |
 | `pronouns` | object | (whole-object merge) | `pronouns.json` |
 | `sounds` | object | (whole-object merge) | `sounds.json` |
+| `feel`, `particles`, `motions`, `haptics` | object | (whole-object merge) | `feel.json` |
+| `card_states` | array | `id` | `feel.json` |
 | `minitel_codes` | object | (whole-object merge) | `minitel.json` |
 | `card_effects` | array | `k` | `card_effects.json` |
 | `signs` | array | `k` | `signs.json` |
@@ -233,10 +235,38 @@ is what makes a mod's audio work at all — the importer only ever sees `res://`
 assets known at export time. The same is true of a mod's **art**. See
 `docs/SOUND_GUIDE.md` for the spec and what each moment is for.
 
+### Pictures
+
+A picture is a file in your pack, found by its name; nothing lists it:
+
+```
+user://mods/my_pack/art/card/warm-the-cup.png        768 × 576
+user://mods/my_pack/art/sitter/my-villager.png       768 × 1024
+user://mods/my_pack/art/reader/my-sign.png           768 × 1024
+user://mods/my_pack/art/mark/a-copper-ring.png       256 × 256
+```
+
+The name is the record's own, in lower case with hyphens (`docs/ART_GUIDE.md`,
+"File naming"). A name from the base game redraws that card or that person. A
+sitter can also have `-softer` and `-mended`.
+
+### Particles, card motion and haptics
+
+`feel.json` says how each game moment feels: a burst of particles, a motion of
+the card, a gamepad rumble. It also decides which cards in the hand animate on
+their own. The moments are fixed (`Feel.EVENTS` in `autoload/Feel.gd`); the
+presets are yours to change or add, one at a time:
+
+```json
+{ "particles": { "shards": { "texture": "user://mods/my_pack/shard.png" } } }
+```
+
+See `docs/FEEL_GUIDE.md` for every field.
+
 ### Locking a reader
 
-Every reader carries an `unlock` field. `null` — what all thirteen base
-readers have — means always available. A condition makes the reader appear on
+Every reader carries an `unlock` field. `null` means always
+available, as for the first four of the base game. A condition makes the reader appear on
 the sign-select screen greyed out, with what it wants written underneath:
 
 ```json
@@ -246,27 +276,31 @@ the sign-select screen greyed out, with what it wants written underneath:
 `stat` is one of the keys in `Profile.STATS` (`runs_finished`, `best_faith`,
 `total_mended`, `readers_finished`, `codes_entered`), compared with `at_least`
 for the numbers or `includes` for the lists — including `codes_entered`, which
-is how a reader is hidden behind a Minitel code (see below). `text` is what the player is told and is a
+is how a reader is hidden behind a Minitel code (see below). `at_least` on a list counts its
+entries, and `{"secret": id}` opens it to whoever has done that secret (`docs/PROGRESSION.md`). `text` is what the player is told and is a
 translation key like any other UI string; leave it out and a plainer line is
 derived from the condition.
 
 An unknown stat or a condition with no comparison is **reported and treated as
 unlocked** — a typo in a pack should not produce a reader nobody can select.
 
-`mods_example/example_mod/readers.json` is a working example. No base reader
-uses this; whether one should is the game author's call.
+`mods_example/example_mod/readers.json` is a working example, and the base game's own
+`readers.json` is nine more.
 
 ### Minitel codes
 
-`minitel_codes` is the secret-code channel: the player dials 3615 and four
-letters on the Minitel in the parlour. Your pack adds a code by adding a key —
-four capital letters, no accents, since that is all the terminal accepts:
+`minitel_codes` is the secret-code channel: the player dials 3615 and a
+code on the Minitel in the parlour. Your pack adds a code by adding a key: two to
+twelve capital letters, no accents, since that is all the terminal accepts:
 
 ```json
 { "minitel_codes": { "LUNE": {
   "screen": ["SERVICE LUNE — METEO DU CIEL", "", "IL FERA NOIR."],
   "grants": { "stat": "total_mended", "add": 1 },
   "arms": "The night the moon was wrong",
+  "found": { "sitter": "Mme Perrot" },
+  "note": "Sewn into a hem.",
+  "image": "card/the-moon",
   "repeatable": false
 } } }
 ```
@@ -274,10 +308,24 @@ four capital letters, no accents, since that is all the terminal accepts:
 - `screen` — what the terminal prints, one string per line; `""` is a blank
   row. This is prose, so it is translatable, under the ids
   `minitel/LUNE/screen0`, `screen1`, … (one key per line).
+- `pages` — further screens after the first, each a list of lines like
+  `screen`, turned with the SUITE and RETOUR keys (the tube prints "1/2" in its
+  corner). Translatable under `minitel/LUNE/p1_0`, `p1_1`, … for the second
+  page, `p2_…` for the third.
 - `grants` — `{stat, add}`, adding to a **numeric** `Profile.STATS` key.
 - `arms` — the `title` of an event carrying `"secret": true`. A secret event is
   held out of the ordinary map pool entirely, so it can only ever be met by a
   player who dialled the code that arms it.
+- `found` — where the code turns up, once, as one of `{"sitter": name}` or
+  `{"sign": key}` (that person, or anybody of that sign, goes home whole),
+  `{"event": title}`, `{"shop": true}`, `{"code": CODE}` (dialling another),
+  `{"secret": id}` (doing one). Leave
+  it out for a service to be guessed.
+- `note` — what the scrap of paper is. Translatable: `minitel/LUNE/note`.
+- `image` — a picture on the first page, by its art id. A later page has one by
+  being `{"image": id, "lines": [...]}` instead of a list. The tube redraws it in
+  its own light.
+- `also` — other spellings that reach it.
 - `repeatable` — `false` (the default) makes it a one-shot: dialling again
   re-prints the screen and says so, without applying anything twice.
 
@@ -292,8 +340,7 @@ alternative, a code that quietly has no effect, is the failure mode this port
 keeps trying to design out.
 
 There is no general effect language here on purpose; see `docs/MINITEL.md` for
-why, and for the two demonstrator codes the base game ships (which are meant to
-be replaced, not built on).
+why, and for the codes the base game ships.
 
 ## Card and record schema
 

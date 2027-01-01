@@ -15,16 +15,22 @@ Workshop="*res://autoload/Workshop.gd"
 Content="*res://autoload/Content.gd"
 Art="*res://autoload/Art.gd"
 Audio="*res://autoload/Audio.gd"
+Feel="*res://autoload/Feel.gd"
 I18n="*res://autoload/I18n.gd"
+Mode="*res://autoload/Mode.gd"
 Rules="*res://autoload/Rules.gd"
 Run="*res://autoload/Run.gd"
 Save="*res://autoload/Save.gd"
 Profile="*res://autoload/Profile.gd"
 Minitel="*res://autoload/Minitel.gd"
+Secrets="*res://autoload/Secrets.gd"
 Version="*res://autoload/Version.gd"
 Icons="*res://autoload/Icons.gd"
 CardEdits="*res://autoload/CardEdits.gd"
 Nav="*res://autoload/Nav.gd"
+Tips="*res://autoload/Tips.gd"
+Slips="*res://autoload/Slips.gd"
+Shape="*res://autoload/Shape.gd"
 
 [display]
 
@@ -55,6 +61,12 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+; Never: the game sets its own tooltips (autoload/Tips.gd), from the same
+; tooltip_text. This is the engine's one switch for its own.
+timers/tooltip_delay_sec=1000000.0
 
 [input]
 
@@ -111,18 +123,42 @@ parlour_marks={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.043, 0.027, 0.024, 1)
+; Linear with mipmaps: every drawing in the game is shown far smaller than it is
+; made (see Art.load_texture()).
+textures/canvas_textures/default_texture_filter=2
+
 ; NEEDED BY THE macOS PRESET, which targets universal (Intel + Apple Silicon)
 ; and which Godot refuses to export without it: "Cannot export for universal or
 ; arm64 if ETC2 ASTC texture format is disabled." The preset had been in
 ; export_presets.cfg and in build.sh since the port began and had never once
 ; been run — the first time it was, it failed on this.
 ;
-; Costs nothing here: the project imports zero textures today (assets/art is
-; the manifest an illustrator will fill), and when it stops being empty this is
-; the setting an Apple Silicon build needs anyway. The alternative was to drop
+; Costs nothing here: no picture is compressed for the graphics card (see
+; importer_defaults below). The alternative was to drop
 ; the preset to x86_64 and ship an Intel-only binary that runs under emulation
 ; on every Mac sold since 2020.
 textures/vram_compression/import_etc2_astc=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+; The world's own time, held twelve times a second (autoload/Feel.gd). A shader that
+; asks for TIME makes the engine draw every frame there is, for as long as it is on the
+; screen: one burnt card in the hand cost a phone five times the battery.
+drawn_at={
+"type": "float",
+"value": 0.0
+}
+
+[importer_defaults]
+
+; compress/mode 1 is LOSSY. The renders are lossy already, and kept without loss they
+; were five times their own size: the page a phone downloads weighed 61 MB.
+texture={
+"compress/lossy_quality": 0.88,
+"compress/mode": 1,
+"mipmaps/generate": true
+}

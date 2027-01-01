@@ -1,0 +1,86 @@
+{
+  "_comment": "NOT from the source prototype — added during the port; see docs/FEEL_GUIDE.md. How each game moment FEELS: particles, a motion of the card itself, and gamepad rumble. Keys of `feel` must match Feel.EVENTS exactly (tests/test_feel.gd enforces it both ways); each entry may name any of `particles`, `motion`, `haptic`, `sound` (a moment in sounds.json, heard on the same instant), and `color` ('element' = the card's element, '#rrggbb', or empty for white). What flies is cut from paper: strips of four frames, white with an ink edge, drawn by art/ink/alive.py and tinted here (a bare filename resolves under assets/particles/), at 12 drawings a second unless a preset's `fps` says otherwise. `card_states` are the rules that make a card in the HAND animate on its own; the first rule that matches wins, and `off: true` keeps a rule as an example without switching it on. Haptic pulses are [weak, strong, seconds, pause_after]: weak is the high-frequency motor (a tap), strong the low one (a thud). An event's `hands` names a gesture the player's two hands make; `gestures` are keyframed like a `keys` motion, with `lift` (fractions of the hands' height, up), `turn` (degrees, toward the cards), `reach` and `spread` (1 = as drawn), and `hand` (both, left or right). `rest` is what the hands do when nothing else is asked of them, and loops. `deal` is how a drawn card comes off the deck on the table (the `deck` spot in room.json) and turns over in the hand: `flight` and `flip` in seconds, `stagger` between one card and the next, `arc` how high it rises on the way, in screen heights.",
+  "feel": {
+    "card_draw":       { "haptic": "tick" },
+    "card_lay":        { "particles": "dust", "color": "element", "haptic": "tap", "hands": "lay" },
+    "card_link_same":  { "sound": "card_link", "particles": "sparks", "color": "element", "motion": "press", "haptic": "tick" },
+    "card_link_turn":  { "sound": "card_link", "particles": "sparks", "color": "element", "motion": "hop", "haptic": "tick" },
+    "card_pierce":     { "sound": "card_pierce", "particles": "shards", "color": "element", "motion": "jolt", "haptic": "thud" },
+    "card_bank":       { "sound": "coin", "particles": "coins", "color": "#D4B038", "motion": "glint", "haptic": "tick" },
+    "card_exhaust":    { "sound": "ember", "particles": "embers", "color": "element" },
+    "wall_absorb":     { "sound": "wall_hold", "motion": "jolt", "haptic": "thud", "hands": "flinch" },
+    "reading_resolve": { "particles": "bloom", "color": "#FFDC92", "motion": "pop", "haptic": "swell", "hands": "offer" },
+    "sitter_win":      { "particles": "bloom", "color": "#FFDC92", "haptic": "swell", "hands": "open" },
+    "sitter_lose":     { "motion": "lean", "haptic": "fall", "hands": "sink" },
+    "knock":           { "haptic": "knock" },
+    "coin":            { "particles": "coins", "color": "#D4B038", "haptic": "tick" },
+    "listen":          { "haptic": "knock" },
+    "sip":             { "sound": "sip", "particles": "steam", "haptic": "tick" }
+  },
+  "particles": {
+    "dust":    { "status": "wip", "texture": "chip.webp", "frames": [4, 1], "random_frame": true, "amount": 9, "lifetime": 0.55, "explosiveness": 1.0, "from": "edge", "direction": [0, -1], "spread": 180, "speed": [30, 85], "gravity": [0, 150], "scale": [0.16, 0.30], "spin": 200, "fade": false, "size_over_life": [1, 1, 0] },
+    "sparks":  { "status": "wip", "texture": "star.webp", "frames": [4, 1], "random_frame": true, "amount": 7, "lifetime": 0.5, "explosiveness": 1.0, "from": "edge", "direction": [0, -1], "spread": 75, "speed": [70, 150], "damping": 130, "gravity": [0, 60], "scale": [0.22, 0.42], "spin": 90, "fade": false, "size_over_life": [0.5, 1, 0] },
+    "shards":  { "status": "wip", "texture": "shard.webp", "frames": [4, 1], "random_frame": true, "amount": 12, "lifetime": 0.5, "explosiveness": 1.0, "from": "point", "direction": [0, -1], "spread": 70, "speed": [170, 330], "damping": 200, "gravity": [0, 320], "scale": [0.22, 0.46], "spin": 420, "fade": false, "size_over_life": [1, 1, 0], "fps": 18 },
+    "coins":   { "status": "wip", "texture": "coin.webp", "frames": [4, 1], "cycles": 3, "amount": 5, "lifetime": 0.8, "explosiveness": 0.9, "from": "point", "direction": [0, -1], "spread": 32, "speed": [130, 220], "gravity": [0, 560], "scale": [0.24, 0.34], "fade": false, "size_over_life": [1, 1, 0] },
+    "embers":  { "status": "wip", "texture": "ash.webp", "frames": [4, 1], "random_frame": true, "amount": 14, "lifetime": 1.2, "explosiveness": 0.6, "from": "area", "direction": [0, -1], "spread": 30, "speed": [18, 55], "gravity": [0, -36], "scale": [0.12, 0.28], "spin": 120, "colors": ["#ffffff", "#e8903a", "#6a2f3c"], "size_over_life": [1, 0.8, 0] },
+    "bloom":   { "status": "wip", "texture": "star.webp", "frames": [4, 1], "random_frame": true, "amount": 14, "lifetime": 0.9, "explosiveness": 1.0, "from": "edge", "direction": [0, -1], "spread": 180, "speed": [60, 190], "damping": 170, "gravity": [0, 0], "scale": [0.24, 0.52], "spin": 60, "fade": false, "size_over_life": [0.3, 1, 0] },
+    "petals":  { "status": "wip", "texture": "petal.webp", "frames": [4, 1], "random_frame": true, "amount": 22, "lifetime": 3.2, "explosiveness": 0.35, "from": "area", "direction": [0.4, 1], "spread": 40, "speed": [16, 48], "gravity": [6, 26], "scale": [0.24, 0.46], "spin": 80, "colors": ["#fff4d8", "#ffdc92", "#e59a6a"], "size_over_life": [0, 1, 1, 0] },
+    "steam":   { "status": "wip", "texture": "curl.webp", "frames": [4, 1], "random_frame": true, "amount": 3, "lifetime": 2.4, "explosiveness": 0.0, "from": "point", "direction": [0, -1], "spread": 10, "speed": [9, 17], "gravity": [0, -4], "scale": [0.24, 0.40], "colors": ["#efe0bd00", "#efe0bdb0", "#efe0bd90", "#efe0bd00"], "size_over_life": [0.5, 1, 1.2] },
+    "shimmer": { "status": "wip", "texture": "star.webp", "frames": [4, 1], "random_frame": true, "amount": 4, "lifetime": 1.4, "explosiveness": 0.0, "from": "edge", "direction": [0, -1], "spread": 180, "speed": [4, 12], "gravity": [0, 0], "scale": [0.14, 0.26], "fade": false, "size_over_life": [0, 1, 0] }
+  },
+  "motions": {
+    "press":   { "kind": "pulse", "amount": 0.06, "duration": 0.18 },
+    "hop":     { "kind": "hop", "amount": 0.10, "duration": 0.28 },
+    "jolt":    { "kind": "shake", "amount": 4.0, "count": 4, "duration": 0.3 },
+    "lean":    { "kind": "tilt", "amount": 3.0, "duration": 0.35 },
+    "glint":   { "kind": "flash", "amount": 0.35, "duration": 0.3 },
+    "breathe": { "kind": "breathe", "amount": 0.18, "duration": 1.6 },
+    "pop":     { "kind": "keys", "keys": [
+                 { "at": 0.0 },
+                 { "at": 0.08, "scale": 1.12, "bright": 1.4, "ease": "out" },
+                 { "at": 0.32, "scale": 1.0, "bright": 1.0, "ease": "back" } ] }
+  },
+  "haptics": {
+    "tick":  { "pulses": [[0.25, 0.0, 0.03, 0]] },
+    "tap":   { "pulses": [[0.45, 0.1, 0.05, 0]] },
+    "thud":  { "pulses": [[0.1, 0.7, 0.12, 0]] },
+    "swell": { "pulses": [[0.2, 0.2, 0.08, 0.02], [0.3, 0.5, 0.12, 0.02], [0.2, 0.8, 0.18, 0]] },
+    "fall":  { "pulses": [[0.1, 0.6, 0.25, 0]] },
+    "knock": { "pulses": [[0.2, 0.8, 0.06, 0.12], [0.2, 0.8, 0.06, 0]] }
+  },
+  "deal": { "status": "placeholder", "flight": 0.32, "flip": 0.16, "stagger": 0.08, "arc": 0.07 },
+  "gestures": {
+    "rest":   { "status": "placeholder", "loop": true, "keys": [
+                { "at": 0.0 },
+                { "at": 2.1, "lift": 0.018, "spread": 1.03, "ease": "in_out" },
+                { "at": 4.2, "lift": 0.0, "spread": 1.0, "ease": "in_out" } ] },
+    "lay":    { "status": "placeholder", "hand": "right", "keys": [
+                { "at": 0.0 },
+                { "at": 0.12, "lift": 0.10, "turn": 6, "reach": 1.04, "ease": "out" },
+                { "at": 0.34, "lift": -0.02, "turn": -2, "ease": "in_out" },
+                { "at": 0.55, "lift": 0.0, "turn": 0, "reach": 1.0, "ease": "out" } ] },
+    "flinch": { "status": "placeholder", "keys": [
+                { "at": 0.0 },
+                { "at": 0.06, "lift": -0.09, "turn": -7, "reach": 0.86, "ease": "snap" },
+                { "at": 0.16, "turn": 3, "ease": "in_out" },
+                { "at": 0.45, "lift": 0.0, "turn": 0, "reach": 1.0, "ease": "out" } ] },
+    "offer":  { "status": "placeholder", "keys": [
+                { "at": 0.0 },
+                { "at": 0.25, "lift": 0.07, "spread": 1.15, "ease": "out" },
+                { "at": 0.8, "lift": 0.0, "spread": 1.0, "ease": "in_out" } ] },
+    "open":   { "status": "placeholder", "keys": [
+                { "at": 0.0 },
+                { "at": 0.35, "lift": 0.05, "turn": -8, "reach": 0.7, "spread": 1.3, "ease": "out" },
+                { "at": 1.4, "ease": "linear" },
+                { "at": 2.0, "lift": 0.0, "turn": 0, "reach": 1.0, "spread": 1.0, "ease": "in_out" } ] },
+    "sink":   { "status": "placeholder", "keys": [
+                { "at": 0.0 },
+                { "at": 0.6, "lift": -0.12, "turn": -4, "reach": 0.9, "ease": "in_out" },
+                { "at": 1.6, "ease": "linear" },
+                { "at": 2.2, "lift": 0.0, "turn": 0, "reach": 1.0, "ease": "in_out" } ] }
+  },
+  "card_states": [
+    { "id": "rare", "when": { "r": "rare" }, "particles": "shimmer", "color": "element" },
+    { "id": "would_continue_the_line", "off": true, "when": { "affordable": true, "link": ["same", "turn"] }, "motion": "breathe" }
+  ]
+}

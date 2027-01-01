@@ -28,8 +28,11 @@ func _ready() -> void:
 	m.add_child(outer)
 	UIKit.page_column(outer)
 
-	outer.add_child(UIKit.block(I18n.t("CREDITS"), 26, UIKit.GOLD))
-	outer.add_child(UIKit.block(Version.full(), 12, UIKit.DIM))
+	# Where the art is credited is where the person making it will look.
+	outer.add_child(UIKit.page_head(I18n.t("CREDITS"), _back,
+		[UIKit.button(I18n.t("STUDIO"), func(): Nav.goto_studio())] if Mode.is_work() else []))
+	# The version a bug report needs; the engine beside it is the workshop's.
+	outer.add_child(UIKit.block(Version.full() if Mode.is_work() else Version.string(), 12, UIKit.DIM))
 
 	_scroll = UIKit.scroll()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -44,9 +47,6 @@ func _ready() -> void:
 	var HowToPlay = load("res://scenes/HowToPlay.gd")
 	HowToPlay.render_sections(v, Version.credits())
 
-	var actions := UIKit.hbox(10)
-	actions.add_child(UIKit.button(I18n.t("BACK"), _back))
-	outer.add_child(actions)
 	UIKit.focus_first(self)
 
 
@@ -56,8 +56,9 @@ func _back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_back()
+		# First: going back takes this screen out of the tree, and it has no viewport after.
 		get_viewport().set_input_as_handled()
+		_back()
 		return
 	if _scroll == null:
 		return

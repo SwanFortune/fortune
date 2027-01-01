@@ -83,6 +83,38 @@ func _test_pack_can_be_disabled() -> void:
 	done()
 
 
+## A GIFT GROWS with what is carried, by what its rule says and at the rate it says, and
+## the reading pays it (Rules.grown()).
+func _test_a_readers_gift_grows_with_the_deck() -> void:
+	var by := {"aries": 0, "cancer": 0, "virgo": 0, "libra": 0, "scorpio": 0, "capricorn": 0, "serpentarius": 0}
+	for r in content.readers:
+		if str(r.get("_pack", "parlour.base")) != "parlour.base":
+			continue
+		var grows: Dictionary = r.get("grows", {})
+		check(by.has(r["k"]) == not grows.is_empty(), "%s: grows %s" % [r["k"], grows])
+		if grows.is_empty():
+			continue
+		check(rules.grown(r, [], 0) == 0, "%s: nothing from nothing" % r["k"])
+		var full: Array = []
+		for el in content.ring:
+			for i in 12: full.append({"n": "x", "el": el, "f": 1})
+		check(rules.grown(r, full, 200) >= 2, "%s: a deck full of everything should bring it on" % r["k"])
+		# Paid, in a reading that touches every trait: two elements in the order of the
+		# wheel, one card with none, no wall.
+		var i := 0
+		var line: Array = [content.cards_basics[1].duplicate()]
+		for el in [r["el"], content.ring[(content.ring.find(r["el"]) + 1) % content.ring.size()]]:
+			line.append({"n": "y%d" % i, "el": el, "f": 1})
+			i += 1
+		var f := {"cross": line, "hp": 0, "max": 500, "denial": 0, "quirk": {}, "job": {}, "el": ""}
+		var ctx := {"reader": r, "marks": [], "serp_el": r["el"], "grown": 0}
+		var before := int(rules.simulate(ctx, f)["gross"])
+		ctx["grown"] = 3
+		var after := int(rules.simulate(ctx, f)["gross"])
+		check(after == before + 3, "%s: grown by 3, the reading goes from %d to %d" % [r["k"], before, after])
+	done()
+
+
 func _mk_run_ctx(reader_key: String, marks: Array = []) -> Dictionary:
 	return {"reader": content.get_reader(reader_key), "marks": marks, "serp_el": ""}
 
@@ -101,7 +133,7 @@ func _mk_fight(sitter_el: String, sign_key: String, cross: Array, hp: int = 0, d
 func _test_simulate_basic_line() -> void:
 	var ctx := _mk_run_ctx("gemini")  # air reader, no relevant passive for this line
 	var tea: Dictionary = content.get_card("Pour The Tea")      # water, f=3
-	var palm: Dictionary = content.get_card("Read Their Palm")  # earth, f=3
+	var palm: Dictionary = {"n": "An earth card", "el": "earth", "f": 3, "cost": 1}
 	var fight := _mk_fight("water", "", [tea, palm])
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# tea: f=3, el=water=fight.el -> +2 => 5. palm: f=3, el=earth != water -> 3.
@@ -121,7 +153,7 @@ func _test_simulate_basic_line() -> void:
 func _test_simulate_shield_denial() -> void:
 	var ctx := _mk_run_ctx("taurus")
 	var name_card: Dictionary = content.get_card("Say Their Name")  # f=5, pierce:true, neutral
-	var why_card: Dictionary = content.get_card("Ask Them Why")     # f=3, air
+	var why_card: Dictionary = {"n": "An air card", "el": "air", "f": 3, "cost": 1}
 	var fight := _mk_fight("earth", "taurus", [name_card, why_card], 0, 4)
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# gross = 5 + 3 = 8. pierced = 5 (from the pierce card). soft = gross-pierced = 3.
@@ -136,7 +168,8 @@ func _test_simulate_shield_denial() -> void:
 ## next_wall(): the port's own rule (NOT in the source), driven by the
 ## denial_wall registry — a Taurus wall is worn down by whatever it absorbs and
 ## thickens 2 again after every reading, and never passes base denial x cap.
-## Pisces (tide) keeps the source's undrainable, uncapped wall.
+## Pisces (tide) is not worn down either, as in the source, but comes in only as far
+## as the sitter's own denial: without a shore it ended two evenings in three.
 func _test_simulate_wall_growth() -> void:
 	var base := 10
 	var f := {
@@ -153,9 +186,11 @@ func _test_simulate_wall_growth() -> void:
 	f["denial"] = base * 2
 	check(rules.next_wall(f, {"absorbed": 0}) == base * 2, "a capped wall should stop growing, got %s" % rules.next_wall(f, {"absorbed": 0}))
 
-	# Pisces: no drain, no ceiling — unchanged from the source.
-	var t := {"quirk": content.get_sign("pisces"), "sitter": {"denial": 0}, "denial": 40, "denialUp": 4}
-	check(rules.next_wall(t, {"absorbed": 40}) == 44, "tide should not be worn down by what it absorbs, got %s" % rules.next_wall(t, {"absorbed": 40}))
+	# Pisces: no drain, and a shore.
+	var t := {"quirk": content.get_sign("pisces"), "sitter": {"denial": 7}, "denial": 3, "denialUp": 3}
+	check(rules.next_wall(t, {"absorbed": 3}) == 6, "tide should not be worn down by what it absorbs, got %s" % rules.next_wall(t, {"absorbed": 3}))
+	t["denial"] = 6
+	check(rules.next_wall(t, {"absorbed": 0}) == 7, "the tide should stop at their denial, got %s" % rules.next_wall(t, {"absorbed": 0}))
 
 	# A sign with no wall at all must stay at 0 rather than picking up a rule.
 	var none := {"quirk": content.get_sign("leo"), "sitter": {"denial": 7}, "denial": 0, "denialUp": 0}
@@ -207,7 +242,7 @@ func _test_simulate_white_cap() -> void:
 ## any card-level opener bonus). Card here has no opener field of its own.
 func _test_simulate_reader_opener_passive() -> void:
 	var ctx := _mk_run_ctx("aries")
-	var why_card: Dictionary = content.get_card("Ask Them Why")  # f=3, air, no card-level opener bonus
+	var why_card: Dictionary = {"n": "An air card", "el": "air", "f": 3, "cost": 1}  # no opener of its own
 	var fight := _mk_fight("earth", "", [why_card])   # off-element, sitter is earth not air
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# base 3, no el_bonus (air != earth, air != reader.el fire), the opener
@@ -219,12 +254,50 @@ func _test_simulate_reader_opener_passive() -> void:
 	done()
 
 
+## A MARK'S OWN FIGURE. What it pays is on the mark and not in the gift it shares with a
+## reader, its words say the same number, in every language, and a reader's own is not
+## touched by it.
+func _test_a_mark_pays_what_it_says() -> void:
+	var card := {"n": "A bare card", "el": null, "neutral": true, "f": 3, "cost": 1}
+	var other := {"n": "An air card", "el": "air", "f": 3, "cost": 1}
+	# Which card of the two each gift lands on.
+	var where := {"opener": 0, "white": 0, "closer": 1}
+	var seen := 0
+	for m in content.marks + content.relics:
+		if not m.has("amount"):
+			continue
+		seen += 1
+		var fx := str(m["fx"])
+		check(where.has(fx), "%s carries an amount, and Rules.gift() is not asked about '%s'" % [m["n"], fx])
+		if not where.has(fx):
+			continue
+		var ctx := _mk_run_ctx("gemini")
+		var fight := _mk_fight("earth", "", [other, card] if fx == "closer" else [card, other])
+		var bare: int = rules.simulate(ctx, fight)["rows"][where[fx]]["total"]
+		ctx["marks"] = [m]
+		var worn: int = rules.simulate(ctx, fight)["rows"][where[fx]]["total"]
+		check(worn - bare == int(m["amount"]), "%s should pay %d and pays %d" % [m["n"], m["amount"], worn - bare])
+		var said := "+%d" % int(m["amount"])
+		check(said in str(m["text"]), "%s pays %s and says '%s'" % [m["n"], said, m["text"]])
+		var fr := str(JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))["locale_fr"].get("mark/%s/text" % root.get_node("Art").slug(str(m["n"])), ""))
+		check(said in fr, "%s pays %s and says '%s' in French" % [m["n"], said, fr])
+	check(seen >= 3, "only %d mark(s) carry a figure of their own" % seen)
+
+	var usual: int = rules.trait_amount("opener", 2)
+	var aries := _mk_run_ctx("aries")
+	check(rules.gift(aries, "opener", 2) == usual, "a reader pays their own figure, not a mark's")
+	aries["marks"] = [{"n": "x", "fx": "opener"}]
+	check(rules.gift(aries, "opener", 2) == usual, "a mark with no figure pays the usual one, once")
+	check(rules.gift(_mk_run_ctx("gemini"), "opener", 2) == 0, "nobody wears it and it pays")
+	done()
+
+
 ## Virgo (norepeat fx): a sign already spoken in this reading restores nothing
 ## the *second* time. Two water cards in a row -> second one scores 0.
 func _test_simulate_norepeat_sign() -> void:
 	var ctx := _mk_run_ctx("gemini")
 	var tea: Dictionary = content.get_card("Pour The Tea")               # water, f=3
-	var agree: Dictionary = content.get_card("Agree That It Is Unfair")  # water, f=2
+	var agree: Dictionary = content.get_card("Agree That It Is Unfair")  # water
 	var fight := _mk_fight("earth", "virgo", [tea, agree])
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	check(sim["rows"][0]["total"] == 3, "first water card should score normally (3), got %s" % sim["rows"][0]["total"])

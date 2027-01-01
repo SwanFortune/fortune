@@ -17,6 +17,8 @@ extends Node
 ## has never been opened in the editor — which is how the README tells people to
 ## run this. See Nav.gd's header for the same trap in another form.
 const MOD_LOADER := preload("res://autoload/ModLoader.gd")
+## See ModLoader.CARD_POOLS.
+const CARD_POOLS := MOD_LOADER.CARD_POOLS
 
 ## NOTE: this used to be a `const LOAD_EXAMPLE_MODS := true` that nothing
 ## actually read — ModLoader scanned res://mods_example/ unconditionally, so
@@ -51,9 +53,29 @@ var denial_shield: Dictionary
 var denial_wall: Dictionary
 var pronouns: Dictionary
 var sounds: Dictionary
+## How each moment feels — see autoload/Feel.gd and data/base/feel.json.
+var feel: Dictionary
+var particles: Dictionary
+var motions: Dictionary
+var haptics: Dictionary
+## What the player's two hands do — Feel.hand_pose(), scenes/Hands.gd.
+var gestures: Dictionary
+## How a drawn card comes off the deck — Feel.deal(), scenes/Deck.gd.
+var deal: Dictionary
+## How the Minitel's tube behaves — data/base/minitel.json, Minitel.gd.
+var terminal: Dictionary
+## What a hand can do to the things in the room — room.json `touch`, Reading.gd.
+var touch: Dictionary
+var card_states: Array
+## The room remembers — data/base/room.json, drawn by scenes/RoomTraces.gd.
+var props: Dictionary
+var spots: Dictionary
+var traces: Array
 ## The looping half of the audio: the score and the room tone. See music.json.
 var music: Dictionary
 var minitel_codes: Dictionary
+## What is opened by knowing. See data/base/secrets.json and Secrets.gd.
+var secrets: Dictionary
 var icons: Dictionary
 var archetypes: Dictionary
 var card_effects: Array
@@ -89,9 +111,17 @@ func _ready() -> void:
 	reload()
 
 
+static func wants_examples(from_source: bool, work: bool) -> bool:
+	return from_source or work
+
+
 func reload() -> void:
 	var loader := MOD_LOADER.new()
-	loader.load_example_mods = bool(Settings.get_value("load_example_mods"))
+	# THE EXAMPLE PACK IS THE WORKSHOP'S. In a build it stood among the readers a player
+	# chooses from, undrawn, with a letter for a face.
+	var mode: Node = get_node_or_null("/root/Mode") if is_inside_tree() else null
+	loader.load_example_mods = bool(Settings.get_value("load_example_mods")) \
+		and wants_examples(OS.has_feature("editor"), mode != null and mode.is_work())
 	loader.disabled_ids = Array(Settings.get_value("disabled_mods"))
 	registries = loader.build_registries()
 	load_errors = loader.errors
@@ -109,8 +139,24 @@ func reload() -> void:
 	denial_wall = registries.get("denial_wall", {})
 	pronouns = registries.get("pronouns", {})
 	sounds = registries.get("sounds", {})
+	feel = registries.get("feel", {})
+	particles = registries.get("particles", {})
+	motions = registries.get("motions", {})
+	haptics = registries.get("haptics", {})
+	gestures = registries.get("gestures", {})
+	deal = registries.get("deal", {})
+	terminal = registries.get("terminal", {})
+	touch = registries.get("touch", {})
+	card_states = registries.get("card_states", [])
+	props = registries.get("props", {})
+	# Where things land is measured by the camera that took the picture of the
+	# room; a pack may move one or add its own.
+	spots = (load("res://scenes/Table.gd") as GDScript).layout().get("spots", {}).duplicate()
+	spots.merge(registries.get("spots", {}), true)
+	traces = registries.get("traces", [])
 	music = registries.get("music", {})
 	minitel_codes = registries.get("minitel_codes", {})
+	secrets = registries.get("secrets", {})
 	icons = registries.get("icons", {})
 	archetypes = registries.get("archetypes", {})
 	card_effects = registries.get("card_effects", [])
@@ -137,9 +183,8 @@ func reload() -> void:
 
 func _index() -> void:
 	_cards_by_name.clear()
-	for pool in [cards_basics, cards_chroma, cards_minor, cards_arcana]:
-		for c in pool:
-			_cards_by_name[c["n"]] = c
+	for c in all_cards():
+		_cards_by_name[c["n"]] = c
 	_card_effects_by_key.clear()
 	for e in card_effects:
 		_card_effects_by_key[e["k"]] = e
@@ -152,6 +197,14 @@ func _index() -> void:
 	_sitters_by_name.clear()
 	for s in sitters:
 		_sitters_by_name[s["name"]] = s
+
+
+## Every card in every pool, in pool order.
+func all_cards() -> Array:
+	var out: Array = []
+	for pool in CARD_POOLS:
+		out.append_array(registries.get(pool, []))
+	return out
 
 
 func get_card(card_name: String) -> Dictionary:

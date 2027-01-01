@@ -39,6 +39,58 @@ static func trait_amount(name: String, fallback: int) -> int:
 	return int(entry.get("amount", fallback)) if entry.has("amount") else fallback
 
 
+## HOW BIG this gift is on whoever is wearing it. A mark that carries an `amount` of its
+## own pays that; a reader, and a mark without one, pay the figure in fx.json. They shared
+## it, and a number small enough for a reader who has it from the first knock and grows it
+## was a mark that did nothing: +1 on the first card moved no evening that could be
+## measured. Of two that do the same, the larger. Nothing in the registry for it is the
+## source's rule, as everywhere else here, and the mark's figure goes with it.
+func gift(run_ctx: Dictionary, fx_key: String, fallback: int) -> int:
+	var usual := trait_amount(fx_key, fallback)
+	if not Content.fx.has(fx_key):
+		return usual
+	var best := 0
+	if str(run_ctx.get("reader", {}).get("fx", "")) == fx_key:
+		best = usual
+	for m in run_ctx.get("marks", []):
+		if str(m.get("fx", "")) == fx_key:
+			best = maxi(best, int(m.get("amount", usual)))
+	return best
+
+
+## HOW FAR A READER'S OWN GIFT HAS GROWN, from what they carry. `grows` in readers.json is
+## {with, per}: one more for every `per` of
+##   own    cards of their element in the deck
+##   least  cards of the element the deck has least of
+##   kinds  elements the deck has at least three cards of
+##   coin   centimes in the saucer
+## A gift that is only a number is as big on the last knock as on the first, and no card
+## taken makes it better: eight readers of thirteen had one.
+func grown(reader: Dictionary, deck: Array, coin: int) -> int:
+	var how: Dictionary = reader.get("grows", {})
+	if how.is_empty():
+		return 0
+	var count := {}
+	for el in Content.ring:
+		count[el] = 0
+	for c in deck:
+		var el := str(c.get("el", ""))
+		if count.has(el):
+			count[el] += 1
+	var n := 0
+	match str(how.get("with", "")):
+		"own": n = int(count.get(str(reader.get("el", "")), 0))
+		"least": n = int(count.values().min())
+		"kinds": n = count.values().filter(func(k): return k >= 3).size()
+		"coin": n = coin
+	return n / maxi(1, int(how.get("per", 1)))
+
+
+## What `fx` adds to its reader's own trait, and to nobody's ring that does the same.
+func _more(run_ctx: Dictionary, fx: String) -> int:
+	return int(run_ctx.get("grown", 0)) if str(run_ctx.get("reader", {}).get("fx", "")) == fx else 0
+
+
 func my_el(run_ctx: Dictionary) -> String:
 	var reader: Dictionary = run_ctx.get("reader", {})
 	if has(run_ctx, "serpent"):
@@ -61,11 +113,12 @@ func el_bonus(run_ctx: Dictionary, el: String) -> int:
 	var own_bonus := 0
 	if own:
 		if has(run_ctx, "serpent"):
-			own_bonus = trait_amount("serpent", 3)
+			own_bonus = trait_amount("serpent", 3) + _more(run_ctx, "serpent")
 		elif has(run_ctx, "own3"):
 			own_bonus = trait_amount("own3", 3)
 		else:
-			own_bonus = 1
+			# `own` in readers.json, for one whose gift is enough without it.
+			own_bonus = int(run_ctx.get("reader", {}).get("own", 1))
 	return mark_bonus + own_bonus
 
 
@@ -106,14 +159,13 @@ func link_of(run_ctx: Dictionary, fight: Dictionary, carried: String, cur: Dicti
 func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 	var quirk: Dictionary = fight.get("quirk", {})
 	var laid: Array = fight.get("cross", [])
-	var pierce_trait := trait_amount("pierce", 4) if has(run_ctx, "pierce") else 0
+	var pierce_trait := trait_amount("pierce", 4) + _more(run_ctx, "pierce") if has(run_ctx, "pierce") else 0
 	var blank := {
 		"rows": [], "gross": 0, "pierced": 0, "absorbed": 0, "applied": 0, "bank": 0, "over": 0,
 		"hpAfter": fight.get("hp", 0), "extraTurns": 0, "coin": 0, "halveNote": null,
 		"denial": max(0, fight.get("denial", 0) - pierce_trait),
 	}
-	# The raw wall on purpose — see next_wall()'s note about the empty reading.
-	blank["shieldNext"] = next_wall(fight, {"denial": fight.get("denial", 0)})
+	blank["shieldNext"] = next_wall(fight, blank)
 	if laid.is_empty():
 		return blank
 
@@ -167,7 +219,8 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if c.has("opener"):
 				b += int(c["opener"])
 			if has(run_ctx, "opener"):
-				b += trait_amount("opener", 2)
+				b += gift(run_ctx, "opener", 2) + _more(run_ctx, "opener")
+			b += _more(run_ctx, "usury")
 			# PIERCE WITH NOTHING TO PIERCE. A wall only exists for the two signs
 			# that raise one, so a reader whose whole trait is going through walls
 			# had nothing to do in ten matchups out of twelve and measured at the
@@ -175,14 +228,14 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			# `spare` is what the first card restores instead when the way is
 			# already clear. 0 or absent restores the source's behaviour exactly.
 			if has(run_ctx, "pierce") and int(fight.get("denial", 0)) <= pierce_trait:
-				b += int(Content.fx.get("pierce", {}).get("spare", 0))
+				b += int(Content.fx.get("pierce", {}).get("spare", 0)) + _more(run_ctx, "pierce")
 			if job.get("fx", "") == "opener3":
 				b += 3
 		if not no_bonus and is_last:
 			if c.has("closer"):
 				b += int(c["closer"])
 			if has(run_ctx, "closer"):
-				b += trait_amount("closer", 3)
+				b += gift(run_ctx, "closer", 3) + _more(run_ctx, "closer")
 			if job.get("fx", "") == "closer3":
 				b += 3
 		if link == "same":
@@ -191,7 +244,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if job.get("fx", "") == "steady3":
 				b += 3
 		if link == "turn" and has(run_ctx, "switch2"):
-			b += trait_amount("switch2", 2)
+			b += trait_amount("switch2", 2) + _more(run_ctx, "switch2")
 		if el != "" and has(run_ctx, "perOwn") and el == my_el(run_ctx):
 			var count2 := 0
 			for x in laid:
@@ -199,7 +252,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 					count2 += 1
 			b += count2 * trait_amount("perOwn", 1)
 		if c.get("neutral", false) and has(run_ctx, "white") and (white_cap <= 0 or white_used < white_cap):
-			b += trait_amount("white", 3)
+			b += gift(run_ctx, "white", 3) + _more(run_ctx, "white")
 			white_used += 1
 		if el != "" and el == fight.get("el", ""):
 			b += 2
@@ -307,24 +360,25 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 ## and the ceiling come from the `denial_wall` registry, so this stays a data
 ## question rather than a code one, and an fx with no entry there keeps the
 ## source's behaviour exactly.
-## WHAT THE WALL GROWS FROM IS THE WALL THE READING ACTUALLY FACED, which is the
-## sitter's denial AFTER a piercing reader has gone through it — `sim.denial`,
-## not `fight.denial`. This read the raw figure, so in the port a reader whose
-## whole trait is going through walls never wore one down: it regrew from full
-## every reading, for ever. The prototype takes 4 off and grows from there, so
-## piercing compounds across a fight.
 ##
-## Found by tests/test_against_the_prototype.gd, which runs the specification's
-## own simulate() and compares every field: 215 of 2000 random readings
-## disagreed, all of them here and nothing else. It is very likely why pierce
-## measured at the bare floor — the port had quietly removed the larger half of
-## the trait, and `pierce.spare` was added to treat the symptom.
+## THE WALL REGROWS FROM ITS OWN HEIGHT, not from what a piercing reader left
+## of it for one reading. Pierce is "goes past the shield entirely; none of it is
+## held off": it takes 4 off the wall a reading faces (`sim.denial`) and does not
+## knock the wall down. That is the prototype's resolveRead() (~2185,
+## `f.denial += f.denialUp`) and its own balance sim, simFight() (~1647), both
+## growing the raw figure.
 ##
-## The empty reading keeps the RAW wall, which is the prototype's own asymmetry
-## (line ~2052 against ~2128) and reads as intended rather than as a slip: you
-## pierce nothing by saying nothing.
+## For a while this grew from `sim.denial`, on the strength of the prototype's
+## simulate() returning `shieldNext: denial + f.denialUp` from the pierced
+## figure. That field is WRITTEN AND NEVER READ in v23 — v20 showed it as a
+## preview, which disagreed with its own resolveRead, and v22 dropped the
+## preview. Following it made pierce compound: against Pisces a pierce mark held
+## the wall at 4 for the whole fight where the prototype grows it 4, 8 … 28, and
+## against Taurus the wall SHRANK every reading. Found by
+## tests/test_against_the_prototype.gd once it played whole fights through the
+## prototype's own flow rather than comparing one reading's fields.
 func next_wall(fight: Dictionary, sim: Dictionary) -> int:
-	var wall: int = int(sim.get("denial", fight.get("denial", 0)))
+	var wall: int = int(fight.get("denial", 0))
 	var up: int = fight.get("denialUp", 0)
 	if up == 0 and wall == 0:
 		return 0
@@ -351,14 +405,22 @@ func fx_audit() -> Array[String]:
 	var bad: Array[String] = []
 	var fx: Dictionary = Content.fx
 
+	# TRUTHY, the way the prototype asks `!(e.el || e.dead)` — not PRESENT. An
+	# element written as "" is no element: the engine finds nothing to match it
+	# against, so the relic quietly does nothing, and this is the one check that
+	# could have said so. See truthy().
 	var check_list = func(list: Array, on: String, name_fn: Callable):
 		for e in list:
-			var key: String = e.get("fx", "")
+			# A pack can write "fx": null. Typed straight into a String that was a
+			# script error, which aborted the audit's own loop and dropped the very
+			# record it was there to report. The prototype prints it as "".
+			var raw = e.get("fx")
+			var key: String = str(raw) if truthy(raw) else ""
 			if not fx.has(key):
 				bad.append("%s → unknown fx \"%s\"" % [name_fn.call(e), key])
 			elif fx[key].get("on", "") != on:
 				bad.append("%s → fx \"%s\" belongs to %s" % [name_fn.call(e), key, fx[key]["on"]])
-			elif fx[key].get("needsEl", false) and e.get("el", null) == null and e.get("dead", null) == null:
+			elif fx[key].get("needsEl", false) and not (truthy(e.get("el")) or truthy(e.get("dead"))):
 				bad.append("%s → fx \"%s\" needs an element" % [name_fn.call(e), key])
 
 	check_list.call(Content.readers, "trait", func(r): return r.get("sign", r.get("k", "?")))
@@ -402,7 +464,28 @@ func fx_audit() -> Array[String]:
 ## Found by tests/test_against_the_prototype.gd — 304 of 600 generated cards
 ## read differently, every one of them this.
 func _says(card: Dictionary, key: String) -> bool:
-	return int(card.get(key, 0)) != 0
+	return truthy(card.get(key))
+
+
+## JAVASCRIPT'S TRUTHINESS — what the prototype means every time it writes
+## `if (c.draw)` or `e.el || e.dead`: null, "", false and 0 are nothing, and
+## anything else is something.
+##
+## ONE DEFINITION. There were three — here as `int(x) != 0`, in fx_audit() as a
+## lambda, and in Feel as _truthy() — each written after the port was caught
+## asking whether a field was PRESENT where the prototype asks whether it is
+## truthy, three separate times. The `int()` one also crashed on a mod card that
+## wrote "draw": null — int(null) is a script error, and the card printed no
+## text at all.
+static func truthy(v) -> bool:
+	match typeof(v):
+		TYPE_NIL:
+			return false
+		TYPE_STRING, TYPE_STRING_NAME:
+			return v != ""
+		TYPE_BOOL, TYPE_INT, TYPE_FLOAT:
+			return bool(v)
+	return true
 
 
 func auto_text(card: Dictionary) -> String:

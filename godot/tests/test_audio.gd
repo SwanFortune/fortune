@@ -14,7 +14,10 @@
 ##   - each moment plays on the bus its volume slider drives. Three sliders are
 ##     only worth having if the sounds are actually split between them, and a
 ##     sound on the wrong bus is exactly the kind of thing nobody notices until
-##     someone turns a slider down and the wrong things go quiet.
+##     someone turns a slider down and the wrong things go quiet;
+##   - what play() decides (which take, too soon, climbing), and what Audio notices for
+##     itself: somebody coming in, going home, a card taken back;
+##   - what can be measured in the files. Nobody has listened to them.
 extends "res://tests/harness.gd"
 
 var content: Node
@@ -46,8 +49,9 @@ func _test_events_and_registry_agree() -> void:
 
 func _test_every_sound_resolves() -> void:
 	for event in content.sounds:
-		var stream = audio._stream_for(event, content.sounds[event])
-		check(stream != null, "'%s' resolves to nothing — check its file" % event)
+		for take in audio.takes_of(event, content.sounds[event]).size():
+			var stream = audio._stream_for(event, content.sounds[event], take)
+			check(stream != null, "'%s' resolves to nothing at take %d — check its file" % [event, take + 1])
 	done()
 
 
@@ -215,7 +219,8 @@ func _test_every_entry_states_a_known_status() -> void:
 func _test_delivered_audio_and_the_registries_agree() -> void:
 	var wanted := {}          # path -> [cue name, entry, which registry]
 	for event in content.sounds:
-		wanted[audio.sound_path(event, content.sounds[event])] = [event, content.sounds[event], "sounds.json"]
+		for path in audio.takes_of(event, content.sounds[event]):
+			wanted[path] = [event, content.sounds[event], "sounds.json"]
 	for cue in content.music:
 		wanted[audio.loop_path(cue, content.music[cue])] = [cue, content.music[cue], "music.json"]
 
@@ -272,6 +277,13 @@ func _test_the_credits_count_the_audio_rather_than_claiming() -> void:
 		"the summary should count every cue in both registries: %d counted, %d registered"
 		% [counted, content.sounds.size() + content.music.size()])
 
+	# The counts are the workshop's (Mode.gd): asked for in the view that has
+	# them, rather than whichever view this machine was left in.
+	var mode: Node = root.get_node("Mode")
+	var was: bool = mode.work
+	var unlocked_before: bool = mode.unlocked
+	mode.unlocked = true
+	mode.work = true
 	var said := ""
 	for block in version.credits():
 		if str(block[0]) == i18n.t("ART AND SOUND"):
@@ -279,6 +291,380 @@ func _test_the_credits_count_the_audio_rather_than_claiming() -> void:
 	check(said != "", "the credits should still have an art-and-sound block")
 	check(said.contains(str(counted)),
 		"the credits should say how many cues there are (%d); they say:\n%s" % [counted, said])
+	mode.work = was
+	mode.unlocked = unlocked_before
+	done()
+
+
+# ── what play() decides ──────────────────────────────────────────────────
+
+func before_each(_which: String) -> void:
+	audio._last_at.clear()
+	audio._due.clear()
+	audio.played.clear()
+	audio._awake = true
+
+
+func _voice() -> AudioStreamPlayer:
+	return audio._players[(audio._next - 1 + audio.VOICES) % audio.VOICES]
+
+
+## The one thing that gives a machine away is the same sound twice running.
+func _test_no_take_comes_twice_running() -> void:
+	var several := 0
+	for event in content.sounds:
+		var rec: Dictionary = content.sounds[event]
+		if audio.takes_of(event, rec).size() < 2:
+			continue
+		several += 1
+		var heard := {}
+		var last: AudioStream = null
+		for i in 40:
+			audio._last_at.clear()
+			audio.play(event)
+			check(_voice().stream != last, "'%s' played the same take twice running" % event)
+			last = _voice().stream
+			heard[last] = true
+		check(heard.size() == audio.takes_of(event, rec).size(), "'%s' has a take nobody ever hears" % event)
+	for event: String in ["card_draw", "card_lay", "knock", "ui_move", "step"]:
+		check(int(content.sounds[event].get("takes", 1)) >= 3, "'%s' comes often and wants several takes" % event)
+	check(several >= 5, "only %d moments have more than one take" % several)
+	done()
+
+
+## A READING LANDS ONCE. It is announced as it lands and again as the screen changes, half
+## a second later, and both used to be heard.
+func _test_a_second_one_inside_the_gap_is_not_heard() -> void:
+	audio.play("reading_resolve")
+	audio.play("reading_resolve")
+	check(int(audio.played.get("reading_resolve", 0)) == 1, "one reading was heard %d times" % audio.played.get("reading_resolve", 0))
+	audio.play("knock")
+	audio.play("knock")
+	check(int(audio.played.get("knock", 0)) == 2, "two knocks are two knocks")
+	done()
+
+
+## A card laid is not a button pressed and a card laid.
+func _test_a_card_stands_in_for_the_click_that_laid_it() -> void:
+	audio.play("ui_press")
+	var click := _voice()
+	check(click.playing, "the click should have started")
+	audio.play("card_lay")
+	check(not click.playing, "the click is still there under the card")
+	check(_voice().playing, "and the card is not")
+	done()
+
+
+## The line climbs as it holds, never past the top of the box, and begins again after.
+func _test_the_line_climbs() -> void:
+	var was := 0.0
+	for i in 5:
+		audio.play("card_link")
+		check(_voice().pitch_scale > was, "link %d did not climb" % (i + 1))
+		was = _voice().pitch_scale
+	for i in 9:
+		audio.play("card_link")
+	check(_voice().pitch_scale <= 2.01, "the line climbed to %.2f times its first note, which is shrill" % _voice().pitch_scale)
+	audio._last_at["card_link"] = Time.get_ticks_msec() - 10000
+	audio.play("card_link")
+	check(is_equal_approx(_voice().pitch_scale, 1.0), "a new line should begin at the bottom")
+	done()
+
+
+## A browser keeps what it is asked for until it is touched, and lets it all go at once.
+func _test_nothing_is_kept_for_the_first_touch() -> void:
+	var at: int = audio._next
+	audio._awake = false
+	audio.set_process_input(true)
+	audio.play("knock")
+	check(audio._next == at, "a sound was handed to a browser that cannot play it yet")
+	var tap := InputEventScreenTouch.new()
+	tap.pressed = true
+	audio._input(tap)
+	audio.play("knock")
+	check(audio._next != at, "and after the first touch there is still nothing")
+	done()
+
+
+# ── what is noticed ──────────────────────────────────────────────────────
+
+## What sparks and shakes is heard, on the same instant, by the name feel.json gives.
+func _test_what_feel_does_is_heard() -> void:
+	var feel: Node = root.get_node("Feel")
+	var named := 0
+	for moment in content.feel:
+		var said := str(content.feel[moment].get("sound", ""))
+		if said == "":
+			continue
+		named += 1
+		check(content.sounds.has(said), "feel.json gives '%s' the sound '%s', which nothing defines" % [moment, said])
+		audio._last_at.clear()
+		audio.played.clear()
+		feel.clock += 0.01
+		feel.play(moment)
+		await process_frame
+		await process_frame
+		check(int(audio.played.get(said, 0)) == 1, "'%s' was felt, and '%s' heard %d times" % [moment, said, audio.played.get(said, 0)])
+	check(named >= 6, "feel.json names only %d sounds" % named)
+	done()
+
+
+## Audio looks at one thing on each of three screens, by its name there. Renamed, it would
+## read null for ever and that moment would go quiet.
+func _test_the_screens_still_keep_what_is_watched() -> void:
+	for path in audio.WATCHED:
+		var there: Node = load(path).instantiate()
+		var has: Array = there.get_property_list().map(func(p): return p["name"])
+		for w in audio.WATCHED[path]:
+			check(w[0] in has, "%s has no '%s' any more, so '%s' is never heard" % [path, w[0], w[1]])
+			check(audio.EVENTS.has(w[1]), "'%s' is not a moment" % w[1])
+		there.free()
+	done()
+
+
+func _a_visit() -> Node:
+	var run: Node = root.get_node("Run")
+	run.state = run.fresh("a visit")
+	run.pick_reader(0)
+	run.take_pick(0)
+	var who: Array = range(run.state["options"].size()).filter(func(i): return run.state["options"][i]["kind"] != "break")
+	run.choose(who[0])
+	check(str(run.state.get("screen", "")) == "read", "somebody should be sitting down, and the screen is '%s'" % run.state.get("screen", ""))
+	audio._visit = ""
+	return run
+
+
+## SOMEBODY COMES IN: the door, the paper, two feet, the chair, the door. And only once,
+## however many times their screen is built. With motion off, the chair says so and that
+## is all: there is no walk to hear.
+func _test_somebody_comes_in() -> void:
+	var settings: Node = root.get_node("Settings")
+	var speed: float = float(settings.get_value("animation_scale"))
+	for motion: bool in [true, false]:
+		settings.set_value("animation_scale", 1.0 if motion else 0.0)
+		_a_visit()
+		audio.played.clear()
+		change_scene_to_file("res://scenes/Reading.tscn")
+		await create_timer(1.5).timeout
+		var want := {"door_open": 1, "unfold": 1, "step": 2, "sit": 1, "door_shut": 1} if motion else {"door_open": 0, "step": 0, "sit": 1}
+		for event in want:
+			check(int(audio.played.get(event, 0)) == want[event], "motion %s: '%s' was heard %d times and not %d"
+				% ["on" if motion else "off", event, audio.played.get(event, 0), want[event]])
+		audio.played.clear()
+		audio._last_at.clear()
+		change_scene_to_file("res://scenes/Reading.tscn")
+		await create_timer(0.3).timeout
+		check(not audio.played.has("door_open") and not audio.played.has("sit"), "they came in twice")
+	settings.set_value("animation_scale", speed)
+	var arrive: float = load("res://scenes/Sitter.gd").ARRIVE
+	for c in audio.COMES_IN:
+		check(c[0] <= arrive, "'%s' is heard at %.2f, after they have sat down" % [c[1], c[0]])
+	done()
+
+
+## AND GOES HOME: their feet are heard on the drawings Sitter.gd puts them down on.
+func _test_somebody_goes_home() -> void:
+	var people: GDScript = load("res://scenes/Sitter.gd")
+	for how: Array in [["sitter_win", people.HOME, 3], ["sitter_lose", people.AWAY, 4]]:
+		audio._due.clear()
+		audio._last_at.clear()
+		var feel: Node = root.get_node("Feel")
+		audio.play(how[0])
+		var feet: Array = audio._due.filter(func(d): return d[1] == "step")
+		check(feet.size() == how[2], "'%s' walks out in %d steps" % [how[0], feet.size()])
+		for i in feet.size():
+			var t: float = float(feet[i][0]) - feel.clock
+			var way := smoothstep(0.0, float(how[1][1]), t - float(how[1][0]))
+			check(absf(way - float(i + 1) / how[2]) < 0.01, "'%s': foot %d falls at %.2f of the way" % [how[0], i + 1, way])
+		check(audio._due.any(func(d): return d[1] == "door_shut"), "'%s': nobody shut the door" % how[0])
+	audio._due.clear()
+	done()
+
+
+## A card taken back and a mark put on are heard off the state of the run, and a new run
+## or a loaded one is neither.
+func _test_what_changes_in_the_run_is_heard() -> void:
+	var run: Node = _a_visit()
+	var f: Dictionary = run.state["f"]
+	f["energy"] = 9
+	var card: Dictionary = f["hand"].filter(func(c): return not c.has("draw"))[0]
+	run.lay_card(card["uid"])
+	audio.played.clear()
+	run.unlay()
+	check(int(audio.played.get("card_back", 0)) == 1, "a card came back to the hand in silence")
+	run.state["marks"] = run.state["marks"] + [content.marks[0]]
+	run.state_changed.emit()
+	audio._say_what_is_due()
+	check(int(audio.played.get("mark_on", 0)) == 1, "a mark went on in silence")
+	audio.played.clear()
+	audio._last_at.clear()
+	run.state = run.fresh("another")
+	run.state["marks"] = [content.marks[0], content.marks[1], content.marks[2]]
+	run.state_changed.emit()
+	audio._say_what_is_due()
+	check(not audio.played.has("mark_on"), "a run that was begun put its marks on again")
+	# CONTINUE begins nothing: the evening is the same number and only the seed is not.
+	audio._last_at.clear()
+	var loaded: Dictionary = run.state.duplicate(true)
+	loaded["seed"] = "off the disk"
+	loaded["marks"] = content.marks.slice(0, 5)
+	run.state = loaded
+	run.state_changed.emit()
+	audio._say_what_is_due()
+	check(not audio.played.has("mark_on"), "a run that was loaded put its marks on again")
+	done()
+
+
+## THE HAND IS SWEPT ONCE A READING. What was discarded stays said until a card is laid,
+## and every screen built before that (back from the Minitel, the settings) swept it again.
+func _test_the_hand_is_swept_once() -> void:
+	var run: Node = _a_visit()
+	run.state["f"]["_justDiscarded"] = ["Pour The Tea"]
+	for time in 2:
+		audio.played.clear()
+		audio._last_at.clear()
+		var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(reading)
+		check(int(audio.played.get("card_discard", 0)) == (1 if time == 0 else 0), "screen %d of one reading swept the hand %d times" % [time, audio.played.get("card_discard", 0)])
+		reading.free()
+		await process_frame
+	run.state = run.fresh()
+	done()
+
+
+## NOTHING GOT THROUGH, and it did not sound as if it had.
+func _test_a_reading_held_off_sounds_held_off() -> void:
+	var run: Node = _a_visit()
+	var f: Dictionary = run.state["f"]
+	f["cross"] = []
+	audio.play("reading_resolve")
+	check(audio.played.has("reading_held") and not audio.played.has("reading_resolve"), "a reading that reached nobody rang: %s" % audio.played)
+	check(audio._due.is_empty(), "and light ran down a face it never reached")
+	audio.played.clear()
+	audio._last_at.clear()
+	f["denial"] = 0
+	f["energy"] = 9
+	f["hand"][0]["bonusFlat"] = 50
+	run.lay_card(f["hand"][0]["uid"])
+	audio.play("reading_resolve")
+	check(audio.played.has("reading_resolve"), "one that did reach them was held: %s" % audio.played)
+	check(audio._due.any(func(d): return d[1] == "light_runs"), "and no light ran")
+	run.state = run.fresh()
+	done()
+
+
+## THE ROOM WARMS AS THEY DO. Two players on one clock, and the volume of the second is
+## how mended they are; both gone when the table is.
+func _test_the_music_follows_them() -> void:
+	var run: Node = _a_visit()
+	audio.hush()
+	audio.music("the_table")
+	var warm: AudioStreamPlayer = audio._layers["the_table_warm"]["player"]
+	check(warm.playing, "the warm half of the table's music never started")
+	var at := []
+	for hp in [0.0, 0.5, 1.0]:
+		run.state["f"]["hp"] = run.state["f"]["max"] * hp
+		for i in 200:
+			audio._follow(0.1)
+		at.append(warm.volume_db)
+	check(at[0] < -55.0, "nobody is mended and it is already warm (%.1f dB)" % at[0])
+	check(at[1] > at[0] + 20.0 and at[2] > at[1] + 3.0, "it does not follow them: %s" % [at])
+	check(is_equal_approx(at[2], float(content.music["the_table_warm"]["gain_db"])), "whole, it should be all there")
+	audio.music("the_evening")
+	for i in 200:
+		audio._follow(0.1)
+	check(not warm.playing, "they have gone and it is still playing")
+	run.state = run.fresh()
+	audio.hush()
+	done()
+
+
+# ── what is in the files ─────────────────────────────────────────────────
+#
+# Nobody has listened to these. What can be measured is held here, so that a sound made
+# again, or a recording dropped in, cannot be late, clipped, cut off, or twice as loud as
+# the one beside it. tests/hear_sounds.py is the longer look.
+
+## `seconds` of `stream` as it is mixed, left ear. Past the end of a loop, round it.
+func _mixed(stream: AudioStream, seconds: float) -> PackedFloat32Array:
+	var playback := stream.instantiate_playback()
+	playback.start()
+	var got := playback.mix_audio(1.0, int(seconds * AudioServer.get_mix_rate()))
+	var out := PackedFloat32Array()
+	for v in got:
+		out.append(v.x)
+	return out
+
+
+func _db(v: float) -> float:
+	return linear_to_db(maxf(v, 0.00001))
+
+
+func _test_every_sound_is_fit_to_play() -> void:
+	var rate := AudioServer.get_mix_rate()
+	for event in content.sounds:
+		var levels: Array[float] = []
+		for take in audio.takes_of(event, content.sounds[event]).size():
+			var called := "%s, take %d" % [event, take + 1]
+			var stream: AudioStream = audio._stream_for(event, content.sounds[event], take)
+			var x := _mixed(stream, stream.get_length())
+			var top := 0.0
+			for v in x:
+				top = maxf(top, absf(v))
+			check(_db(top) <= -2.5 and _db(top) >= -20.0, "%s: its peak is %.1f dB" % [called, _db(top)])
+			var first := 0
+			while first < x.size() and absf(x[first]) < top * 0.1:
+				first += 1
+			check(first / rate < 0.09, "%s: %d ms of nothing before it, which reads as a slow game" % [called, 1000.0 * first / rate])
+			var sum := 0.0
+			for i in range(maxi(0, x.size() - int(0.004 * rate)), x.size()):
+				sum = maxf(sum, absf(x[i]))
+			check(sum < top * 0.05 and absf(x[0]) < top * 0.05, "%s: it is cut off, which clicks" % called)
+			var all := 0.0
+			for v in x:
+				all += v * v
+			levels.append(_db(sqrt(all / x.size())))
+		check(levels.max() - levels.min() < 3.5, "%s: one take is %.1f dB louder than another" % [event, levels.max() - levels.min()])
+	for event: String in ["ui_move", "ui_press", "card_raise", "card_draw"]:
+		check(audio._stream_for(event, content.sounds[event]).get_length() < 0.25, "'%s' comes often and is long" % event)
+	done()
+
+
+## The loop point is heard twice a minute for an hour. On a desktop the engine joins it on
+## the exact sample; a browser starts the sound again a little late, and anything still
+## sounding there is cut and struck again. So there must be nothing there to cut.
+func _test_no_loop_clicks() -> void:
+	var rate := AudioServer.get_mix_rate()
+	for cue in content.music:
+		var stream: AudioStream = audio._loop_stream(cue, content.music[cue])
+		var long := stream.get_length()
+		check(long >= 20.0, "'%s' comes round every %.0f seconds" % [cue, long])
+		var x := _mixed(stream, long + 1.5)
+		var top := 0.0
+		for v in x:
+			top = maxf(top, absf(v))
+		var end := int(long * rate)
+		var there := 0.0
+		for i in range(end - int(0.012 * rate), end + int(0.012 * rate)):
+			there = maxf(there, absf(x[i]))
+		check(there < top * 0.01, "'%s' is still sounding where it comes round (%.1f%% of its loudest)" % [cue, 100.0 * there / top])
+		var again := 0.0
+		for i in range(end + int(0.5 * rate), x.size()):
+			again = maxf(again, absf(x[i]))
+		check(again > top * 0.03, "'%s' stopped at its end" % cue)
+	var table: float = audio._loop_stream("the_table", content.music["the_table"]).get_length()
+	check(is_equal_approx(audio._loop_stream("the_table_warm", content.music["the_table_warm"]).get_length(), table),
+		"the two halves of the table's music are not of one length, and drift apart")
+	done()
+
+
+## THE PAGE IS DOWNLOADED ON PHONES. Packed, a .wav is a bit over a fifth of itself and an
+## .ogg a tenth more than itself: measured in .godot/imported/.
+func _test_the_sounds_weigh_little() -> void:
+	var weight := 0.0
+	for path in _audio_files(audio.AUDIO_ROOT):
+		weight += FileAccess.open(path, FileAccess.READ).get_length() * (0.217 if path.ends_with(".wav") else 1.112)
+	check(weight < 1350000.0, "the sounds weigh %.2f MB in the page, and 1.35 is what they may" % (weight / 1000000.0))
 	done()
 
 

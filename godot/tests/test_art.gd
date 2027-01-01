@@ -44,8 +44,7 @@ func _test_slug_matches_generator() -> void:
 
 
 func _test_missing_art_is_null_not_error() -> void:
-	var undelivered: Dictionary = content.get_card("Ask Them Why")
-	check(not undelivered.is_empty(), "Ask Them Why should exist in content")
+	var undelivered := {"n": "A Card Nobody Has Drawn"}
 	check(art.card_texture(undelivered) == null, "an undelivered card should resolve to null, not a texture")
 	check(art.texture("card/does-not-exist-at-all") == null, "an id absent from the manifest should resolve to null")
 	done()
@@ -73,13 +72,31 @@ func _test_delivered_art_loads() -> void:
 	done()
 
 
+## THE GAME STARTS WITHOUT OPENING ONE. Every delivered picture was read, and kept, to ask
+## whether it was there: half the start, and two hundred megabytes on a menu that shows
+## none. And the question is still answered.
+func _test_what_is_missing_is_said_without_opening_the_rest() -> void:
+	art.reload()
+	var opened: Array = art._cache.keys().filter(func(k): return art._cache[k] != null)
+	check(opened.is_empty(), "loading the manifest opened %d pictures" % opened.size())
+	check(art.unresolved().is_empty(), "delivered, and not there: %s" % [art.unresolved()])
+	art.manifest["card/nobody-drew-this"] = {"status": "wip"}
+	art.manifest["card/nor-this"] = {"status": "missing"}
+	check(art.unresolved() == ["card/nobody-drew-this"], "a file that is not there should be named: %s" % [art.unresolved()])
+	art.reload()
+	done()
+
+
 ## Every id the manifest lists must be resolvable without throwing, whatever
 ## its status — this is the "the game runs at any point during production"
 ## guarantee, checked across all 80-odd assets rather than a sample.
 func _test_every_manifest_id_is_resolvable() -> void:
 	var checked := 0
 	for id in art.manifest:
-		art.texture(id)  # must not error; null is a fine answer
+		# Must not error. Null is a fine answer for what nobody has delivered, and for
+		# nothing else: this is the only place that opens every picture there is.
+		var tex: Texture2D = art.texture(id)
+		check(tex != null or art.manifest[id].get("status", "missing") == "missing", "%s is delivered and cannot be opened" % id)
 		checked += 1
 	check(checked > 50, "expected to sweep the whole manifest, only saw %d" % checked)
 
@@ -91,7 +108,7 @@ func _test_every_manifest_id_is_resolvable() -> void:
 	# a missing entry for a mod's record means "a mod added content", not "the
 	# base game lost a card". Those are opposite conclusions from the same
 	# symptom, and without the stamp this check could only ever reach the wrong
-	# one. A mod that wants art ships its own manifest.
+	# one. A mod's pictures are files in its own folder (tests/test_modloader.gd).
 	for c in content.cards_minor:
 		if _is_base(c):
 			check(art.manifest.has(art.card_id(c)), "manifest missing id for card %s (%s)" % [c["n"], art.card_id(c)])
@@ -117,19 +134,64 @@ func _test_every_manifest_id_is_resolvable() -> void:
 ## until the artist delivers.
 ##
 ## Writes its own file to user:// and cleans up, so it needs no committed art.
+## A DRAWING THAT MOVES, delivered the two ways animation tools export.
+## Written to user:// and cleaned up, so it needs no committed art — and a mod's
+## folder is exactly where an animator's frames would be read from bytes.
+func _test_a_sprite_sheet_animates() -> void:
+	var path := "user://_test_sheet.png"
+	var sheet := Image.create(40, 20, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color(0.2, 0.4, 0.6))
+	sheet.save_png(path)
+	var tex = art.animated({"frames": [4, 2], "count": 7, "fps": 8}, path)
+	check(tex is AnimatedTexture, "a sheet with frames: [4, 2] should come back animated")
+	if tex is AnimatedTexture:
+		check(tex.frames == 7, "count 7 should mean 7 frames of the 8 cells, got %d" % tex.frames)
+		check(tex.get_frame_texture(6).get_width() == 10 and tex.get_frame_texture(6).get_height() == 10,
+			"each frame should be one cell, 10x10")
+		check(is_equal_approx(tex.get_frame_duration(0), 1.0 / 8.0), "fps 8 is an eighth of a second a frame")
+		check(not tex.one_shot, "animation loops unless told otherwise")
+	check(art.animated({}, path) == null, "a still with no frames field is not animated")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	done()
+
+
+func _test_a_folder_of_frames_animates_in_name_order() -> void:
+	var dir := "user://_test_frames"
+	DirAccess.make_dir_recursive_absolute(dir)
+	# 10 before 2 as text, 2 before 10 as a person counts: the order has to be
+	# the second, or frame ten plays second.
+	var shades := {"frame_1.png": 0.1, "frame_2.png": 0.2, "frame_10.png": 1.0}
+	for n in shades:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(Color(shades[n], 0, 0))
+		img.save_png(dir.path_join(n))
+	var tex = art.animated({"loop": false}, dir + ".png")
+	check(tex is AnimatedTexture, "a folder of three PNGs should come back animated")
+	if tex is AnimatedTexture:
+		check(tex.frames == 3, "three files, three frames: got %d" % tex.frames)
+		var last: Image = tex.get_frame_texture(2).get_image()
+		check(is_equal_approx(last.get_pixel(0, 0).r, 1.0), "frame_10 should be LAST, as a person counts")
+		check(tex.one_shot, "loop: false should play it once")
+	for n in shades:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir.path_join(n)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+	check(art.animated({}, dir + ".png") == null, "no folder, no frames field: not animated")
+	done()
+
+
 func _test_unimported_file_loads() -> void:
 	var path := "user://_test_unimported.png"
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.4, 0.2, 0.6))
 	check(img.save_png(path) == OK, "could not write the test image")
 
-	var tex = art._load_texture(path)
+	var tex = art.load_texture(path)
 	check(tex != null, "a file the editor never imported must still load")
 	if tex != null:
 		check(tex.get_width() == 8 and tex.get_height() == 8,
 			"loaded texture should be 8x8, got %dx%d" % [tex.get_width(), tex.get_height()])
 
-	check(art._load_texture("user://_definitely_not_here.png") == null,
+	check(art.load_texture("user://_definitely_not_here.png") == null,
 		"a missing file should be null, not an error")
 	DirAccess.remove_absolute(path)
 	done()
@@ -322,18 +384,51 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 	for path in files:
 		# assets/art/card/pour-the-tea.png -> card/pour-the-tea
 		var id := path.trim_prefix("res://assets/art/").get_basename()
+		# A FRAME: assets/art/card/pour-the-tea/0003.png belongs to
+		# card/pour-the-tea, which is animated (see Art.animated()). Each frame
+		# is held to the same size as a still.
+		# THE PIECES OF ONE, for the table (Art.sitter_piece()): square, and all
+		# one size, since they are laid over each other.
+		if id.get_base_dir().get_base_dir() == "sitter" and wanted.has(id.get_base_dir()):
+			var piece := id.get_file().trim_suffix("-softer").trim_suffix("-mended")
+			check(piece in ["body", "head", "lids"], "%s is no piece of a sitter — body, head or lids" % path)
+			var it := Image.load_from_file(ProjectSettings.globalize_path(path))
+			check(it != null and it.get_size() == Vector2i(800, 800), "%s should be 800x800, like the pieces it is laid over" % path)
+			continue
+		var is_frame := not wanted.has(id) and wanted.has(id.get_base_dir())
+		if is_frame:
+			id = id.get_base_dir()
+		# A SITTER'S OTHER FACES, softer and mended (Art.sitter_mood()): the same
+		# person, held to the same size.
+		for mood in ["-softer", "-mended"]:
+			if id.begins_with("sitter/") and id.ends_with(mood):
+				id = id.trim_suffix(mood)
+				# AND ONE SOMEBODY WILL SEE. Who is in pieces sits at the table in pieces,
+				# so a framed mood of theirs is asked for by nothing, until there is a
+				# drawing of them and the frame is what the table shows. Twenty of ours
+				# were drawn, packed and downloaded before anybody asked.
+				var who := {"name": id.get_file()}
+				check(art.sitter_piece(who, "body") == null, "%s is never shown: they are in pieces at the table, and the map asks for the plain one" % path)
 		if not wanted.has(id):
 			check(false, "%s is not a manifest id — the game will never look for it. Check the folder and the slug against data/base/art_manifest.json (ids use hyphens, and the apostrophe in a name is dropped, not kept)." % path)
 			continue
 		delivered[id] = true
 		var img := Image.new()
-		if img.load(path) != OK:
+		if img.load(ProjectSettings.globalize_path(path)) != OK:
 			check(false, "%s could not be read as an image — the spec asks for PNG" % path)
 			continue
 		var kind := str(wanted[id].get("kind", ""))
 		if not size_for.has(kind):
 			continue
 		var want: Vector2i = size_for[kind]
+		# A piece of furniture has a size of its own, on its own row.
+		if wanted[id].has("pixels"):
+			var own := str(wanted[id]["pixels"]).split("x")
+			want = Vector2i(int(own[0]), int(own[1]))
+		# A sprite sheet is a grid of frames, each the size a still would be.
+		var grid = wanted[id].get("frames")
+		if not is_frame and grid is Array and grid.size() == 2:
+			want = Vector2i(want.x * int(grid[0]), want.y * int(grid[1]))
 		if img.get_size() != want:
 			check(false, "%s is %dx%d, and the spec asks every %s for %dx%d — it will be scaled into the window and read softer than it was drawn"
 				% [path, img.get_size().x, img.get_size().y, kind, want.x, want.y])
@@ -343,6 +438,38 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		var status := str(wanted[id].get("status", "missing"))
 		if status != "missing" and not delivered.has(id):
 			check(false, "the manifest calls %s '%s' and there is no file at assets/art/%s.png" % [id, status, id])
+	done()
+
+
+## WHAT THE MANIFEST STILL ASKS FOR IS STILL TO BE DRAWN. Nine entries stood `missing` for
+## good, because the game draws them itself and a picture did it worse; somebody reading the
+## list could not tell them from nine pictures nobody had got round to. Each of those says
+## what draws it, and it is asked of the code whether it does.
+func _test_what_the_code_draws_says_so() -> void:
+	var table: GDScript = load("res://scenes/Table.gd")
+	var traces: GDScript = load("res://scenes/RoomTraces.gd")
+	var told := 0
+	for id in art.manifest:
+		var entry: Dictionary = art.manifest[id]
+		var by := str(entry.get("drawn_by", ""))
+		if str(entry.get("status", "missing")) != "missing":
+			check(by == "", "%s has a picture, and the manifest says %s draws it" % [id, by])
+			continue
+		check(by != "", "%s has no picture and nothing says what is shown instead: draw it, or run tests/gen_art_manifest.gd" % id)
+		if by == "":
+			continue
+		told += 1
+		var file := "res://" + by.get_slice(",", 0)
+		var what := by.get_slice(", ", 1).trim_suffix("()")
+		var script: GDScript = load(file) if ResourceLoader.exists(file) else null
+		check(script != null and (script.get_script_constant_map().has(what)
+			or script.get_script_method_list().any(func(m): return m["name"] == what)), "%s is drawn by %s, which is not there" % [id, by])
+		match str(entry["kind"]):
+			"mark":
+				check(table.RINGS.has(entry["display"]) or entry["on"] == "nails", "%s has no look of its own in Table.gd" % id)
+			"prop":
+				check(traces.DRAWS.has(entry["draw"]), "RoomTraces.gd cannot draw %s" % id)
+	check(told > 0, "nothing says it is drawn by the code, and the rings are")
 	done()
 
 
@@ -363,3 +490,35 @@ func _art_files(dir_path: String) -> Array[String]:
 		name = d.get_next()
 	d.list_dir_end()
 	return out
+
+
+## THE FACE FOLLOWS HOW FAR THEY HAVE BEEN REACHED, and a render never takes over
+## from a drawing halfway through a visit.
+func _test_a_face_changes_with_their_mood() -> void:
+	var who := {"name": "Zz Nobody"}
+	var id: String = art.sitter_id(who)
+	var folder := "res://assets/art/sitter/"
+	var made: Array[String] = []
+	var save := func(file: String, width: int) -> void:
+		var img := Image.create(width, 4, false, Image.FORMAT_RGBA8)
+		if file.ends_with(".png"):
+			img.save_png(folder + file)
+		else:
+			img.save_webp(folder + file)
+		made.append(folder + file)
+	art.manifest[id] = {"status": "wip", "kind": "sitter"}
+	save.call("zz-nobody.webp", 3)
+	save.call("zz-nobody-softer.webp", 5)
+	save.call("zz-nobody-mended.webp", 7)
+	var widths := func() -> Array:
+		art._cache.clear()
+		return [0.0, 0.5, 1.0].map(func(r): return art.sitter_mood(who, r).get_width())
+	check(widths.call() == [3, 5, 7], "three faces for three moods, got %s" % [widths.call()])
+	save.call("zz-nobody.png", 11)
+	check(widths.call() == [11, 11, 11], "one drawing should be their face throughout, got %s" % [widths.call()])
+	save.call("zz-nobody-mended.png", 13)
+	check(widths.call() == [11, 11, 13], "and the second drawing should join it, got %s" % [widths.call()])
+	for f in made:
+		DirAccess.remove_absolute(f)
+	art.reload()
+	done()

@@ -1,0 +1,447 @@
+{
+ "mark/a-borrowed-ring/text": {
+  "entree": 2,
+  "actuel": "Une lecture de plus avec tout le monde.",
+  "propose": "Trois lectures de plus avec tout le monde."
+ },
+ "mark/a-twelve-point-star/text": {
+  "entree": 2,
+  "actuel": "Ce que vous dites en dernier restaure +3.",
+  "propose": "Ce que vous dites en dernier restaure +2."
+ },
+ "mark/a-long-white-line/text": {
+  "entree": 2,
+  "actuel": "Ce que vous dites en premier restaure +2.",
+  "propose": "Ce que vous dites en premier restaure +1."
+ },
+ "mark/a-split-knuckle/text": {
+  "entree": 2,
+  "actuel": "Les cartes sans signe restaurent +3.",
+  "propose": "La première carte sans élément de chaque lecture restaure +2."
+ },
+ "mark/a-dead-mans-signet/text": {
+  "entree": 3,
+  "actuel": "Une carte de plus en main.",
+  "propose": "Trois cartes de plus en main."
+ },
+ "mark/a-thumb-ring/text": {
+  "entree": 3,
+  "actuel": "Une carte de plus en main.",
+  "propose": "Trois cartes de plus en main."
+ },
+ "mark/a-glass-of-water/text": {
+  "entree": 3,
+  "actuel": "Piochez une carte de plus à chaque lecture.",
+  "propose": "Piochez trois cartes de plus à chaque lecture."
+ },
+ "mark/the-sergeants-thumb-ring/text": {
+  "entree": 3,
+  "actuel": "Une carte de plus en main à chaque lecture.",
+  "propose": "Trois cartes de plus en main à chaque lecture."
+ },
+ "mark/usury/text": {
+  "entree": 4,
+  "actuel": "Chaque lecture qui restaure quelqu'un rapporte 5 centimes.",
+  "propose": "Chaque personne apaisée paie 5 centimes de plus."
+ },
+ "mark/a-steady-voice/text": {
+  "entree": 5,
+  "actuel": "Les 4 premiers points de chaque lecture ignorent le déni.",
+  "propose": "Chaque lecture perce 4 points de mur. Si le mur fait 4 ou moins, la première carte restaure +3."
+ },
+ "reader/scorpio/rule": {
+  "entree": 5,
+  "actuel": "L'eau restaure +1, les 4 premiers points traversent le déni — et restaurent +3 de plus quand il ne reste plus de déni à traverser.",
+  "propose": "L'eau restaure +1. Chaque lecture perce 4 points de mur ; s'il fait 4 ou moins, la première carte restaure +3."
+ },
+ "reader/libra/rule": {
+  "entree": 6,
+  "actuel": "L'air restaure +1, et changer d'élément restaure +3.",
+  "propose": "L'air restaure +1, et passer à l'élément suivant de la roue restaure +3."
+ },
+ "ui/A card that PIERCES ignores denial entirely.": {
+  "entree": 7,
+  "actuel": "Une carte qui PERCE ignore complètement le déni.",
+  "propose": "Une carte qui PERCE passe à travers le mur. Les autres dénis agissent quand même sur elle."
+ },
+ "ui/Straight through their denial.": {
+  "entree": 8,
+  "actuel": "Droit à travers leur déni.",
+  "propose": "Passe à travers le mur."
+ },
+ "ui/Pierces denial": {
+  "entree": 8,
+  "actuel": "Perce le déni",
+  "propose": "Perce le mur"
+ },
+ "ui/The village as it is. Three nights, sixteen knocks, whoever turns up.": {
+  "entree": 9,
+  "actuel": "Le village tel qu'il est. Trois nuits, seize coups à la porte, et qui voudra bien venir.",
+  "propose": "Le village tel qu'il est. Trois nuits, vingt-quatre coups à la porte, et qui voudra bien venir."
+ },
+ "sign/virgo/rule": {
+  "entree": 10,
+  "actuel": "Un signe déjà dit dans cette lecture ne restaure rien la seconde fois.",
+  "propose": "Un élément déjà dit dans cette lecture ne restaure plus rien."
+ },
+ "sign/libra/rule": {
+  "entree": 10,
+  "actuel": "Les cartes de son propre signe restaurent moitié moins.",
+  "propose": "Les cartes du même élément que son signe restaurent moitié moins."
+ },
+ "job/the-schoolteacher/t": {
+  "entree": 10,
+  "actuel": "Dire deux fois le même signe d'affilée restaure +3.",
+  "propose": "Dire deux fois le même élément d'affilée restaure +3."
+ },
+ "ui/Every sitter carries their sign's denial — one named thing it does to every reading you give them. Some of them hold off the first points of anything you say, like a wall; some cut a reading in half; some refuse to hear the same sign twice.": {
+  "entree": 10,
+  "actuel": "Chaque client porte le déni de son signe — une chose précise qu'il fait à chacune de vos lectures. Certains retiennent les premiers points de tout ce que vous dites, comme un mur ; d'autres coupent une lecture en deux ; d'autres refusent d'entendre deux fois le même signe.",
+  "propose": "Chaque client porte le déni de son signe — une chose précise qu'il fait à chacune de vos lectures. Certains retiennent les premiers points de tout ce que vous dites, comme un mur ; d'autres coupent une carte en deux ; d'autres refusent d'entendre deux fois le même élément."
+ },
+ "ui/FOLLOWS — it only pays if the card said before it carried that sign.": {
+  "entree": 11,
+  "actuel": "SUIT — ne paie que si la carte dite juste avant portait ce signe.",
+  "propose": "SUIT — ne paie que si la dernière carte à élément dite avant elle portait celui-là. Les cartes sans élément ne coupent pas le fil."
+ },
+ "ui/Someone knocks. They have a job, a sign, and something they will not say. Their composure starts at nothing, and you have to fill it before your readings with them run out — then they go home whole.": {
+  "entree": 12,
+  "actuel": "Quelqu'un frappe. Il a un métier, un signe, et quelque chose qu'il tait. Sa contenance part de rien, et vous devez la remplir avant d'épuiser vos lectures — alors il rentre chez lui entier.",
+  "propose": "Quelqu'un frappe. Il a un métier, un signe, et quelque chose qu'il tait. Sa contenance part de rien. Remplissez-la avant d'avoir épuisé vos lectures, et il rentre chez lui apaisé."
+ },
+ "ui/Counts as every element.": {
+  "entree": 13,
+  "actuel": "Compte comme tous les éléments.",
+  "propose": "Prend l'élément du signe de votre client."
+ },
+ "ui/Counts as every element": {
+  "entree": 13,
+  "actuel": "Compte comme tous les éléments",
+  "propose": "Prend l'élément du client"
+ },
+ "card/the-magician/fl": {
+  "entree": 13,
+  "actuel": "Suit n'importe quoi, et n'importe quoi la suit.",
+  "propose": "Il devient ce que l'autre attend."
+ },
+ "twist/brought-someone-along/t": {
+  "entree": 14,
+  "actuel": "Une deuxième paire d'oreilles dans l'embrasure. Son mur commence 4 plus épais.",
+  "propose": "Une deuxième paire d'oreilles dans l'embrasure. Si son signe dresse un mur, il est plus épais de 4."
+ },
+ "twist/paid-before-sitting-down/t": {
+  "entree": 14,
+  "actuel": "La pièce sur le tapis d'abord. Son mur épaissit deux fois plus vite.",
+  "propose": "La pièce sur le tapis d'abord. Si son signe dresse un mur, il épaissit deux fois plus vite."
+ },
+ "ui/THREE NIGHTS, AND THE KNOCKING STOPS": {
+  "entree": 15,
+  "actuel": "TROIS NUITS, ET PLUS PERSONNE NE FRAPPE",
+  "propose": "TROIS NUITS, ET LA PORTE SE TAIT"
+ },
+ "event/he-waits-at-the-gate-until-you-come-out/opt1/kind": {
+  "entree": 16,
+  "actuel": "LUI DIRE APRÈS LE WEEK-END",
+  "propose": "LE FAIRE PATIENTER JUSQU'À LUNDI"
+ },
+ "sitter/guillaume/brings": {
+  "entree": 17,
+  "actuel": "La lettre était introuvable en distribution. Je n'ai pas reconnu l'écriture et je ne l'ai pas ouverte.",
+  "propose": "La lettre n'était pas distribuable. Je n'ai pas reconnu l'écriture et je ne l'ai pas ouverte."
+ },
+ "sign/aries/dn": {
+  "entree": 18,
+  "actuel": "LE DÉPART ANTICIPÉ",
+  "propose": "L'AVANCE"
+ },
+ "job/the-butcher/t": {
+  "entree": 19,
+  "actuel": "Chaque lecture rapporte 3 centimes.",
+  "propose": "Chaque lecture qui ne suffit pas rapporte 3 centimes."
+ },
+ "card/read-for-yourself/sp": {
+  "entree": 20,
+  "actuel": "lire pour soi",
+  "propose": "tirer les cartes pour soi"
+ },
+ "card/read-for-yourself/n": {
+  "entree": 20,
+  "actuel": "Tirer pour soi-même",
+  "propose": "Tirer les cartes pour soi"
+ },
+ "twist/will-not-take-the-coat-off/t": {
+  "entree": 21,
+  "actuel": "{S} s'assoit encore boutonné. Une carte de moins dans votre main.",
+  "propose": "{S} s'assoit encore boutonné{e}. Une carte de moins dans votre main."
+ },
+ "sign/sagittarius/fl": {
+  "entree": 22,
+  "actuel": "{S} vous coupe avec une histoire à lui.",
+  "propose": "{S} vous coupe avec une histoire à {o}."
+ },
+ "sitter/pere-renaud/brings": {
+  "entree": 23,
+  "actuel": "Je ne crois rien de tout cela. Ce silence n'était pas à moi de le rompre. Onze ans de mardis ne veulent rien dire.",
+  "propose": "Je ne crois à rien de tout cela. Ce silence, ce n'était pas à moi de le rompre. Onze ans de mardis ne veulent rien dire."
+ },
+ "sitter/pere-renaud/fail": {
+  "entree": 24,
+  "actuel": "Il vous nomme du haut de la chaire. Pas comme une escroc — cela, on y survit — mais comme une sorcière.",
+  "propose": "Il vous nomme du haut de la chaire. Il ne dit pas « escroc », on y survivrait. Il dit « sorcière »."
+ },
+ "sitter/mathis-aubert/win": {
+  "entree": 25,
+  "actuel": "Iel longe la lisière au crépuscule avec une lampe et trouve le câble tombé qui grésille dans le mouillé. Iel le répare, seul, sous la pluie.",
+  "propose": "Iel longe la lisière au crépuscule avec une lampe et trouve le câble tombé, qui grésille dans l'herbe mouillée. Iel le répare sans aide, sous la pluie."
+ },
+ "sitter/mme-perrot/brings": {
+  "entree": 26,
+  "actuel": "Cette odeur ne vient pas de ce village. Je l'ai lavée trois fois et elle ne vient pas de ce village.",
+  "propose": "Cette odeur n'est pas d'ici. J'ai lavé trois fois, et elle n'est pas d'ici."
+ },
+ "ending/the-room-gets-smaller/village": {
+  "entree": 27,
+  "actuel": "Le village apprend que l'arrière-salle n'est pas un endroit où les choses s'arrangent. On cesse de venir, ce qui est une grâce et aussi la fin de la seule chose que quiconque avait. Ce qui allait être dit à voix haute se dit à personne, ou à un chien, ou à deux heures du matin à un mur.",
+  "propose": "Le village apprend que l'arrière-salle n'est pas un endroit où les choses s'arrangent. On cesse de venir, ce qui est une grâce, et aussi la fin du seul endroit qu'on avait. Ce qui allait se dire à voix haute ne se dit plus à personne, sinon à un chien, ou à un mur, à deux heures du matin."
+ },
+ "ending/the-room-gets-smaller/reader": {
+  "entree": 27,
+  "actuel": "Vous passez le jeu en revue à la table, porte fermée. Vous vous faites les lectures à vous-même et vous n'en croyez pas une, et vous continuez à les faire, ce qui est la part qui vous effraie quand vous la remarquez.",
+  "propose": "Vous passez le jeu en revue à la table, porte fermée. Vous vous tirez les cartes et vous n'en croyez pas un mot, et vous continuez, et c'est cela qui vous fait peur, le jour où vous vous en apercevez."
+ },
+ "ui/ (+%d that shift)": {
+  "entree": 28,
+  "actuel": " (+%d qui changent)",
+  "propose": " (+%d à élément changeant)"
+ },
+ "ui/your deck: %d of %d answer to %s": {
+  "entree": 28,
+  "actuel": "votre jeu : %d sur %d répondent à %s",
+  "propose": "dans votre jeu : %d sur %d de même élément (%s)"
+ },
+ "ui/The player's hands, from the gestures in data/base/feel.json, wearing the marks from marks.json and relics.json. Press a gesture to play it.": {
+  "entree": 29,
+  "actuel": "Les mains du joueur, avec les gestes de data/base/feel.json, et les marques de marks.json et relics.json. Appuie sur un geste pour le jouer.",
+  "propose": "Vos mains, avec les gestes de data/base/feel.json et les marques de marks.json et relics.json. Appuyez sur un geste pour le jouer."
+ },
+ "ui/Base energy each reading, before any reader, relic, job or sign modifier. Default 3.": {
+  "entree": 30,
+  "actuel": "Énergie de base à chaque lecture, avant tout modificateur de liseuse, relique, métier ou signe. Par défaut 3.",
+  "propose": "Énergie de base à chaque lecture, avant tout modificateur de voyante, relique, métier ou signe. Par défaut 3."
+ },
+ "ui/Packs load in the order below. A later pack wins where two define the same card, sign or reader.": {
+  "entree": 30,
+  "actuel": "Les packs se chargent dans l'ordre ci-dessous. En cas de doublon — même carte, même signe, même liseur — c'est le dernier qui l'emporte.",
+  "propose": "Les packs se chargent dans l'ordre ci-dessous. En cas de doublon — même carte, même signe, même voyante — c'est le dernier qui l'emporte."
+ },
+ "ui/ONCE — it can be said one time a sitter, then it is spoken for good.": {
+  "entree": 30,
+  "actuel": "UNIQUE — ne peut être dit qu'une fois par consultant, puis c'est dit pour de bon.",
+  "propose": "UNIQUE — ne peut être dit qu'une fois par client, puis c'est dit pour de bon."
+ },
+ "ui/Once per sitter": {
+  "entree": 30,
+  "actuel": "Une fois par consultant",
+  "propose": "Une fois par client"
+ },
+ "ui/SITTERS": {
+  "entree": 30,
+  "actuel": "CONSULTANTS",
+  "propose": "CLIENTS"
+ },
+ "ui/It is written under their name before you start. Read it first: it is usually the difference between a good deck and a good night.": {
+  "entree": 30,
+  "actuel": "C'est écrit sous son nom avant de commencer. Lisez-le d'abord : c'est souvent la différence entre un bon deck et une bonne soirée.",
+  "propose": "C'est écrit sous son nom avant de commencer. Lisez-le d'abord : c'est souvent la différence entre un bon jeu et une bonne soirée."
+ },
+ "ui/Playable entirely from the keyboard or a gamepad: the arrow keys, Tab or the stick move the highlight, and Confirm activates whatever is lit.": {
+  "entree": 30,
+  "actuel": "Entièrement jouable au clavier ou à la manette : les flèches, Tab ou le stick déplacent la sélection, et Valider active ce qui est éclairé.",
+  "propose": "Entièrement jouable au clavier ou à la manette : les flèches, Tab ou le stick déplacent la sélection, et Confirmer active ce qui est éclairé."
+ },
+ "ui/WHAT THEY WILL NOT SAY": {
+  "entree": 30,
+  "actuel": "CE QU’ILS TAISENT",
+  "propose": "CE QU'ILS TAISENT"
+ },
+ "card/ask-them-to-sit/n": {
+  "entree": 32,
+  "actuel": "Les inviter à s'asseoir",
+  "propose": "L'inviter à s'asseoir"
+ },
+ "card/ask-them-why/n": {
+  "entree": 32,
+  "actuel": "Leur demander pourquoi",
+  "propose": "Lui demander pourquoi"
+ },
+ "card/ask-who-told-them-that/n": {
+  "entree": 32,
+  "actuel": "Demander qui leur a dit ça",
+  "propose": "Demander qui lui a dit ça"
+ },
+ "card/give-them-one-instruction/n": {
+  "entree": 32,
+  "actuel": "Leur donner une seule consigne",
+  "propose": "Donner une seule consigne"
+ },
+ "card/hold-their-hand/n": {
+  "entree": 32,
+  "actuel": "Leur tenir la main",
+  "propose": "Lui tenir la main"
+ },
+ "card/let-them-say-the-worst-of-it/n": {
+  "entree": 32,
+  "actuel": "Les laisser dire le pire",
+  "propose": "Laisser dire le pire"
+ },
+ "card/look-at-their-hands/n": {
+  "entree": 32,
+  "actuel": "Regarder leurs mains",
+  "propose": "Regarder ses mains"
+ },
+ "card/make-them-promise-a-date/n": {
+  "entree": 32,
+  "actuel": "Leur faire promettre une date",
+  "propose": "Faire promettre une date"
+ },
+ "card/read-their-palm/n": {
+  "entree": 32,
+  "actuel": "Lire leur main",
+  "propose": "Lire dans sa main"
+ },
+ "card/say-their-name/n": {
+  "entree": 32,
+  "actuel": "Dire leur nom",
+  "propose": "Dire son nom"
+ },
+ "card/send-them-out-the-back-door/n": {
+  "entree": 32,
+  "actuel": "Les faire sortir par derrière",
+  "propose": "Faire sortir par derrière"
+ },
+ "card/take-their-coat/n": {
+  "entree": 32,
+  "actuel": "Prendre leur manteau",
+  "propose": "Prendre son manteau"
+ },
+ "card/tell-them-to-go/n": {
+  "entree": 32,
+  "actuel": "Leur dire de partir",
+  "propose": "Lui dire de partir"
+ },
+ "card/weigh-what-they-brought/n": {
+  "entree": 32,
+  "actuel": "Peser ce qu'ils ont apporté",
+  "propose": "Peser ce qui a été apporté"
+ },
+ "card/cry-a-little-with-them/n": {
+  "entree": 32,
+  "actuel": "Pleurer un peu avec eux",
+  "propose": "Pleurer un peu ensemble"
+ },
+ "card/cry-a-little-with-them/sp": {
+  "entree": 32,
+  "actuel": "pleurer un peu avec",
+  "propose": "pleurer un peu ensemble"
+ },
+ "ui/Nothing reaches them": {
+  "entree": 32,
+  "actuel": "Rien ne les atteint",
+  "propose": "Rien ne passe"
+ },
+ "ui/Their denial holds it off": {
+  "entree": 32,
+  "actuel": "Leur déni le retient",
+  "propose": "Son déni le retient"
+ },
+ "card/the-fool/fl": {
+  "entree": 33,
+  "actuel": "Ne casse rien, ne bâtit rien.",
+  "propose": "Ne rompt rien, ne bâtit rien."
+ },
+ "sign/libra/dn": {
+  "entree": 34,
+  "actuel": "L'AUTRE MAIN",
+  "propose": "D'UN AUTRE CÔTÉ"
+ },
+ "sign/taurus/dn": {
+  "entree": 35,
+  "actuel": "L'ÉPAULE FROIDE",
+  "propose": "L'ACCUEIL GLACIAL"
+ },
+ "card/tell-them-to-have-it-out/sp": {
+  "entree": 36,
+  "actuel": "dire de vider son sac",
+  "propose": "dire de crever l'abcès"
+ },
+ "card/point-out-the-pattern/n": {
+  "entree": 36,
+  "actuel": "Montrer le schéma",
+  "propose": "Montrer le motif"
+ },
+ "card/warm-the-cup/sp": {
+  "entree": 36,
+  "actuel": "réchauffer la tasse",
+  "propose": "chauffer la tasse"
+ },
+ "archetype/channel/name": {
+  "entree": 37,
+  "actuel": "CANAL",
+  "propose": "PUISER"
+ },
+ "event/a-girl-on-the-stairs-no-money/opt0/kind": {
+  "entree": 38,
+  "actuel": "LA LIRE POUR RIEN",
+  "propose": "LUI TIRER LES CARTES POUR RIEN"
+ },
+ "event/they-want-the-cards-at-the-house/opt0/text": {
+  "entree": 38,
+  "actuel": "Vous tirez pendant trois heures dans une cuisine pleine de monde et vous amenez la fille à dire la chose qu'elle tenait en entrant. Pas un sou ne change de mains.",
+  "propose": "Vous tirez pendant trois heures dans une cuisine pleine de monde et vous amenez la fille à dire ce qu'elle gardait pour elle en arrivant. Pas un sou ne change de mains."
+ },
+ "event/the-same-card-four-evenings-running/body": {
+  "entree": 38,
+  "actuel": "Vous avez commencé à battre autour d'elle sans le vouloir.",
+  "propose": "Vous vous êtes mise à battre le jeu en l'évitant, sans le vouloir."
+ },
+ "event/he-waits-at-the-gate-until-you-come-out/opt1/text": {
+  "entree": 38,
+  "actuel": "Il accepte, comme toujours. Vous gardez l'argent et quelque chose de petit quitte votre voix.",
+  "propose": "Il accepte, comme toujours. Vous gardez l'argent, et un petit quelque chose s'éteint dans votre voix."
+ },
+ "event/your-own-chair-for-once/line": {
+  "entree": 38,
+  "actuel": "Passez-les sur vous ou sur l'argent.",
+  "propose": "Gardez-les pour vous, ou pour la caisse."
+ },
+ "sitter/mayor-havel/brings": {
+  "entree": 39,
+  "actuel": "Le registre est une trace, rien de plus. Je protège le village, pas le nom. Trente ans, c'est trop long pour être défait, et elle ne m'a jamais rien demandé.",
+  "propose": "Le registre est une trace, rien de plus. Je protège le village, pas le nom. Trente ans, ça ne se défait pas, et elle ne m'a jamais rien demandé."
+ },
+ "sitter/mayor-havel/fail": {
+  "entree": 39,
+  "actuel": "Il lit le registre à voix haute à la place. Toutes les bonnes aventures du village, côte à côte, dans vos propres mots.",
+  "propose": "Au lieu de cela, il lit le registre à voix haute. Toutes les bonnes aventures du village, côte à côte, dans vos propres mots."
+ },
+ "sitter/old-marceau/fail": {
+  "entree": 39,
+  "actuel": "Il en creuse une de plus qu'on ne lui a demandé et refuse de dire pour qui.",
+  "propose": "Il creuse une tombe de plus qu'on ne lui en a demandé et refuse de dire pour qui."
+ },
+ "ui/The evening runs on a clock, and the whole of it is on the left of the map: half-hourly from eight until half past eleven, with who has already been, who is at the door now, and the shape of what is still to come. Plan against it — the mayor is always the last half-hour of the third night.": {
+  "entree": 40,
+  "actuel": "La soirée suit une horloge, et toute la soirée est à gauche de la carte : de demi-heure en demi-heure de huit heures à onze heures et demie, avec qui est déjà venu, qui est à la porte maintenant, et la forme de ce qui reste. Planifiez contre elle — le maire est toujours la dernière demi-heure de la troisième nuit.",
+  "propose": "La soirée suit une horloge, et toute la soirée est à gauche de la carte : de demi-heure en demi-heure de huit heures à onze heures et demie, avec qui est déjà venu, qui est à la porte maintenant, et la forme de ce qui reste. Comptez avec elle — le maire est toujours la dernière demi-heure de la troisième nuit."
+ },
+ "ui/They arrive having already decided what you are going to say. Everyone takes a tenth more moving, and every denial wall is two thicker.": {
+  "entree": 40,
+  "actuel": "Ils arrivent en ayant déjà décidé de ce que vous allez dire. Chacun est un dixième plus long à toucher, et chaque mur de déni a deux de plus.",
+  "propose": "Ils arrivent en ayant déjà décidé de ce que vous allez dire. Chacun demande un dixième de contenance en plus, et chaque mur de déni est plus épais de deux."
+ },
+ "reader/virgo/line": {
+  "entree": 40,
+  "actuel": "Vous partez du bas plutôt que du haut. Cela veut dire des bases solides.",
+  "propose": "Vous commencez par le commencement. Ça donne des bases solides."
+ }
+}
