@@ -5,7 +5,7 @@ shader_type canvas_item;
 // paper); the line is drawn again over everything (UIKit._ember(), `only_the_line`).
 // Distances are in the card's own pixels, so it looks the same at any size.
 
-uniform vec2 size = vec2(122.0, 158.0);
+uniform vec2 size = vec2(124.0, 172.0);
 uniform float unit = 1.0;    // how big a card's pixel is
 global uniform float drawn_at;   // not TIME: see project.godot
 uniform float alive = 1.0;   // 0 holds the fire still (animations off)

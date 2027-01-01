@@ -1,5 +1,5 @@
 ## Where things are in the parlour, and the reader's own hands holding the fan with
-## every mark they have picked up on them. The room itself is rendered (Room.gd,
+## every mark they have picked up on them. The room itself is a picture (Room.gd,
 ## art/ink/); the hands are engraved (assets/shaders/hand.gdshader).
 ##
 ## THE HANDS ARE NOT DECORATION: they are where the marks live. A mark won in a
@@ -43,8 +43,8 @@ const VIEW_DOOR := "door"
 const VIEW_WALL := "wall"
 
 
-## The room, as a full-rect backdrop to put behind a screen. Draws nothing that
-## moves and takes no input, so it can sit under anything.
+## The room, as a full-rect backdrop to put behind a screen. It takes
+## no input, so it can sit under anything.
 ## `pan` slides the picture sideways, in widths of the frame, as far as it goes:
 ## a screen with its words down the middle moves the door out from under them.
 static func background(view: String = VIEW_TABLE, pan: float = 0.0) -> Control:
@@ -70,7 +70,7 @@ const LAYOUT_PATH := "res://assets/art/room/layout.json"
 static var _layout: Dictionary = {}
 
 
-## Where everything in the room ended up, written by the camera that rendered it
+## Where everything in the room ended up, written by the script that drew it
 ## (art/ink/room.py) — so the hand goes to the door that is on the screen,
 ## and moving the door in the picture moves it here. All in the 16:9 frame,
 ## 0..1 across and down; see frame().
@@ -668,7 +668,7 @@ static func _draw_ring(c: Control, finger: Array, at: Vector2, look: Dictionary,
 
 
 ## The colours the hands are cut in (art/ink/ink.py), for what is worn on them.
-const CUT := Color("120b14")
+const CUT := UIKit.CUT
 const RED_INK := Color("c23a2b")
 const UNDER_INK := Color("f0c993")
 
@@ -834,33 +834,8 @@ static func _mark_color(m: Dictionary) -> Color:
 	return UIKit.GOLD
 
 
-## The same polygon with every corner rounded off, using the corner itself as
-## the control point of a quadratic curve between the two edges meeting there.
-##
-## Takes any polygon, not a rectangle, because nothing in this room is one: the
-## table and cloth are trapezoids drawn in perspective, and the Minitel's body
-## and the cup are tapered.
-static func _soften(points: PackedVector2Array, r: float, steps: int = 5) -> PackedVector2Array:
-	var n := points.size()
-	if n < 3 or r <= 0.0:
-		return points
-	var out := PackedVector2Array()
-	for i in n:
-		var prev := points[(i - 1 + n) % n]
-		var cur := points[i]
-		var next := points[(i + 1) % n]
-		# Never eat more than the edge can spare, or two roundings on a short
-		# edge cross each other and the polygon turns inside out.
-		var a := cur + (prev - cur).normalized() * minf(r, (prev - cur).length() * 0.45)
-		var b := cur + (next - cur).normalized() * minf(r, (next - cur).length() * 0.45)
-		for j in steps + 1:
-			var t := float(j) / float(steps)
-			out.append(a.lerp(cur, t).lerp(cur.lerp(b, t), t))
-	return out
-
-
-## The same polygon, moved. Used to lay a lit copy of a shape over its shaded
-## one, which is how everything in this room gets an edge without an outline.
+## The same polygon, moved: a lit copy of a shape over its shaded one, or its shadow, for
+## what scenes/RoomTraces.gd draws with no picture.
 static func _shift(points: PackedVector2Array, by: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in points:

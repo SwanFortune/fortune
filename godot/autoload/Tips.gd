@@ -7,7 +7,7 @@
 ## one measure, the terms picked out, clear of the thing it describes. The
 ## engine's is switched off by gui/timers/tooltip_delay_sec in project.godot.
 ##
-## A control may say more with a `tip` meta: {title, el (a card's kind),
+## A control may say more with a `tip` meta: {title, kind (a card's),
 ## parts: [[style, text]...]} where style is "rule", "note" or "flavour".
 ## `tip_off` says somewhere else on the screen is already saying it.
 ##
@@ -170,16 +170,9 @@ func _build(c: Control) -> Control:
 				col.add_child(_line(kit, text, 13, kit.DIM, "italic"))
 			_:
 				col.add_child(_note(kit, text))
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.075, 0.06, 0.06, 0.98)
-	style.border_color = Color(edge, 0.75)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(12)
+	var style: StyleBoxFlat = kit.surface(Color(kit.PANEL, 0.98), Color(edge, 0.75), 2, 12, 1.0)
 	style.content_margin_top = 8
 	style.content_margin_bottom = 9
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 10
 	box.add_theme_stylebox_override("panel", style)
 	_ignore(box)
 	return box

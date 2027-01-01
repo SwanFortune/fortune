@@ -338,8 +338,7 @@ alternative, a code that quietly has no effect, is the failure mode this port
 keeps trying to design out.
 
 There is no general effect language here on purpose; see `docs/MINITEL.md` for
-why, and for the two demonstrator codes the base game ships (which are meant to
-be replaced, not built on).
+why, and for the codes the base game ships.
 
 ## Card and record schema
 

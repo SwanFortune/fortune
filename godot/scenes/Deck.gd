@@ -132,13 +132,13 @@ static func draw_back(c: CanvasItem, rect: Rect2, edge_only: bool = false) -> vo
 		c.draw_texture_rect(art, rect, false)
 		return
 	var r := minf(rect.size.x, rect.size.y) * 0.07
-	var outline := Table._soften(PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
+	var outline := UIKit.soften(PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
 		rect.end, rect.position + Vector2(0, rect.size.y)]), r)
 	c.draw_colored_polygon(outline, WINE_EDGE)
 	if edge_only:
 		return
 	var inset := rect.grow(-maxf(1.0, rect.size.x * 0.03))
-	c.draw_colored_polygon(Table._soften(PackedVector2Array([inset.position, inset.position + Vector2(inset.size.x, 0),
+	c.draw_colored_polygon(UIKit.soften(PackedVector2Array([inset.position, inset.position + Vector2(inset.size.x, 0),
 		inset.end, inset.position + Vector2(0, inset.size.y)]), r * 0.8), WINE)
 	# A gold rule inside the edge.
 	var rule := rect.grow(-rect.size.x * 0.09)

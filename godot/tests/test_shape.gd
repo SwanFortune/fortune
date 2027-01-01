@@ -193,6 +193,11 @@ func _test_a_tap_looks_and_a_button_lays() -> void:
 	for k in 90:
 		await process_frame
 	var faces: Array = f["hand"].map(func(c): return reading._faces[c["uid"]])
+	# Once they are all down: a card still in the air is not one to look at.
+	for k in 2000:
+		if not faces.any(func(c): return c.has_meta("_dealing")):
+			break
+		await create_timer(0.01).timeout
 	var up := func(): return faces.filter(func(c): return c.z_index > 0)
 	var strip: Control = reading.find_child("Strip", true, false)
 	var put: Button = reading.find_child("Put", true, false)
@@ -667,4 +672,99 @@ func _test_the_goodbye_is_seen_and_so_is_the_way_on() -> void:
 		page.queue_free()
 		await process_frame
 	settings.set_value("locale", tongue)
+	done()
+
+
+## The last page fits, with the Mayor on it: what he is known by is a sentence, and on
+## one line it made his sheet twice as wide as the phone, THE MENU with it.
+func _test_the_last_page_fits_with_everybody_on_it() -> void:
+	var settings: Node = root.get_node("Settings")
+	var content: Node = root.get_node("Content")
+	var tongue: Variant = settings.get_value("locale")
+	var was: Variant = settings.get_value("text_scale")
+	settings.set_value("locale", "fr")
+	for scale in [1.0, float(settings.DEFS["text_scale"][2])]:
+		settings.set_value("text_scale", scale)
+		_sit_down()
+		var ledger: Array = []
+		for who: Dictionary in content.sitters + [content.boss]:
+			ledger.append({"name": who["name"], "role": who["role"], "outcome": "mended", "night": 2, "at": "23:30", "said": who["win"]})
+		run.state["over"] = {"head": "", "title": "", "body": "", "lines": [], "ledger": ledger}
+		var page: Control = load("res://scenes/RunOver.tscn").instantiate()
+		root.add_child(page)
+		for k in 6:
+			await process_frame
+		var window := root.get_visible_rect().size
+		for c: Control in page.find_children("*", "Label", true, false) + page.find_children("*", "Button", true, false):
+			check(c.get_global_rect().end.x <= window.x, "at %.1f '%s' ends at %.0f of %.0f" % [scale, c.text.left(30), c.get_global_rect().end.x, window.x])
+		page.queue_free()
+		await process_frame
+	settings.set_value("text_scale", was)
+	settings.set_value("locale", tongue)
+	done()
+
+
+## What the door answers a finger: above the cards, on its own dark flat, and without a
+## tip beside it saying that it is a door.
+func _test_a_finger_at_the_door_is_answered_once() -> void:
+	shape.by_touch = true
+	_sit_down()
+	var page: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(page)
+	for k in 10:
+		await process_frame
+	var door: Button = page.find_child("Touch_door", true, false)
+	door.pressed.emit()
+	await process_frame
+	check(door.has_meta("tip_off"), "a finger at the door gets the tip as well as the answer")
+	var said: Label = page.find_child("Whisper", true, false)
+	check(said.get_global_rect().end.y <= page._held.global_position.y, "the answer ends at %.0f, over the cards that begin at %.0f" % [said.get_global_rect().end.y, page._held.global_position.y])
+	check(said.get_theme_stylebox("normal") is StyleBoxFlat, "the answer lies on the picture with nothing under it")
+	page.queue_free()
+	await process_frame
+	shape.by_touch = false
+	done()
+
+
+## What an elite leaves you is named on the plate without the plate going over their face.
+func _test_what_they_left_you_fits_beside_them() -> void:
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var page_size := root.get_visible_rect().size
+	for relic: Dictionary in root.get_node("Content").relics:
+		_sit_down()
+		run.win(run.state["f"])
+		run.state["res"]["lines"].append({"left": "Off a hard one", "right": run._named("mark", relic["n"], "n"), "note": ["it stays on your hands"]})
+		var page: Control = load("res://scenes/ResultScreen.tscn").instantiate()
+		root.add_child(page)
+		for k in 4:
+			await process_frame
+		var plate: Rect2 = page.find_child("Plate", true, false).get_global_rect()
+		check(plate.end.x <= page_size.x * 0.42, "%s: the plate reaches %.0f of %.0f, over their face" % [relic["n"], plate.end.x, page_size.x])
+		page.queue_free()
+		await process_frame
+	settings.set_value("locale", tongue)
+	done()
+
+
+## TWELVE CARDS ARE ONE ROW. The tenth and after wrapped onto a second, which is below the
+## screen: cards in the hand that could not be seen or laid.
+func _test_a_very_full_hand_is_one_row() -> void:
+	_sit_down()
+	var f: Dictionary = run.state["f"]
+	for i in 12 - f["hand"].size():
+		var more: Dictionary = f["hand"][i % 3].duplicate(true)
+		more["uid"] = "more%d" % i
+		f["hand"].append(more)
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for k in 90:
+		await process_frame
+	var rows := {}
+	for face: Control in reading._faces.values():
+		rows[roundi(face.position.y)] = true
+	check(reading._faces.size() == 12 and rows.size() == 1, "%d cards lie in %d rows" % [reading._faces.size(), rows.size()])
+	reading.queue_free()
+	await process_frame
 	done()

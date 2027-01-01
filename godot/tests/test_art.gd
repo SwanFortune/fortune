@@ -72,13 +72,31 @@ func _test_delivered_art_loads() -> void:
 	done()
 
 
+## THE GAME STARTS WITHOUT OPENING ONE. Every delivered picture was read, and kept, to ask
+## whether it was there: half the start, and two hundred megabytes on a menu that shows
+## none. And the question is still answered.
+func _test_what_is_missing_is_said_without_opening_the_rest() -> void:
+	art.reload()
+	var opened: Array = art._cache.keys().filter(func(k): return art._cache[k] != null)
+	check(opened.is_empty(), "loading the manifest opened %d pictures" % opened.size())
+	check(art.unresolved().is_empty(), "delivered, and not there: %s" % [art.unresolved()])
+	art.manifest["card/nobody-drew-this"] = {"status": "wip"}
+	art.manifest["card/nor-this"] = {"status": "missing"}
+	check(art.unresolved() == ["card/nobody-drew-this"], "a file that is not there should be named: %s" % [art.unresolved()])
+	art.reload()
+	done()
+
+
 ## Every id the manifest lists must be resolvable without throwing, whatever
 ## its status — this is the "the game runs at any point during production"
 ## guarantee, checked across all 80-odd assets rather than a sample.
 func _test_every_manifest_id_is_resolvable() -> void:
 	var checked := 0
 	for id in art.manifest:
-		art.texture(id)  # must not error; null is a fine answer
+		# Must not error. Null is a fine answer for what nobody has delivered, and for
+		# nothing else: this is the only place that opens every picture there is.
+		var tex: Texture2D = art.texture(id)
+		check(tex != null or art.manifest[id].get("status", "missing") == "missing", "%s is delivered and cannot be opened" % id)
 		checked += 1
 	check(checked > 50, "expected to sweep the whole manifest, only saw %d" % checked)
 

@@ -40,6 +40,9 @@ static func cfg_hand() -> int:
 
 var state: Dictionary = {}
 
+## How many evenings have been begun since the game was opened. Not saved: see visit().
+var evening := 0
+
 
 ## The environment variable that pins every "give me a new run" seed for one
 ## process. See _pin_the_dice.
@@ -83,6 +86,7 @@ func _pin_the_dice() -> void:
 ## Seeded FIRST, before the deck is built or the night is planned, or the seed
 ## would govern everything except the two things a player would notice.
 func fresh(seed_text: String = "", level: int = 0) -> Dictionary:
+	evening += 1
 	var reader: Dictionary = Content.readers[0]
 	var seed_used := _seed_from(seed_text)
 	var st := {
@@ -111,6 +115,13 @@ func fresh(seed_text: String = "", level: int = 0) -> Dictionary:
 	st["log"] = []
 	st["options"] = make_options(0, 0, [], st["plan"])
 	return st
+
+
+## WHOSE VISIT THIS IS, for what a screen does once a visit however often it is built
+## (scenes/Reading.gd, Sitter.gd, Room.gd, autoload/Audio.gd). The evening is in it: the
+## same seed typed again is the same hours with the same people, and they come in again.
+func visit() -> String:
+	return "%d|%s|%s|%s" % [evening, state.get("seed", ""), state.get("night", 0), state.get("step", 0)]
 
 
 ## Difficulty keys a higher rung REPLACES rather than adds to — a chance and a

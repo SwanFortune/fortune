@@ -52,7 +52,7 @@ En haut, une rangée de boutons :
 | **MOMENTS** | Chaque moment du jeu (une carte posée, une carte qui traverse le mur, le verdict…) sous forme de bouton. Il se joue sur une vraie carte, et on fait défiler les 56 cartes avec ◀ ▶. Les réglages du moment s'affichent en dessous. |
 | **CARTES EN MAIN** | Les cartes qui s'animent toutes seules en main (une carte rare qui scintille…), chacune sur un exemple. |
 | **LA PIÈCE** | Ce que devient chaque carte dans la pièce (voir la partie 6) : appuie sur une règle pour voir la carte se transformer en objet sur la table. |
-| **IMAGES** | Les 87 images dont le jeu a besoin : cartes, consultants, voyantes, objets. Pour chacune : comment elle rend aujourd'hui, si elle est faite, et le **nom exact du fichier** attendu. Appuie sur une vignette pour copier ce nom. |
+| **IMAGES** | Toutes les images dont le jeu a besoin : cartes, consultants, voyantes, objets. Pour chacune : comment elle rend aujourd'hui, si elle est faite, et le **nom exact du fichier** attendu. Appuie sur une vignette pour copier ce nom. |
 | **RALENTI** | Tout passe au quart de la vitesse, pour regarder une animation image par image. |
 | **RÉPÉTER** | Rejoue le dernier moment en boucle pendant que tu règles. |
 | **CRÉER LES GABARITS** | Écrit des feuilles vierges aux bonnes tailles (avec la grille des planches d'animation) et ouvre le dossier. |
@@ -68,9 +68,9 @@ du fichier qui a changé en vert. Pas besoin de relancer.
 | Illustration de carte | **768 × 576**, paysage | `assets/art/card/<nom>.png` |
 | Portrait (consultant ou voyante) | **768 × 1024**, portrait | `assets/art/sitter/<nom>.png` ou `assets/art/reader/<nom>.png` |
 
-**Ton PNG gagne toujours.** Beaucoup d'images existent déjà en `.webp` : ce
-sont des rendus 3D provisoires. Enregistre `the-moon.png` à côté de
-`the-moon.webp` et c'est le tien qui s'affiche ; enlève-le et le rendu revient.
+**Ton PNG gagne toujours.** Presque toutes les images existent déjà en `.webp`,
+dessinées par un script (`art/ink/`) : une gravure de tarot, la nuit, à la bougie. Enregistre `the-moon.png` à côté de
+`the-moon.webp` et c'est le tien qui s'affiche ; enlève-le et le nôtre revient.
 Ne retouche pas les `.webp`, un script les réécrit.
 
 **Un consultant peut avoir trois visages** : `<nom>.png` quand il arrive,
@@ -79,13 +79,13 @@ fin. Le jeu passe de l'un à l'autre en fondu. Un seul suffit : il sert alors
 pour toute la visite.
 
 **La pièce** aussi peut être peinte (`assets/art/room/`, 2592 × 1440) : chaque
-vue est faite de trois images additionnées, une par lumière. C'est expliqué dans
+vue est faite de une à trois images additionnées, une par lumière. C'est expliqué dans
 `docs/ART_GUIDE.md`, « The room ».
 
 Le `<nom>` est celui que l'onglet **IMAGES** copie pour toi : minuscules,
 tirets, sans accents (`pere-renaud`, `pour-the-tea`). Toute l'image est
 affichée, rien n'est recadré ni dessiné par-dessus. Une carte se voit en
-petit dans la main (environ 106 × 79), donc une silhouette claire vaut mieux
+petit dans la main (environ 108 × 81), donc une silhouette claire vaut mieux
 que du détail.
 
 Pour que le jeu prenne l'image, ouvre `data/base/art_manifest.json`, trouve la
@@ -224,8 +224,7 @@ jusqu'à sa place dans la main et s'y retourne. Dans `feel.json` :
 entre deux cartes, `arc` : la hauteur de la courbe (en hauteur d'écran). La
 place du paquet est `deck` dans les `spots` de `room.json`.
 
-**Le dos des cartes** : `assets/art/ui/card-back.png`, 488 × 736 (la forme de la
-carte), un seul dessin pour tout le paquet. Dans l'onglet **MOMENTS**, le bouton
+**Le dos des cartes** : `assets/art/ui/card-back.png`, 488 × 736, un seul dessin pour tout le paquet. Dans l'onglet **MOMENTS**, le bouton
 **DONNER** rejoue la donne sur la carte affichée.
 
 ### Les bijoux, les tatouages, les cicatrices

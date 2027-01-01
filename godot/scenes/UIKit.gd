@@ -385,12 +385,6 @@ const ROW_UNDER := 130.0
 const WAY_OUT := "way_out"
 
 
-## Warms a colour toward gold. What makes the panels read as lamplight on paper
-## rather than as grey, without a second palette to keep in step.
-static func warm(c: Color, amount: float) -> Color:
-	return Color(c.r, c.g, c.b, c.a).lerp(Color(GOLD.r, GOLD.g, GOLD.b, c.a), amount)
-
-
 ## The one place a surface is described.
 static func surface(fill: Color, border: Color = Color(0, 0, 0, 0), width: int = 1,
 		pad: int = 10, shadow: float = 0.0) -> StyleBoxFlat:
@@ -658,6 +652,7 @@ static func offer(lines: Array, on_pressed: Callable, enabled: bool, tooltip: St
 	if top != null:
 		var gap := Control.new()
 		gap.custom_minimum_size.y = 6
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_child(gap)
 		words.move_child(gap, 0)
 		words.add_child(top)
@@ -1201,8 +1196,11 @@ static func page_column(page: Control, measure: float = READING_MEASURE) -> void
 ## A labelled row: caption on the left at a fixed width, `control` after it.
 ## The three setting_* helpers below all start this way; having it once means a
 ## row cannot drift out of alignment with its neighbours.
-static func setting_row(caption: String, help: String) -> HBoxContainer:
+static func setting_row(caption: String, help: String, key: String) -> HBoxContainer:
 	var row := hbox(12)
+	# Which setting this row is, so a test can ask whether every setting in a
+	# section has a row — two once had none, and nothing noticed.
+	row.set_meta("setting", key)
 	# Said by the screen, once, for the row you are on: beside every control it was a
 	# column of paragraphs.
 	row.set_meta("help", help)
@@ -1223,10 +1221,7 @@ static func setting_row(caption: String, help: String) -> HBoxContainer:
 ## way that hiding the row would not be: it stays where the player remembers it.
 static func setting_choice(key: String, caption: String, help: String, values: Array,
 		labels: Array, enabled: bool = true, on_changed: Callable = Callable()) -> Control:
-	var row := setting_row(caption, help)
-	# Which setting this row is, so a test can ask whether every setting in a
-	# section has a row — two once had none, and nothing noticed.
-	row.set_meta("setting", key)
+	var row := setting_row(caption, help, key)
 	var opt := OptionButton.new()
 	style_button(opt)
 	opt.disabled = not enabled
@@ -1254,10 +1249,7 @@ static func setting_choice(key: String, caption: String, help: String, values: A
 ## whose value must stay an integer.
 static func setting_slider(key: String, caption: String, help: String, fmt: Callable, whole: bool = false) -> Control:
 	var def: Array = Settings.DEFS[key]
-	var row := setting_row(caption, help)
-	# Which setting this row is, so a test can ask whether every setting in a
-	# section has a row — two once had none, and nothing noticed.
-	row.set_meta("setting", key)
+	var row := setting_row(caption, help, key)
 
 	var slider := HSlider.new()
 	style_slider(slider)
@@ -1273,11 +1265,6 @@ static func setting_slider(key: String, caption: String, help: String, fmt: Call
 	readout.custom_minimum_size.x = 70
 	row.add_child(readout)
 
-	# Sliders carry their explanation inline like the choice and toggle rows do,
-	# rather than only in a tooltip: a pane where two row shapes explain
-	# themselves and the third only does so on hover reads as unfinished, and a
-	# tooltip is unreachable to a player on a gamepad.
-
 	slider.value_changed.connect(func(v: float):
 		Settings.set_value(key, int(round(v)) if whole else v)
 		readout.text = str(fmt.call(Settings.get_value(key)))
@@ -1289,17 +1276,13 @@ static func setting_slider(key: String, caption: String, help: String, fmt: Call
 ## after the setting is stored, for keys that need extra work (e.g. reloading
 ## content when the mod toggle flips).
 static func setting_toggle(key: String, caption: String, help: String, on_toggled: Callable = Callable()) -> Control:
-	var row := setting_row(caption, help)
-	# Which setting this row is, so a test can ask whether every setting in a
-	# section has a row — two once had none, and nothing noticed.
-	row.set_meta("setting", key)
+	var row := setting_row(caption, help, key)
 
 	var box := CheckButton.new()
 	style_switch(box)
 	box.custom_minimum_size.y = FINGER
 	box.button_pressed = bool(Settings.get_value(key))
 	row.add_child(box)
-
 
 	box.toggled.connect(func(pressed: bool):
 		Settings.set_value(key, pressed)
@@ -1364,31 +1347,6 @@ static func bar(from_ratio: float, to_ratio: float, fg: Color, w: float = 260, h
 	return c
 
 
-const STAT_NAME := 84.0
-
-static func stat_row(caption: String, value_text: String, from_ratio: float, to_ratio: float,
-		fg: Color, tooltip: String = "", projected: float = 0.0, absorbed: float = 0.0,
-		projected_text: String = "") -> Control:
-	var row := hbox(10)
-	row.tooltip_text = tooltip
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var named := label(caption, 12, DIM)
-	# One column for the names, so the bars under each other start together.
-	named.custom_minimum_size.x = STAT_NAME * text_scale
-	row.add_child(named)
-	row.add_child(bar(from_ratio, to_ratio, fg, 260, 14, 0.5, projected, absorbed))
-	var value_l := label(value_text, 12, INK)
-	row.add_child(value_l)
-	# The projection as a number as well as a length. A bar says "about this
-	# much"; a player deciding whether one more card is worth the energy wants
-	# the figure.
-	if projected_text != "":
-		row.add_child(label(projected_text, 12, GOLD))
-	if not is_equal_approx(from_ratio, to_ratio):
-		pulse(value_l, GREEN if to_ratio > from_ratio else RED)
-	return row
-
-
 ## A quick colour flash and scale bump on a value the instant it changes, so
 ## the change reads as an event rather than a different number after a rebuild.
 ##
@@ -1441,8 +1399,7 @@ static func animate_in(node: Control, delay: float = 0.0, duration: float = 0.32
 ##
 ## `art` is an optional delivered portrait (Art.sitter_texture); when present it
 ## replaces the drawing entirely, keeping only the composure glow behind it.
-## Null — the state of every sitter until an artist delivers — falls through to
-## the placeholder below.
+## Null, for somebody a mod brought without a picture, falls through to the drawing below.
 ##
 ## Everything drawn answers to two things and nothing else:
 ##
@@ -1456,8 +1413,7 @@ static func animate_in(node: Control, delay: float = 0.0, duration: float = 0.32
 ##              never random: a face that changes between two screens is not a
 ##              person.
 ##
-## PLACEHOLDER, on the same terms as scenes/Table.gd — geometry, not
-## illustration. See docs/ART_GUIDE.md.
+## PLACEHOLDER: geometry, not illustration. See docs/ART_GUIDE.md.
 static func sitter_portrait(sitter: Dictionary, hp_ratio: float, art: Texture2D = null, was: Texture2D = null) -> Control:
 	var el := str(sitter.get("el", ""))
 	if art != null:
@@ -1466,6 +1422,8 @@ static func sitter_portrait(sitter: Dictionary, hp_ratio: float, art: Texture2D 
 	# 3:4, the same shape the delivered portraits are authored at, so swapping
 	# one in does not move the layout around it.
 	port.custom_minimum_size = PORTRAIT_SLOT
+	# A bare Control keeps the press to itself: nobody could be let in by their face.
+	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var r := clampf(hp_ratio, 0.0, 1.0)
 	# name + role, because that is what a sitter is identified BY in the data —
 	# there is no key field. An earlier version asked for one, got "" for every
@@ -1560,7 +1518,7 @@ static func _draw_bust(c: Control, who: Dictionary, el: String, r: float) -> voi
 		Vector2(w * 0.20, shoulder_y), Vector2(w * 0.80, shoulder_y),
 		Vector2(w * 1.02, h * 1.05), Vector2(-w * 0.02, h * 1.05),
 	])
-	c.draw_colored_polygon(_soft_poly(shoulders, w * 0.16), cloth)
+	c.draw_colored_polygon(soften(shoulders, w * 0.16), cloth)
 
 	# Neck, then the collar over the bottom of it.
 	c.draw_rect(Rect2(w * 0.41, h * 0.56, w * 0.18, h * 0.24), shade)
@@ -1609,7 +1567,7 @@ static func _draw_hair(c: Control, who: Dictionary, at: Vector2, rx: float, ry: 
 			at + Vector2(rx * 1.10, ry * 0.10), at + Vector2(rx * 0.86, ry * 0.92),
 			at + Vector2(0, ry * 1.02), at + Vector2(-rx * 0.86, ry * 0.92),
 		])
-		c.draw_colored_polygon(_soft_poly(scarf, rx * 0.35), hair.lightened(0.18))
+		c.draw_colored_polygon(soften(scarf, rx * 0.35), hair.lightened(0.18))
 		_ellipse(c, at + Vector2(-rx * 1.02, ry * 0.30), rx * 0.22, ry * 0.16, hair.lightened(0.28))
 		return
 
@@ -1638,7 +1596,7 @@ static func _draw_hair(c: Control, who: Dictionary, at: Vector2, rx: float, ry: 
 				at + Vector2(side * rx * 0.66, ry * 1.24),
 				at + Vector2(side * rx * 0.80, ry * 0.10),
 			])
-			c.draw_colored_polygon(_soft_poly(fall, rx * 0.20), hair)
+			c.draw_colored_polygon(soften(fall, rx * 0.20), hair)
 	elif style == 3:
 		# Tied up, which from the front is a shape behind the head.
 		_ellipse(c, at + Vector2(0, -ry * 1.16), rx * 0.34, ry * 0.28, hair.darkened(0.10))
@@ -1715,7 +1673,7 @@ static func _draw_face(c: Control, who: Dictionary, at: Vector2, rx: float, ry: 
 			Vector2(at.x, my + ry * 0.02),
 			Vector2(at.x - rx * 0.20, my + ry * 0.07),
 		])
-		c.draw_colored_polygon(_soft_poly(m, rx * 0.07), Color(hair, 0.92))
+		c.draw_colored_polygon(soften(m, rx * 0.07), Color(hair, 0.92))
 
 
 ## A filled ellipse. draw_circle only does circles, and nothing about a head is.
@@ -1728,10 +1686,11 @@ static func _ellipse(c: Control, at: Vector2, rx: float, ry: float, col: Color) 
 	c.draw_colored_polygon(pts, col)
 
 
-## A polygon with its corners rounded off — shoulders, a fall of hair, a
-## moustache. Same construction as Table.gd's _soften(); kept here rather than
-## reached for across files because UIKit is loaded from places Table is not.
-static func _soft_poly(points: PackedVector2Array, radius: float) -> PackedVector2Array:
+## A polygon with its corners rounded off, each corner the control point of a curve
+## between the two edges meeting there: shoulders, a fall of hair, a cup, a card's back.
+## Never more than an edge can spare, or two roundings on a short one cross each other
+## and the polygon turns inside out.
+static func soften(points: PackedVector2Array, radius: float) -> PackedVector2Array:
 	var n := points.size()
 	if n < 3 or radius <= 0.0:
 		return points
@@ -1761,8 +1720,8 @@ const PORTRAIT_SLOT := Vector2(112, 112.0 * 4.0 / 3.0)
 ## Delivered-portrait variant of sitter_portrait(), for sitters and readers
 ## alike. The artwork carries the face; the composure glow is a RIM around it.
 ##
-## THREE THINGS WERE WRONG HERE, and all three were invisible because no
-## portrait has been delivered yet:
+## THREE THINGS WERE WRONG HERE, and all three were invisible until there was a
+## portrait to put in it:
 ##
 ##   - the slot was 96x96 while the placeholder beside it is 112x148, so the
 ##     header would jump the day an artist finished one;
@@ -1775,6 +1734,7 @@ const PORTRAIT_SLOT := Vector2(112, 112.0 * 4.0 / 3.0)
 static func sitter_portrait_art(el: String, hp_ratio: float, art: Texture2D, was: Texture2D = null) -> Control:
 	var port := Control.new()
 	port.custom_minimum_size = PORTRAIT_SLOT
+	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var flush := clampf(hp_ratio, 0.0, 1.0)
 	var glow := el_color(el)
 	# They breathe, and the lamp is on them (sitter.gdshader).
@@ -1879,17 +1839,6 @@ static func icon_badge(kind: String, name: String, size: int, color: Color, pape
 	return box
 
 
-## The badge for a card's archetype, in the archetype's own colour. Null when
-## the card has none — twenty-two of the base cards are plain.
-static func archetype_badge(key: String, size: int = 16, paper: bool = false) -> Control:
-	if key == "":
-		return null
-	var rec: Dictionary = Content.archetypes.get(key, {})
-	if rec.is_empty():
-		return null
-	return icon_badge("archetype", key, size, Color(str(rec.get("color", "#eae4d7"))), paper)
-
-
 ## What an archetype means, for a card's tooltip — the source's own one-line
 ## description of each family.
 static func archetype_text(key: String) -> String:
@@ -1904,28 +1853,6 @@ static func archetype_text(key: String) -> String:
 	return "%s — %s" % [
 		I18n.content("archetype/" + key, "name", key.to_upper()),
 		I18n.content("archetype/" + key, "text", str(rec.get("text", "")))]
-
-
-## The badge for an element, in the element's own colour.
-static func el_badge(el: String, size: int = 18, paper: bool = false) -> Control:
-	if el == null or str(el) == "":
-		return null
-	return icon_badge("element", str(el), size, el_color(str(el)), paper)
-
-
-## An element badge followed by its name, as a row — the Control counterpart of
-## el_tag(), which stays for the places that genuinely need a String (tooltips,
-## and text built by Run.gd). Falls back to el_tag() when there is no icon.
-static func el_row(el: String, size: int = 16, color: Color = INK) -> Control:
-	var row := hbox(6)
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var badge := el_badge(el, size)
-	if badge != null:
-		row.add_child(badge)
-		row.add_child(label(I18n.element_field(str(el), "label"), size - 3, color))
-	else:
-		row.add_child(label(el_tag(str(el)), size - 3, color))
-	return row
 
 
 static func el_color(el: String) -> Color:
@@ -2212,7 +2139,7 @@ static func card_scale() -> float:
 	return lerpf(1.0, text_scale, 0.8) * _zoom
 
 
-## The card face at the current text scale. A fixed 122x158 with 30% larger
+## The card face at the current text scale. A fixed size with 30% larger
 ## type in it clips the name, so the card grows with the words — checked
 ## visually at both ends of the range, which is the only way this kind of thing
 ## is ever actually checked.
@@ -2250,8 +2177,8 @@ static func art_well(art: Texture2D, scale: float = 1.0) -> Control:
 	return well
 
 
-## A fixed-size card face for the hand fan: cost top-left, base restore
-## top-right, name centred, element-coloured border. Everything else — the
+## A fixed-size card face for the hand fan: its price, its kind and what it is worth
+## along the top, the drawing, its name, on a sheet dyed its element. Everything else — the
 ## mechanic text, the flavour, the keyword glossary — moves into the hover
 ## tooltip, which is the source's own rule for a card at this size. The roomier
 ## panel_button rows the reward and shop screens use are the other choice, and
@@ -2338,12 +2265,14 @@ static func card_face(c: Dictionary, on_pressed: Callable, enabled: bool = true,
 	top.add_child(kind_l)
 	var beside := Control.new()
 	beside.custom_minimum_size.x = 2.0 * card_scale()
+	beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(beside)
 	var inner := card_face_size().x - 2.0 * CARD_PAD - 2.0
 	top.add_child(restore_l)
 	# Off the rule inside the edge: a figure that touches it reads as cut.
 	var off_edge := Control.new()
 	off_edge.custom_minimum_size.x = 3.0 * card_scale()
+	off_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(off_edge)
 	v.add_child(top)
 

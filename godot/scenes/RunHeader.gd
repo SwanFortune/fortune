@@ -248,8 +248,6 @@ static func _close(layer: Node) -> void:
 		came_from.grab_focus()
 
 
-## The deck, grouped by card so a deck with four copies of one card reads as
-## "x4" rather than four identical rows you have to count by eye.
 ## What is not about this evening: the rules, the settings, and the way out.
 static func _show_menu(host: Node) -> void:
 	_overlay(host, I18n.t("MENU"), func(v: VBoxContainer):
@@ -268,6 +266,8 @@ static func _show_menu(host: Node) -> void:
 		v.add_child(UIKit.block(I18n.t("The evening is kept as it is."), 12, UIKit.DIM)), true)
 
 
+## The deck, grouped by card so a deck with four copies of one card reads as
+## "x4" rather than four identical rows you have to count by eye.
 static func _show_deck(host: Node) -> void:
 	_overlay(host, I18n.t("YOUR DECK"), func(v: VBoxContainer):
 		var deck: Array = Run.state.get("deck", [])

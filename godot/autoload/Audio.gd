@@ -807,7 +807,7 @@ static func _short_of(v: Variant) -> Variant:
 
 func _somebody_new() -> void:
 	var f: Dictionary = Run.state.get("f", {})
-	var visit := "%s %s.%s %s" % [Run.state.get("seed", ""), Run.state.get("night", 0), Run.state.get("step", 0), f.get("sitter", {}).get("name", "")]
+	var visit := "%s %s" % [Run.visit(), f.get("sitter", {}).get("name", "")]
 	if f.is_empty() or visit == _visit:
 		return
 	_visit = visit
@@ -823,11 +823,11 @@ func _somebody_new() -> void:
 func _look_at_the_run() -> void:
 	var st: Dictionary = Run.state
 	var f: Dictionary = st.get("f", {})
-	var now := {"seed": st.get("seed", ""), "marks": st.get("marks", []).size(), "step": [st.get("night", 0), st.get("step", 0), f.get("turn", 0)],
+	var now := {"evening": [Run.evening, st.get("seed", "")], "marks": st.get("marks", []).size(), "step": [st.get("night", 0), st.get("step", 0), f.get("turn", 0)],
 		"laid": f.get("cross", []).size(), "held": f.get("hand", []).size()}
 	var was := _run_was
 	_run_was = now
-	if was.is_empty() or was["seed"] != now["seed"]:
+	if was.is_empty() or was["evening"] != now["evening"]:
 		return
 	if now["marks"] > was["marks"]:
 		# Off a hard one, it comes while they are still getting up: after the tune.

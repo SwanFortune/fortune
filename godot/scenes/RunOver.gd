@@ -133,7 +133,7 @@ func _the_ledger(ledger: Array) -> Control:
 	var low := Shape.low()
 	# A phone at the largest text has not the width for both at their own: the list gives.
 	col.custom_minimum_size.x = LEDGER_WIDTH * UIKit.text_scale if not low else minf(LEDGER_LOW * UIKit.text_scale, get_viewport_rect().size.x - COLUMN * UIKit.text_scale - 120.0)
-	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if not low else Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	if ledger.is_empty():
 		return col
@@ -143,7 +143,12 @@ func _the_ledger(ledger: Array) -> Control:
 	col.add_child(scroll)
 	var list := UIKit.vbox(10)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	# Clear of the bar, which was against the last figure of every hour.
+	var clear := MarginContainer.new()
+	clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clear.add_theme_constant_override("margin_right", 10)
+	clear.add_child(list)
+	scroll.add_child(clear)
 	for entry in ledger:
 		var mended: bool = str(entry.get("outcome", "")) == "mended"
 		var who := UIKit.hbox(8)
@@ -155,12 +160,14 @@ func _the_ledger(ledger: Array) -> Control:
 		# up by the sitter's own id; the stored copy is the fallback, which is
 		# exactly what it was kept for.
 		var sid := "sitter/" + Art.slug(str(entry.get("name", "")))
-		who.add_child(UIKit.label(
-			I18n.content(sid, "role", str(entry.get("role", ""))), 10, UIKit.DIM))
+		# On as many lines as it takes: the Mayor's is a sentence, and on one line it made
+		# the sheet wider than a phone.
+		var role := UIKit.label(I18n.content(sid, "role", str(entry.get("role", ""))), 10, UIKit.DIM)
+		role.autowrap_mode = TextServer.AUTOWRAP_WORD
+		role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.add_child(role)
 		var when := UIKit.label("%s %d · %s" % [
 			I18n.t("night"), int(entry.get("night", 0)) + 1, str(entry.get("at", ""))], 10, UIKit.DIM)
-		when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		when.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		who.add_child(when)
 		list.add_child(who)
 		list.add_child(UIKit.block(

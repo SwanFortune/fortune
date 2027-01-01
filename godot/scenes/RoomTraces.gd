@@ -22,6 +22,7 @@ extends Control
 
 ## Loaded by path, not by `class_name` — see autoload/Content.gd's header.
 const Table := preload("res://scenes/Table.gd")
+const UIKit := preload("res://scenes/UIKit.gd")
 
 ## How many things the table holds before the oldest is cleared away. A long
 ## visit of coins would otherwise bury the cloth.
@@ -240,8 +241,8 @@ static func _teacup(c: CanvasItem, at: Vector2, u: float, a: float) -> void:
 		rim + Vector2(-u * 0.34, 0), rim + Vector2(u * 0.34, 0),
 		at + Vector2(u * 0.24, -u * 0.06), at + Vector2(-u * 0.24, -u * 0.06),
 	])
-	c.draw_colored_polygon(Table._soften(body, u * 0.07), _f(Table.CHINA_SHADE, a))
-	c.draw_colored_polygon(Table._soften(Table._shift(body, Vector2(-u * 0.03, 0)), u * 0.07), _f(Table.CHINA, a))
+	c.draw_colored_polygon(UIKit.soften(body, u * 0.07), _f(Table.CHINA_SHADE, a))
+	c.draw_colored_polygon(UIKit.soften(Table._shift(body, Vector2(-u * 0.03, 0)), u * 0.07), _f(Table.CHINA, a))
 	c.draw_arc(rim + Vector2(-u * 0.40, u * 0.18), u * 0.17, PI * 0.45, PI * 1.55,
 		12, _f(Table.CHINA_SHADE, a), maxf(1.5, u * 0.07), true)
 	_blob(c, rim, u * 0.34, u * 0.12, _f(Table.CHINA_SHADE, a))
@@ -261,7 +262,7 @@ static func _coat(c: CanvasItem, at: Vector2, u: float, a: float, tint: Color) -
 		at + Vector2(-w, u),
 		at + Vector2(-w * 0.9, u * 0.19),
 	])
-	c.draw_colored_polygon(Table._soften(body, u * 0.07), _f(cloth, a))
+	c.draw_colored_polygon(UIKit.soften(body, u * 0.07), _f(cloth, a))
 	c.draw_line(at + Vector2(0, u * 0.1), at + Vector2(0, u * 0.95), Color(0, 0, 0, 0.3 * a), maxf(1.0, u * 0.02), true)
 
 

@@ -73,8 +73,8 @@ def sign(k):
 
 # ---- the back of every card: the moon in her halo, the herbs under her.
 def back():
-    W, H = 488, 736; cx, cy = 244, 318; o = []
-    card = "M10 10 H478 V726 H10 Z"; inner = "M36 36 H452 V700 H36 Z"
+    W, H = 496, 688; cx, cy = 248, 304; o = []
+    card = "M10 10 H486 V678 H10 Z"; inner = "M36 36 H460 V652 H36 Z"
     o += [shape(card, PAPER, 10), shape(inner, NIGHT, 7)]
     glow_ = [rays(cx, cy, 330, 12, 44, PLUM), rays(cx, cy, 262, 12, 40, WINE), rays(cx, cy, 200, 12, 36, RUST), rays(cx, cy, 152, 11, 32, AMBER)]
     halo = [shape(disc(cx, cy, 118), GLOW, 6), line(disc(cx, cy, 128), 2.4)] + [line("M%.1f %.1f L%.1f %.1f" % (cx + 134 * math.cos(t), cy + 134 * math.sin(t), cx + (150 if i % 2 else 164) * math.cos(t), cy + (150 if i % 2 else 164) * math.sin(t)), 3.4) for i in range(40) for t in [2 * math.pi * i / 40]]
@@ -84,23 +84,23 @@ def back():
     face = [shape(moon, PAPER, 6.5), inside(moon, flat("M%d %d C%d %d %d %d %d %d L%d %d L%d %d Z" % (cx - 14, cy - 110, cx - 96, cy - 40, cx - 90, cy + 70, cx + 90, cy + 92, cx - 100, cy + 130, cx - 150, cy - 110), DUSK), hatch("M%d %d C%d %d %d %d %d %d L%d %d C%d %d %d %d %d %d Z" % (cx + 6, cy - 110, cx - 76, cy - 40, cx - 66, cy + 60, cx + 84, cy + 74, cx + 84, cy + 94, cx - 88, cy + 78, cx - 94, cy - 40, cx - 18, cy - 110), 38, 7, 2.6)), line(moon, 6.5),
             line("M%d %d q-12 10 -26 2" % (cx - 2, cy - 14), 4.4), line("M%d %d q-14 -8 -28 0" % (cx - 2, cy - 32), 4.4), line("M%d %d q-8 3 -14 -1" % (cx + 5, cy + 31), 3.6)]
     herbs = []
-    for x, h, z, lean in ((244, 190, 1.35, 0), (150, 150, 1.1, -14), (338, 150, 1.1, 14), (82, 104, .9, -24), (406, 104, .9, 24)):
+    for x, h, z, lean in ((248, 166, 1.3, 0), (152, 134, 1.1, -14), (344, 134, 1.1, 14), (84, 98, .9, -24), (412, 98, .9, 24)):
         s = line("M0 0 C%.0f %.0f %.0f %.0f %.0f %.0f" % (lean * .2, -h * .4, lean * .6, -h * .7, lean, -h), 5 * z)
         k = 0
         for t in range(26, int(h) - 6, int(21 * z)):
             u = lean * (t / h) ** 1.4
             for q in (-1, 1): s += shape("M%.0f %d q%.0f -18 %.0f -8 q%.0f 17 %.0f 8 Z" % (u, -t, q * 15 * z, q * 34 * z, -q * 16 * z, -q * 34 * z), EARTH_D if q > 0 else EARTH, 3)
         s += shape("M%.0f %.0f c-10 -8 -8 -22 0 -30 c8 8 10 22 0 30 Z" % (lean, -h + 4), GILT, 3)
-        herbs.append(at(x, 704, s))
-    o.append(inside(inner, *glow_, *halo, *face, flat("M36 640 C120 610 368 610 452 640 V700 H36 Z", INK), *herbs))
-    o += [star(x, y, s) for x, y, s in ((112, 104, 1.3), (376, 104, 1.3), (78, 206, .9), (410, 206, .9), (70, 470, 1.1), (418, 470, 1.1), (244, 74, 1.2))]
-    o += [line(inner, 7), line("M50 50 H438 V686 H50 Z", 2.6, GILT)]
+        herbs.append(at(x, 656, s))
+    o.append(inside(inner, *glow_, *halo, *face, flat("M36 598 C120 570 376 570 460 598 V652 H36 Z", INK), *herbs))
+    o += [star(x, y, s) for x, y, s in ((112, 100, 1.3), (384, 100, 1.3), (76, 200, .9), (420, 200, .9), (74, 440, 1.1), (422, 440, 1.1), (248, 74, 1.2))]
+    o += [line(inner, 7), line("M50 50 H446 V638 H50 Z", 2.6, GILT)]
     # a leaf of gilt in each corner
-    for x, y, r in ((50, 50, 0), (438, 50, 90), (438, 686, 180), (50, 686, 270)): o.append(at(x, y, shape("M0 0 H46 C40 18 18 40 0 46 Z", GILT, 3.4), line("M8 8 L24 24", 3), r=r))
+    for x, y, r in ((50, 50, 0), (446, 50, 90), (446, 638, 180), (50, 638, 270)): o.append(at(x, y, shape("M0 0 H46 C40 18 18 40 0 46 Z", GILT, 3.4), line("M8 8 L24 24", 3), r=r))
     return o
 
 
-JOBS = {"card-back": lambda: (back(), 488, 736, True, 2.2), "paper": lambda: (paper(), 366, 552, True), "seal": lambda: (seal(), 128, 128, True, 1.6),
+JOBS = {"card-back": lambda: (back(), 496, 688, True, 2.2), "paper": lambda: (paper(), 366, 552, True), "seal": lambda: (seal(), 128, 128, True, 1.6),
         "energy": lambda: (token(), 128, 128, True, 1.6), "energy-spent": lambda: (spent(), 128, 128, True, 1.6)}
 JOBS.update({"sign-" + k: (lambda k=k: (sign(k), 64, 64, True, .8)) for k in SIGNS})
 

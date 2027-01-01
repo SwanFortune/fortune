@@ -306,8 +306,7 @@ func _pct(x) -> String:
 ## immediate feedback that the setting took, and the same rebuild every other
 ## screen gets when it is next constructed.
 func _language_row() -> Control:
-	var row := UIKit.setting_row(I18n.t("Language"), "")
-	row.set_meta("setting", "locale")
+	var row := UIKit.setting_row(I18n.t("Language"), "", "locale")
 	var opt := OptionButton.new()
 	UIKit.style_button(opt)
 	var i := 0
@@ -337,8 +336,7 @@ func _language_row() -> Control:
 ## player who has just bound Confirm to something unreachable needs one key
 ## that always means "get me out of this".
 func _keybind_row(action: String, caption: String) -> Control:
-	var row := UIKit.setting_row(I18n.t(caption), "")
-	row.set_meta("setting", "keybinds")
+	var row := UIKit.setting_row(I18n.t(caption), "", "keybinds")
 
 	var armed := false
 	var b := Button.new()
@@ -429,5 +427,6 @@ func _back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_back()
+		# First: going back takes this screen out of the tree, and it has no viewport after.
 		get_viewport().set_input_as_handled()
+		_back()

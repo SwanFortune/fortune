@@ -56,9 +56,10 @@ colour `#rrggbb`, or empty for white. The particle texture is tinted by it.
 ## Particles
 
 ```json
-"shards": { "status": "placeholder", "texture": "", "amount": 16, "lifetime": 0.5,
-            "explosiveness": 1.0, "from": "point", "direction": [1, 0], "spread": 30,
-            "speed": [160, 320], "gravity": [0, 120], "scale": [0.1, 0.3], "spin": 360 }
+"shards": { "status": "wip", "texture": "shard.webp", "frames": [4, 1], "random_frame": true,
+            "amount": 12, "lifetime": 0.5, "explosiveness": 1.0, "from": "point",
+            "direction": [0, -1], "spread": 70, "speed": [170, 330], "gravity": [0, 320],
+            "scale": [0.22, 0.46], "spin": 420 }
 ```
 
 - `texture`: a drawing under `assets/particles/`, or a `res://` or `user://`
@@ -246,8 +247,8 @@ It is all in `data/base/room.json`:
   how to see whether a new spot collides with one already there.
 - `how`: `melt` (the card drifts to the spot and comes apart into steam),
   `burn` (the same, from its edges, in embers) or `carry` (it is carried there
-  and becomes the thing as it lands). The card that comes apart is a copy of
-  the card as it is drawn, so an illustrated card melts as illustrated.
+  and becomes the thing as it lands). What comes apart is the card as it is drawn, so an illustrated card melts as
+  illustrated.
 - `once`: one of that thing per visit (their coat only comes off the once).
   Without it, a second of the same thing sits beside the first.
 - `shakes`: nothing to become — the table rattles instead.

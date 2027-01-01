@@ -90,6 +90,10 @@ func _ready() -> void:
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(left)
 		var right := UIKit.label(_right_text(line), 13, UIKit.GOLD)
+		# On a phone the name of what they left you and the words after it made the plate
+		# as wide as half the screen, over the face of the person going home whole.
+		if Shape.low() and left.get_combined_minimum_size().x + right.get_combined_minimum_size().x + 12.0 > stats.custom_minimum_size.x:
+			right.text = _right_text({"right": line.get("right", "")})
 		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(right)
 		stats.add_child(row)

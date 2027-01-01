@@ -98,15 +98,7 @@ func _ready() -> void:
 	# a thing does bought it. Whoever knows what they want clicks twice, or presses Enter.
 	_go = UIKit.button(I18n.t("CHOOSE"), func(): _take(_on))
 	_go.name = "Go"
-	_go.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
-	UIKit.style_primary(_go)
-	var acts := UIKit.hbox(12)
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER
-	acts.add_child(_go)
-	if pick.get("skippable", false):
-		var skip := UIKit.button(UIKit.tr_line(pick.get("skipLabel", "SKIP")), _skip)
-		skip.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
-		acts.add_child(skip)
+	var acts := _the_buttons(UIKit.tr_line(pick.get("skipLabel", "SKIP")) if pick.get("skippable", false) else "")
 	if asked:
 		# An answer has nothing under it: what it leads to is told once it is given.
 		v.add_child(_told)
@@ -122,6 +114,20 @@ func _ready() -> void:
 		UIKit.focus_first(_tiles[_on])
 	else:
 		UIKit.focus_first(self)
+
+
+## Taking it, and beside it leaving it, when it can be left.
+func _the_buttons(skip: String) -> Control:
+	var low := Shape.low()
+	var acts := UIKit.hbox(12)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	UIKit.style_primary(_go)
+	acts.add_child(_go)
+	if skip != "":
+		acts.add_child(UIKit.button(skip, _skip))
+	for b: Control in acts.get_children():
+		b.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
+	return acts
 
 
 ## The plate under a choice: what the one you are on says, and what can be done about it.
@@ -238,8 +244,6 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	_go = UIKit.button(I18n.t("BURN IT"), func(): _burn(fan))
 	_go.name = "Go"
 	_go.disabled = true
-	_go.custom_minimum_size = Vector2(180 if low else 220, 40 if low else 46) * UIKit.text_scale
-	UIKit.style_primary(_go)
 	for i in opts.size():
 		var face := UIKit.small_card(opts[i]["card"], _hold_out.bind(i, fan), 0.76 if low else 1.0)
 		face.set_meta("tip_off", true)
@@ -248,13 +252,7 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 			face.connect(on, func(): rule.text = says)
 		fan.add_child(face)
 	# The same plate as under every other choice: what it does, and the button.
-	var acts := UIKit.hbox(12)
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER
-	acts.add_child(_go)
-	var keep := UIKit.button(UIKit.tr_line(pick["skipLabel"]), _skip)
-	keep.custom_minimum_size = _go.custom_minimum_size
-	acts.add_child(keep)
-	v.add_child(_under(rule, acts))
+	v.add_child(_under(rule, _the_buttons(UIKit.tr_line(pick["skipLabel"]))))
 	UIKit.focus_first(fan)
 
 

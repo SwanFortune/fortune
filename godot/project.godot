@@ -133,9 +133,8 @@ textures/canvas_textures/default_texture_filter=2
 ; export_presets.cfg and in build.sh since the port began and had never once
 ; been run — the first time it was, it failed on this.
 ;
-; Costs nothing here: the project imports zero textures today (assets/art is
-; the manifest an illustrator will fill), and when it stops being empty this is
-; the setting an Apple Silicon build needs anyway. The alternative was to drop
+; Costs nothing here: no picture is compressed for the graphics card (see
+; importer_defaults below). The alternative was to drop
 ; the preset to x86_64 and ship an Intel-only binary that runs under emulation
 ; on every Mac sold since 2020.
 textures/vram_compression/import_etc2_astc=true

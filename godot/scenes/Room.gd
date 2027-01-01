@@ -119,10 +119,6 @@ static func _picture(id: String) -> Texture2D:
 	return _pictures[id]
 
 
-static func forget() -> void:
-	_pictures.clear()
-
-
 ## Which part of the picture this window shows, and where things are in it.
 func _place() -> void:
 	if size.x < 4.0 or size.y < 4.0:
@@ -214,7 +210,7 @@ func _see_them_out() -> void:
 	var gone: Dictionary = res.get("sitter", {})
 	if gone.is_empty() or Settings.animation_scale() <= 0.01 or Art.sitter_piece(gone, "body") == null:
 		return
-	if not Feel.first_time("left", "%s@%s.%s" % [gone.get("name", ""), Run.state.get("night", 0), Run.state.get("step", 0)]):
+	if not Feel.first_time("left", "%s@%s" % [gone.get("name", ""), Run.visit()]):
 		return
 	var f: Dictionary = Run.state.get("f", {})
 	var whole := str(res.get("kind", "")) == "win"

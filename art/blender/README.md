@@ -1,6 +1,10 @@
 # The pictures, rendered
 
-Every `.webp` under `godot/assets/art/` comes from here: 3D models built in
+**What the game looked like before `art/ink/`, which draws every picture in it now.** Run
+one of these and it writes over a drawing. Still used: `glyphs.py`, by
+`art/ink/readers.py` and `art/ink/tube.py`.
+
+3D models built in
 Python, rendered with Blender's Cycles. They are stand-ins. A `.png` of the same
 name wins over any of them (`godot/docs/ART_GUIDE.md`).
 

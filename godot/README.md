@@ -153,8 +153,8 @@ xvfb-run -a godot --path godot -s tests/screenshot.gd -- read out.png
 Everything that needs drawing is catalogued in `data/base/art_manifest.json`
 (generated from live content, so it can't go stale), and **`docs/ART_GUIDE.md`
 is the brief** — sizes, safe zones, naming, tone, and the full checklist.
-Art is optional at every point: anything not yet delivered falls back to a
-procedural placeholder, so the game always runs and improves piece by piece.
+Almost all of it has a picture already, drawn by the scripts in `art/ink/`; a PNG of the
+same name wins over ours, and anything with neither falls back to a shape drawn in code.
 
 ```
 godot --headless --path godot -s tests/gen_art_manifest.gd   # refresh the checklist after content changes
@@ -180,8 +180,8 @@ card. `docs/ATELIER.md` is the guide, in French.
 
 Feel works the same way again: particles, card motion and gamepad rumble for
 each moment are presets in `data/base/feel.json`, and **`docs/FEEL_GUIDE.md` is
-the brief**. Every preset is a placeholder; a particle drawing goes in
-`assets/particles/` and is named in its preset's `texture`.
+the brief**. A particle drawing goes in `assets/particles/` and is named in its
+preset's `texture`.
 
 ## Settings
 
@@ -190,10 +190,10 @@ CONTROLS, LANGUAGE, CONTENT) with the chosen category's rows beside it;
 everything takes effect the moment you change it, with no Apply button.
 
 The rule the screen is built around is that **every setting does something
-real**. That is as much about what is missing as what is there: no music
-slider, because there is no music; no screen-shake toggle, because nothing
-shakes; no gamepad-rumble row, because nothing rumbles. Those are the rows a
-settings menu grows by imitation, and each would be a control that lies.
+real**. That is as much about what is missing as what is there: no screen-shake
+toggle, because nothing shakes; the music slider and the vibration row came the day
+there was music and something to feel. Those are the rows a settings menu grows by
+imitation, and each would have been a control that lies.
 `tests/test_settings.gd` asserts the pairing in both directions — no setting
 the screen cannot reach, no row naming a setting that does not exist.
 
@@ -244,8 +244,7 @@ secret-code channel and the only meta-progression that is not a run — a code
 can arm an event the map otherwise never offers, bump a profile stat, or gate a
 reader behind having dialled it. Codes are data, so a mod ships its own.
 
-This is the one feature here that is an addition rather than a port. Two
-demonstrator codes ship, marked as such, and are meant to be replaced. See
+This is a feature that is an addition rather than a port. See
 `docs/MINITEL.md` for the design and `docs/MODDING.md` for the schema.
 
 ## Building
@@ -285,19 +284,17 @@ The web build is a folder, `build/web/`: put it on any web server and open the p
 It has no threads, so it needs no special headers. It is for a computer or a phone ON
 ITS SIDE; held upright, the page asks for the phone to be turned (`html/head_include` in
 `export_presets.cfg`). On a low screen `autoload/Shape.gd` gives the game a smaller
-canvas, and a first tap on a card reads it out before a second plays it.
+canvas, and a tap on a card stands it up and reads it out; a button lays it.
 
 The Linux build is verified: it exports, and it boots clean under a real
-OpenGL driver. The Windows and macOS presets are written but have not been
-built here — no templates for those targets were exercised, and neither was
-codesigning, which is off on all three. The app icon is a placeholder on the
-same terms as the rest of `assets/art/`.
+OpenGL driver. Windows and macOS are built by CI and have never been run, and
+codesigning is off on all three.
 
 ## Languages
 
-English plus a partially-filled French locale. Everything translatable lives
+English and French. Everything translatable lives
 in one generated file per language (`data/base/locale/fr.json`); untranslated
-strings fall back to English, so a half-finished locale is playable. See
+strings fall back to English, so a half-finished one is playable. See
 `docs/LOCALIZATION.md`.
 
 ## Layout
@@ -305,7 +302,7 @@ strings fall back to English, so a half-finished locale is playable. See
 ```
 autoload/     Settings, Content, ModLoader, Rules, Run, Nav, Workshop, Art, I18n, CardEdits, Profile, Save, Audio, Minitel — see their doc comments
 data/base/    the base game's content, as JSON (also the mod-pack schema — see docs/MODDING.md)
-assets/art/   where delivered art goes (see docs/ART_GUIDE.md); empty is fine
+assets/art/   the pictures, and where yours go (see docs/ART_GUIDE.md); empty is fine
 scenes/       the playable UI (incl. SettingsMenu, Library, and the in-run RunHeader)
 mods_example/ a tiny working example mod, proving the pack format end to end
 tests/        headless tests + dev tools (no editor/display required)

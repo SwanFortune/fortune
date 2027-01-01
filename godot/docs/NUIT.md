@@ -52,6 +52,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Deuxième tour : visages des arcanes et des signes distincts, marques dessinées,
       animation en papier découpé à 12 dessins par seconde, téléphone (un appui regarde,
       un bouton pose), contenu du jeu allégé de moitié environ.
+- [x] Quatrième tour : soirées entières jouées au clavier, au doigt et à la souris (onze
+      défauts), relecture du code (mémoire divisée par deux), dos des cartes à leur forme.
+- [ ] Vu et pas corrigé : cinq cartes posées débordent sur la bougie et le Minitel ; les
+      papiers 3615 recouvrent un peu tout ; majuscules mêlées dans le décompte ; la bulle
+      « UNIQUE » cache l'explication ; tailles de fenêtre proposées sur un téléphone.
 - [x] Troisième tour : sons refaits (28 moments, personne ne les a écoutés : les cinq à
       juger d'abord sont dans `docs/SOUND_GUIDE.md`), apothicaire sur téléphone, une
       forme par bague, menu et écrans restants, un clic regarde et un bouton prend.
@@ -123,6 +128,8 @@ débutant 46 %.
 
 - Réunir le résultat et la récompense sur un seul écran (une pression de moins par
   visiteur ; risque : qu'on saute l'adieu) ?
+
+- « Payer » le loyer ne coûte rien et donne de la foi : voulu ?
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 

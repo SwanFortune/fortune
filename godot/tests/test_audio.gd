@@ -502,7 +502,33 @@ func _test_what_changes_in_the_run_is_heard() -> void:
 	run.state["marks"] = [content.marks[0], content.marks[1], content.marks[2]]
 	run.state_changed.emit()
 	audio._say_what_is_due()
+	check(not audio.played.has("mark_on"), "a run that was begun put its marks on again")
+	# CONTINUE begins nothing: the evening is the same number and only the seed is not.
+	audio._last_at.clear()
+	var loaded: Dictionary = run.state.duplicate(true)
+	loaded["seed"] = "off the disk"
+	loaded["marks"] = content.marks.slice(0, 5)
+	run.state = loaded
+	run.state_changed.emit()
+	audio._say_what_is_due()
 	check(not audio.played.has("mark_on"), "a run that was loaded put its marks on again")
+	done()
+
+
+## THE HAND IS SWEPT ONCE A READING. What was discarded stays said until a card is laid,
+## and every screen built before that (back from the Minitel, the settings) swept it again.
+func _test_the_hand_is_swept_once() -> void:
+	var run: Node = _a_visit()
+	run.state["f"]["_justDiscarded"] = ["Pour The Tea"]
+	for time in 2:
+		audio.played.clear()
+		audio._last_at.clear()
+		var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(reading)
+		check(int(audio.played.get("card_discard", 0)) == (1 if time == 0 else 0), "screen %d of one reading swept the hand %d times" % [time, audio.played.get("card_discard", 0)])
+		reading.free()
+		await process_frame
+	run.state = run.fresh()
 	done()
 
 

@@ -49,7 +49,9 @@ const OPEN_REACH := 0.4
 const PLATE_WIDTH := 330.0
 ## And the widest the strip over a card gets before its words take a second line,
 ## with the room kept over the hand for two.
-const STRIP_WIDTH := 400.0
+## Two lines reach up over the sum of what has been laid, so it is wide enough for one of
+## nearly everything a card says.
+const STRIP_WIDTH := 680.0
 const STRIP_ROOM := 72.0
 ## READ IT and TAKE IT BACK, beside the hand. The same room is left on the other
 ## side, so the hand stays in the middle of the table.
@@ -159,7 +161,9 @@ func _ready() -> void:
 	# NOT UNDER A FINGER, which has nothing to do with a place to start from: the first card
 	# stood up by itself after every tap, beside the one just touched.
 	if not Shape.by_touch:
-		UIKit.focus_first(focus_on, say_it if Run.can_read() else self)
+		# With the last card laid there is no hand to start from: the whole screen was, and
+		# the highlight went to the first thing on it, which is DECK.
+		UIKit.focus_first(say_it if focus_on == self and Run.can_read() else focus_on, say_it if Run.can_read() else self)
 	_deal_in()
 	# Last, so they are over the page's containers: the things on the table.
 	_the_room_to_touch(root)
@@ -228,7 +232,7 @@ func _the_fold(who: Label, plate: Control, f: Dictionary) -> void:
 	var wide := func():
 		plate.custom_minimum_size.x = (PLATE_WIDTH + (66.0 if _rules.visible else 0.0)) * UIKit.text_scale
 	_rules.visibility_changed.connect(wide)
-	_rules.visible = f["cross"].is_empty() and _told != _visit()
+	_rules.visible = f["cross"].is_empty() and _told != Run.visit()
 	wide.call()
 	plate.mouse_filter = Control.MOUSE_FILTER_STOP
 	for c in plate.find_children("*", "Control", true, false):
@@ -243,17 +247,13 @@ func _the_fold(who: Label, plate: Control, f: Dictionary) -> void:
 			_put_down()
 			_rules.visible = show
 			if not show:
-				_told = _visit())
+				_told = Run.visit())
 
 
 ## Whose rules have been read and put away, across the rebuilds of this screen.
 static var _told := ""
 var _rules: Control
 var _held: Control
-
-
-func _visit() -> String:
-	return "%s|%s|%s" % [Run.state.get("seed", ""), Run.state.get("night", 0), Run.state.get("step", 0)]
 
 
 ## WHERE THE READING STANDS: how far they have come, and how many readings are left.
@@ -318,8 +318,10 @@ func _the_energy(f: Dictionary) -> Control:
 	v.name = "Energy"
 	v.tooltip_text = "%s %s / %s. %s" % [I18n.t("Energy"), f["energy"], f["energyMax"], I18n.t(UIKit.KEYS["energy"])]
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
-	v.offset_top = -_band_px() * 0.05
-	var piles := UIKit.label("%s %d   ·   %s %d" % [I18n.t("Left to draw"), f["draw"].size(), I18n.t("Set aside"), f["disc"].size()], 12, UIKit.DIM)
+	# Over the seals, one count to a line: side by side they ran under the first card of
+	# a full hand.
+	v.offset_top = -_band_px() * 0.05 - (0.0 if Shape.low() else 16.0 * UIKit.text_scale)
+	var piles := UIKit.label("%s %d\n%s %d" % [I18n.t("Left to draw"), f["draw"].size(), I18n.t("Set aside"), f["disc"].size()], 12, UIKit.DIM)
 	# On a phone the plate comes down to here.
 	piles.self_modulate.a = 0.0 if Shape.low() else 1.0
 	piles.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.8))
@@ -355,16 +357,14 @@ func _the_energy(f: Dictionary) -> Control:
 ##
 ## Once a reading, however often this screen is built again: it is news, not a state.
 const SLIP_FOR := 3.2
-static var _seen_slip := ""
 
 func _what_slipped(f: Dictionary, root: Control) -> void:
+	var this := "%s|%s" % [Run.visit(), f["turn"]]
 	# What the last reading discarded is heard, and counted in "Set aside".
-	if not f.get("_justDiscarded", []).is_empty():
+	if not f.get("_justDiscarded", []).is_empty() and Feel.first_time("swept", this):
 		Audio.play("card_discard")
-	var this := "%s|%s" % [_visit(), f["turn"]]
-	if f.get("taken", null) == null or not f["cross"].is_empty() or _seen_slip == this:
+	if f.get("taken", null) == null or not f["cross"].is_empty() or not Feel.first_time("slipped", this):
 		return
-	_seen_slip = this
 	var low := Shape.low()
 	var gone := UIKit.vbox(4)
 	gone.name = "Slipped"
@@ -402,11 +402,6 @@ func _what_slipped(f: Dictionary, root: Control) -> void:
 	t.chain().tween_property(gone, "modulate:a", 0.0, UIKit.dur(0.5))
 	t.tween_property(gone, "position", at + Vector2(-60, -24), UIKit.dur(0.5)).set_ease(Tween.EASE_IN)
 	t.chain().tween_callback(gone.queue_free)
-
-
-## Where the plate about the person ends, from the left of the window.
-func _plate_right() -> float:
-	return PLATE_WIDTH * UIKit.text_scale + 20.0
 
 
 ## The line as it stands: every card already laid, each with what it is worth in
@@ -552,7 +547,7 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 	var takes: bool = low and face.focus_mode == Control.FOCUS_ALL
 	var beside := _put.get_combined_minimum_size().x + 4.0 if takes else 0.0
 	var half := held.size.x * 0.5
-	var widest := STRIP_WIDTH * UIKit.text_scale
+	var widest := minf(STRIP_WIDTH * UIKit.text_scale, held.size.x - 24.0) if held.size.x > 0.0 else STRIP_WIDTH * UIKit.text_scale
 	if low and half > FACE_HALF:
 		widest = minf(widest, half - FACE_HALF - beside - 24.0)
 	l.text = _in_lines(text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), widest)
@@ -578,7 +573,7 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 	_put.size = Vector2(beside - 4.0, strip.size.y)
 	if low and _rules.visible:
 		_rules.visible = false
-		_told = _visit()
+		_told = Run.visit()
 	if is_instance_valid(_sitter) and held.size.x > 0.0:
 		_sitter.look = (mid / held.size.x - 0.5) * 2.4
 
@@ -724,6 +719,8 @@ func _fill_the_hand(f: Dictionary, hand_label: Control, held: Control) -> Node:
 	else:
 		var scroll := UIKit.scroll()
 		scroll.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		# No bar: a hand is one row, and one unit too many drew a brown stroke down the table.
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		# ROOM FOR THE CARD TO COME UP IN. The fan lives in a ScrollContainer, and
 		# a ScrollContainer CLIPS. The card under the pointer grows about a pivot
 		# on its bottom edge, so it grows upward, out of the clip rect — cutting
@@ -845,10 +842,11 @@ func _inspect(face: Control, into: Label, lift: float = CARD_LIFT) -> void:
 
 
 ## The gap between two cards in a hand that fits, and the least of a card that
-## may still show in one that does not. Past half a card there is nothing left
-## to read but a sliver of the name, so below that the hand wraps after all.
+## may still show in one that does not. It stopped at half, and then wrapped: with cards
+## that draw cards a hand reaches ten, and on a phone the last of them were a second row
+## that nobody could see. A sliver to press is better, and the card it is stands up whole.
 const FAN_GAP := 8
-const CARD_MIN_SHOWS := 0.46
+const CARD_MIN_SHOWS := 0.2
 
 
 ## Makes the hand fit on one row by OVERLAPPING the cards, via negative
@@ -1063,8 +1061,12 @@ func _span_of(cards: Array, origin: Control) -> Vector2:
 	for child in cards:
 		if child is Control:
 			var r: Control = child
-			left = minf(left, r.global_position.x)
-			right = maxf(right, r.global_position.x + r.size.x)
+			# A card turning over is a line for a moment, and is as wide as ever to the hand
+			# that will hold it: the hand came in over the first one and went out again.
+			var half := r.size.x * 0.5 * maxf(1.0, r.scale.x)
+			var mid: float = (r.get_parent() as Control).global_position.x + r.position.x + r.size.x * 0.5
+			left = minf(left, mid - half)
+			right = maxf(right, mid + half)
 	if left > right:
 		return Vector2.ZERO
 	var at := origin.global_position.x
@@ -1155,6 +1157,9 @@ func _touch(id: String, button_id: int) -> void:
 	var rec: Dictionary = Content.touch.get(id, {})
 	var button = instance_from_id(button_id)
 	var where: Rect2 = (button as Control).get_global_rect() if is_instance_valid(button) else Rect2()
+	# A finger that has just listened at the door does not want telling it is a door.
+	if Shape.by_touch and is_instance_valid(button):
+		button.set_meta("tip_off", true)
 	match str(rec.get("does", "")):
 		"dial":
 			Audio.play("ui_press")
@@ -1268,13 +1273,22 @@ func _whisper(text: String, under: Rect2) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size.x = WHISPER_WIDTH * UIKit.text_scale
+	# As wide as what is said, up to that: two words lay in the middle of a long bar.
+	var wide := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 16.0
+	l.custom_minimum_size.x = minf(wide, WHISPER_WIDTH * UIKit.text_scale)
 	l.size = Vector2(l.custom_minimum_size.x, 0)
+	# On a dark flat: what the door says comes out across the cup and the edge of the table.
+	var flat := UIKit.surface(Color(UIKit.BG, 0.92), Color(UIKit.GOLD, 0.55), 1, 0)
+	flat.set_content_margin_all(5)
+	l.add_theme_stylebox_override("normal", flat)
 	add_child(l)
 	_whispered = l
 	var screen := get_viewport_rect().size
 	l.position = Vector2(clampf(under.get_center().x - l.custom_minimum_size.x * 0.5, 8.0, screen.x - l.custom_minimum_size.x - 8.0),
 		minf(under.end.y + 6.0, screen.y - 60.0))
+	# On a phone the hand begins just under the table's edge: over the cards it hid their prices.
+	if Shape.low():
+		l.position.y = minf(l.position.y, _held.global_position.y - l.get_combined_minimum_size().y - 2.0)
 	if UIKit.motion_off():
 		get_tree().create_timer(WHISPER_FOR).timeout.connect(l.queue_free)
 		return
@@ -1313,7 +1327,7 @@ static var _dealt := ""
 
 func _deal_key() -> String:
 	var f: Dictionary = Run.state.get("f", {})
-	return "%s|%s|%s|%s" % [Run.state.get("seed", ""), f.get("turn", 0), f.get("cross", []).size(), f.get("_justDrawn", [])]
+	return "%s|%s|%s|%s" % [Run.visit(), f.get("turn", 0), f.get("cross", []).size(), f.get("_justDrawn", [])]
 
 
 func _already_dealt() -> bool:
@@ -1550,6 +1564,10 @@ func _reveal() -> void:
 		spot.y = hand.global_position.y + 24.0
 	var sum := _big(over, 74, UIKit.GOLD.lightened(0.15), "bold")
 	var why := _big(over, 19, UIKit.INK, "bold")
+	# A rule said in full is a sentence or two: on one line it grew to the right of its
+	# own middle, and across the tentacles.
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD
+	why.size.x = minf(why.size.x, size.x - 48.0)
 	var tall := 90.0 * UIKit.text_scale
 	sum.position = spot - Vector2(sum.size.x * 0.5, 0.0)
 	why.position = spot + Vector2(-why.size.x * 0.5, tall)
@@ -1665,8 +1683,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# fortieth reading knows what the wall does.
 	if _revealing and (event is InputEventKey or event is InputEventJoypadButton) \
 			and event.is_pressed() and not event.is_echo():
-		_finish_read()
 		get_viewport().set_input_as_handled()
+		_finish_read()
 		return
 	# The header first: it swallows everything while the deck or the rules are open
 	# over this screen, and R asked first read the hand out from behind them.
@@ -1674,5 +1692,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("parlour_read"):
-		_read_it()
 		get_viewport().set_input_as_handled()
+		_read_it()

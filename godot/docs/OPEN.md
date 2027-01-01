@@ -119,7 +119,7 @@ is checked.
 
 ## Deliberately not done, so nobody redoes the analysis
 
-**`UIKit.gd` is 1755 lines and is staying that way for now.** Length alone is not
+**`UIKit.gd` is about 2400 lines and is staying that way for now.** Length alone is not
 a bug. Nothing fails because of it, no test is hard to write because of it, and
 splitting a file that every scene loads is a large change with no measured
 problem behind it. Do it when something actually hurts, and say what hurt.

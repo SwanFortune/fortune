@@ -47,26 +47,36 @@ func reload() -> void:
 
 ## AN ASSET THE MANIFEST CALLS DELIVERED AND NOTHING CAN LOAD IS WORTH ONE LINE.
 ##
-## Silent today: all seventy-nine are `missing`, which is not a problem, it is
-## the state of the project. It says nothing until somebody claims otherwise —
-## and then it says it in the build where it matters, because tests/run_all.sh
-## and tests/smoke_export.sh both fail on an unexpected warning.
+## It says it in the build where it matters, because tests/run_all.sh and
+## tests/smoke_export.sh both fail on an unexpected warning.
 ##
 ## This is here because the same bug in Audio shipped: the exported build could
 ## not see any of its .wav files and every cue was silent, and the only reason
 ## it was caught before release rather than after is that somebody listed what
-## the binary actually contains. Art has the identical shape and no symptom yet,
-## because nothing has been drawn.
+## the binary actually contains.
+##
+## IT ASKS WHETHER THE FILE IS THERE, and opens none of them. Opening them all was half
+## a second of every start and two hundred megabytes kept, on a phone's menu that shows
+## none. One that is there and cannot be read says so when it is first shown
+## (load_texture()), and tests/test_art.gd opens every one.
 func _say_what_does_not_resolve() -> void:
+	var blank := unresolved()
+	if not blank.is_empty():
+		push_warning("[Art] %d asset(s) are marked delivered and load nothing: %s"
+			% [blank.size(), ", ".join(blank)])
+
+
+func unresolved() -> Array[String]:
 	var blank: Array[String] = []
 	for id in manifest:
 		if str(manifest[id].get("status", UNDELIVERED)) == UNDELIVERED:
 			continue
-		if texture(str(id)) == null:
+		var path := str(manifest[id].get("file", ""))
+		if path == "":
+			path = path_of(str(id))
+		if not _is_there(path) and frame_files(path.get_basename()).is_empty() and _in_a_pack(str(id)) == "":
 			blank.append(str(id))
-	if not blank.is_empty():
-		push_warning("[Art] %d asset(s) are marked delivered and load nothing: %s"
-			% [blank.size(), ", ".join(blank)])
+	return blank
 
 
 ## "Pour The Tea" -> "pour-the-tea". Must match gen_art_manifest.gd's _slug()
@@ -152,6 +162,11 @@ func texture(id: String) -> Texture2D:
 ## wins, as it does for everything else a pack says, so a mod can redraw a card
 ## of the base game as well as illustrate its own.
 func _from_a_pack(id: String) -> Texture2D:
+	var path := _in_a_pack(id)
+	return load_texture(path) if path != "" else null
+
+
+func _in_a_pack(id: String) -> String:
 	for i in range(Content.packs.size() - 1, -1, -1):
 		var pack: Dictionary = Content.packs[i]
 		if pack.get("base", false) or not pack.get("enabled", false):
@@ -159,8 +174,8 @@ func _from_a_pack(id: String) -> Texture2D:
 		for kind in [".png", ".webp"]:
 			var path := str(pack["path"]).path_join("art").path_join(id + kind)
 			if _is_there(path):
-				return load_texture(path)
-	return null
+				return path
+	return ""
 
 
 ## A DRAWING THAT MOVES. Two ways to deliver one, because animation tools export
@@ -250,13 +265,11 @@ func _slice(sheet: Texture2D, cols: int, rows: int, count: int) -> Array[Texture
 ## pair worked only for art that had been through the editor, which is the one
 ## case that was never going to be the interesting one. This path works for
 ## both, and is why "drop the PNG in and it appears" is actually true.
-## THE SAME TWO STEPS AS Audio._load_stream(), for the same reason and against a
-## bug that has not happened yet. An export does not carry the .png either — the
-## importer converts it to a .ctex and the original is not in the pack — so the
-## day the illustrator's first drawing lands, FileAccess.file_exists() is false
-## in the shipped build and every card falls back to its placeholder. In the
-## source tree it would look perfect. That is the audio bug exactly, and the
-## only reason it was found there first is that the audio already exists.
+## THE SAME TWO STEPS AS Audio._load_stream(), for the same reason. An export does not
+## carry the .png or the .webp either — the importer converts it to a .ctex and the
+## original is not in the pack — so FileAccess.file_exists() is false in the shipped
+## build, where every card would fall back to its placeholder while the source tree
+## looked perfect.
 ## Public: Feel reads particle drawings the same two ways, through this — one
 ## loader, so the lesson the mute build taught is written down once.
 func load_texture(path: String) -> Texture2D:

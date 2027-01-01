@@ -1,7 +1,7 @@
 // A card coming apart: melting into steam, or burning from its edges. Used by
-// autoload/Feel.gd on a COPY of the card — its panel, its words, its drawing,
+// autoload/Feel.gd on the card itself — its panel, its words, its drawing,
 // every child drawing with this one material — so it works on whatever the
-// card looks like: the placeholder today, the illustrator's drawing tomorrow.
+// card looks like.
 //
 // `progress` runs 0 (whole) to 1 (gone). A value-noise field decides which
 // part goes first; `bias` leans it — positive melts from the top down, like

@@ -625,8 +625,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
-		_back()
+		# First: going back takes this screen out of the tree, and it has no viewport after.
 		get_viewport().set_input_as_handled()
+		_back()
 	elif event.is_action_pressed("ui_page_down"):
 		_turn(1)
 		get_viewport().set_input_as_handled()

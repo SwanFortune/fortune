@@ -1686,7 +1686,7 @@ func _test_every_settings_section_builds() -> void:
 
 
 ## Every Label in the row that begins with `caption`, joined. A "row" is an
-## HBoxContainer, which is what stat_row() builds.
+## HBoxContainer.
 func _row_text(node: Node, caption: String) -> String:
 	if node is HBoxContainer:
 		var first := ""
@@ -2883,6 +2883,7 @@ const NO_CONTROLS: Array[String] = []
 func _check_focus(label: String, instance: Node) -> void:
 	_check_room(label, instance)
 	_check_styled(label, instance)
+	_check_presses(label, instance)
 	var focused: Control = instance.get_viewport().gui_get_focus_owner()
 	if focused == null:
 		if not NO_CONTROLS.has(label):
@@ -2985,6 +2986,19 @@ func _check_styled(label: String, instance: Node) -> void:
 		if node is LineEdit and not (node as LineEdit).has_theme_stylebox_override("normal"):
 			check(false, "%s has an unstyled LineEdit — it is wearing Godot's grey default" % label)
 			return
+
+
+## A PICTURE ON A THING TO PRESS LETS THE PRESS THROUGH. A bare Control keeps the mouse
+## to itself, so a press on somebody's face at the door did nothing at all, by mouse or
+## by finger: only the strip with their name under it let them in.
+func _check_presses(label: String, instance: Node) -> void:
+	for node in _all_of(instance, []):
+		if not (node is PanelContainer and (node as Control).focus_mode == Control.FOCUS_ALL):
+			continue
+		for inside in _all_of(node, []):
+			if inside != node and inside is Control and not inside is BaseButton \
+					and (inside as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+				check(false, "%s: '%s' on '%s' keeps the press to itself" % [label, inside.name, _text_of(node).strip_edges().left(40)])
 
 
 func _all_of(node: Node, out: Array) -> Array:
@@ -3243,6 +3257,18 @@ func _test_out_of_energy_is_on_read_it() -> void:
 	var on: Control = reading.get_viewport().gui_get_focus_owner()
 	check(on is Button and on.text == root.get_node("I18n").t("READ IT"), "with no energy left the highlight is on %s" % (on.text if on is Button else on))
 	reading.queue_free()
+	# And with the whole hand laid, when there is no card at all: it was on DECK.
+	f["cross"] += f["hand"]
+	f["hand"] = []
+	for i in 3:
+		await process_frame
+	reading = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	await process_frame
+	on = reading.get_viewport().gui_get_focus_owner()
+	check(on is Button and on.text == root.get_node("I18n").t("READ IT"), "with the whole hand laid the highlight is on %s" % (on.text if on is Button else on))
+	reading.queue_free()
 	await process_frame
 	done()
 
@@ -3334,10 +3360,137 @@ func _test_the_strip_is_as_tall_as_its_words() -> void:
 			face.focus_entered.emit()
 			await process_frame
 			var lines := label.text.split("\n")
-			wrapped += int(lines.size() > 1)
 			check(" ".join(lines) == str(face.get_meta("line")).replace("\n", " "), "the strip lost words of: %s" % face.get_meta("line"))
 			check(strip.size.y <= lines.size() * 34.0 * kit.text_scale + 24.0, "the strip is %d tall for %d line(s): %s" % [strip.size.y, lines.size(), label.text])
-			check(strip.size.x <= 440.0 * kit.text_scale, "the strip is %d wide: %s" % [strip.size.x, label.text])
+			check(strip.size.x <= 720.0 * kit.text_scale, "the strip is %d wide: %s" % [strip.size.x, label.text])
+		# And one nobody has written yet, too long for a line: every card's own fits on one.
+		var long := "Restores 3 more for every other thing of the same kind already said in this reading, and as much again if it closes."
+		screen._say_over(label, screen._faces.values()[0], long)
+		await process_frame
+		wrapped += int(label.text.contains("\n"))
+		check(label.text.replace("\n", " ") == long, "the strip lost words of a long line: %s" % label.text)
+		check(strip.size.x <= 720.0 * kit.text_scale, "a long line makes the strip %d wide" % strip.size.x)
 		screen.free()
-	check(wrapped > 0, "no card's words needed a second line, so this looked at nothing")
+	check(wrapped > 0, "nothing needed a second line, so this looked at nothing")
+	done()
+
+
+## ESCAPE GOES BACK WITHOUT A FAULT. Six screens left first and said the key was dealt
+## with after, by which time they had no viewport to say it to.
+func _test_escape_leaves_a_screen_cleanly() -> void:
+	run.state = run.fresh("escape")
+	for path in ["SettingsMenu", "HowToPlay", "Records", "Credits", "ModsScreen", "MinitelScreen"]:
+		var screen: Node = load("res://scenes/%s.tscn" % path).instantiate()
+		root.add_child(screen)
+		current_scene = screen
+		for k in 3:
+			await process_frame
+		if screen.has_method("finish_printing"):
+			screen.finish_printing()
+		var key := InputEventAction.new()
+		key.action = "ui_cancel"
+		key.pressed = true
+		# The fault is an engine error, which fails the run by itself.
+		root.push_input(key)
+		for k in 3:
+			await process_frame
+		check(current_scene != null and current_scene.scene_file_path != "res://scenes/%s.tscn" % path, "Escape does not leave %s" % path)
+		if current_scene != null:
+			current_scene.free()
+	done()
+
+
+## A rule read out in full is a sentence, and stays on the middle of the cloth.
+func _test_a_rule_read_out_stays_in_the_middle() -> void:
+	var settings: Node = root.get_node("Settings")
+	var was: float = float(settings.get_value("animation_scale"))
+	settings.set_value("animation_scale", 1.0)
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	_lay_a_reading()
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	await process_frame
+	reading._read_it()
+	var why: Label = reading.find_child("Reveal", true, false).get_child(1)
+	why.text = "It reads as the element they answer to, and so on to the end. What you say next restores 5 more than it would have."
+	for k in 2:
+		await process_frame
+	check(absf(why.get_global_rect().get_center().x - reading.size.x * 0.5) < 2.0, "the rule is centred on %.0f of %.0f" % [why.get_global_rect().get_center().x, reading.size.x])
+	reading.queue_free()
+	await process_frame
+	root.size = restore_size
+	settings.set_value("animation_scale", was)
+	done()
+
+
+## THE HANDS HOLD THE HAND THAT IS COMING. A card being turned over is a line for a moment,
+## and the span was measured on the line.
+func _test_the_hands_do_not_close_on_a_card_turning_over() -> void:
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	run.state = run.fresh("span")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for k in 5:
+		await process_frame
+	var cards: Array = reading._faces.values()
+	for c: Control in cards:
+		c.scale = Vector2.ONE
+	var open: Vector2 = reading._span_of(cards, reading)
+	for c: Control in cards:
+		c.scale = Vector2(0.02, 1.0)
+	var turning: Vector2 = reading._span_of(cards, reading)
+	check(open.distance_to(turning) < 2.0, "the hands hold %s, and %s while the cards turn" % [open, turning])
+	# And no bar down the side of them, whatever the row comes to.
+	var fan: Control = cards[0].get_parent()
+	var at: Node = fan
+	while not at is ScrollContainer:
+		at = at.get_parent()
+	check((at as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "the hand can put a scroll bar on the table")
+	reading.queue_free()
+	await process_frame
+	root.size = restore_size
+	done()
+
+
+## THE WORDS OF THE CARD IN HAND ARE CLEAR OF WHAT IS SAID ALREADY, and of what it pays.
+func _test_the_strip_is_clear_of_the_sum() -> void:
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	run.state = run.fresh("sum")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
+	var f: Dictionary = run.state["f"]
+	f["energy"] = 9
+	run.lay_card(f["hand"][0]["uid"])
+	var cards: Array = content.registries.keys().filter(func(k): return str(k).begins_with("cards")).reduce(
+		func(all, k): return all + Array(content.registries[k]), [])
+	for i in range(0, cards.size(), 5):
+		f["hand"] = cards.slice(i, i + 5).map(func(c): return c.duplicate(true))
+		for k in f["hand"].size():
+			f["hand"][k]["uid"] = "sum%d" % k
+		var reading: Node = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(reading)
+		for k in 3:
+			await process_frame
+		var strip: Control = reading.find_child("Strip", true, false)
+		var sum := 0.0
+		for chip: Control in reading._chips:
+			sum = maxf(sum, chip.get_global_rect().end.y)
+		check(sum > 0.0, "nothing is laid, so this looks at nothing")
+		for face: Control in reading._faces.values():
+			face.focus_entered.emit()
+			await process_frame
+			check(strip.get_global_rect().position.y >= sum, "the strip begins at %.0f, over the sum that ends at %.0f: %s" % [strip.get_global_rect().position.y, sum, strip.get_child(0).text])
+		reading.free()
+	root.size = restore_size
+	settings.set_value("locale", tongue)
 	done()

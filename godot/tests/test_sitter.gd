@@ -131,7 +131,7 @@ func _test_a_reading_lands_across_two_screens() -> void:
 	var art: Node = root.get_node("Art")
 	var who: Dictionary = root.get_node("Content").sitters[0]
 	feel._when.clear()
-	feel.first_time("sat", "%s@0.0" % who["name"])
+	feel.first_time("sat", "%s@%s" % [who["name"], root.get_node("Run").visit()])
 	var s := _seat(who, 0.1, 0.1)
 	s._came = -INF
 	feel.play("reading_resolve")
@@ -154,6 +154,63 @@ func _test_a_reading_lands_across_two_screens() -> void:
 	s._pose()
 	check(not s._light.visible and not s.busy(), "and then it is over")
 	s.get_parent().free()
+	done()
+
+
+## AND ONCE. What a reading moved stays said until the next card is laid, so a screen built
+## again with nothing done in between (back from the Minitel, the settings) had them shut
+## their eyes on it a second time.
+func _test_a_reading_lands_once() -> void:
+	settings.set_value("animation_scale", 1.0)
+	var feel: Node = root.get_node("Feel")
+	var who: Dictionary = root.get_node("Content").sitters[0]
+	for heard in [true, false]:
+		feel._seen.clear()
+		feel._when.clear()
+		if heard:
+			feel.play("reading_resolve")
+			feel.clock += 0.2
+		var s := _seat(who, 0.1, 0.9)
+		check(s._ago(s._landed) < s.REACHED, "the reading should land on the first screen after it")
+		s.get_parent().free()
+		feel.clock += 30.0
+		s = _seat(who, 0.1, 0.9)
+		check(s._ago(s._landed) > s.REACHED, "and not again on the same screen built later (heard: %s)" % heard)
+		s.get_parent().free()
+	done()
+
+
+## THE SAME SEED TYPED AGAIN is another evening: the header offers it for exactly that. The
+## first caller is the same person at the same hour, and they come in by the door again.
+func _test_the_same_seed_is_another_evening() -> void:
+	settings.set_value("animation_scale", 1.0)
+	var feel: Node = root.get_node("Feel")
+	var run: Node = root.get_node("Run")
+	var before: Dictionary = run.state
+	var who: Dictionary = root.get_node("Content").sitters[1]
+	feel._seen.clear()
+	for time in ["first", "second"]:
+		run.state = run.fresh("again")
+		for screen in 2:
+			var s := _seat(who, 0.0, 0.0)
+			check(s.busy() == (screen == 0), "the %s evening, screen %d: they are %s" % [time, screen, "coming in" if s.busy() else "sitting"])
+			s.get_parent().free()
+			feel.clock += 30.0
+	# And the reading's own memory: rules read and put away, cards already dealt.
+	run.state = run.fresh("again")
+	run.pick_reader(0)
+	run.take_pick(0)
+	var keys := []
+	for time in 2:
+		keys.append([run.visit()])
+		var reading: Control = load("res://scenes/Reading.gd").new()
+		keys[-1].append(reading._deal_key())
+		reading.free()
+		var st: Dictionary = run.state
+		run.fresh("again")
+		run.state = st
+	check(keys[0][0] != keys[1][0] and keys[0][1] != keys[1][1], "two evenings on one seed are told apart by nothing: %s" % [keys])
+	run.state = before
 	done()
 
 

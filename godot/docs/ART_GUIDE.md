@@ -42,7 +42,7 @@ scripts in `art/ink/`.
   an empty recess on every card in the game today — and the numbers, the name
   and the badges are all outside it, above and below. There is no safe zone to
   work around because there is nothing to work around.
-- It's displayed at about **106 × 79** in the player's hand, so **it has to
+- It's displayed at about **108 × 81** in the player's hand, so **it has to
   read at thumbnail size**. One clear silhouette beats fine detail. The 768
   source gives us headroom for a zoomed card-inspect view later.
 - A piece delivered in some other shape still works — it fills the window and
@@ -86,13 +86,13 @@ A missing mood uses the plain one. **A single drawn portrait wins over all of it
 `sitter/<slug>.png` in and that is what is shown, framed, as before. Ours come from
 `art/ink/folk.py`, which draws the pieces and the portrait together.
 
-### The card back — **488 × 736 px**, 2:3 portrait (the card's own shape), PNG (RGBA)
+### The card back — **496 × 688 px**, the card's own shape, PNG (RGBA)
 
 - One drawing for the whole deck: `assets/art/ui/card-back.png`.
 - Shown entire, nothing masked: round the corners yourself if you want them
   round.
-- Seen on the pile on the table (about 61 × 92 px at 720p, a little crooked)
-  and full size (122 × 184) on each card as it is dealt to the hand and turns
+- Seen on the pile on the table (about 61 × 85 px at 720p, a little crooked)
+  and full size (124 × 172) on each card as it is dealt to the hand and turns
   over. A strong, simple silhouette reads on the pile; the detail is for the
   moment it flies.
 
@@ -248,7 +248,7 @@ feel like it belongs to that family.
 | Water | drop | blue `#5B9BD5` | Feeling, emotion | "Nodding, tea, silence, sitting closer, hugging." |
 | Neutral | ring | grey-beige `#B3A899` | The plain human basics | The seven "basic decency" cards every reader starts with. |
 
-The UI background is near-black (`#141213`) with bone-coloured text, so art
+The UI background is nearly black (`#150c1c`, the dark of a plum) with bone-coloured text, so art
 sitting on it wants enough internal contrast not to disappear.
 
 ---
@@ -310,27 +310,29 @@ It prints a by-status summary (how many missing / wip / final).
 
 | Where | What it is | Replaced by |
 |---|---|---|
-| `assets/art/room/` | The parlour, behind EVERY screen, in three views: the table, the closed door, and the bare wall | Your PNG, see below |
+| `assets/art/room/` | The parlour, behind EVERY screen, in three views: the table, the closed door, and the wall | Your PNG, see below |
 | `assets/art/ui/paper`, `seal`, `card-back` | The paper a card is printed on, the wax its price is pressed into, its back | `assets/art/ui/<name>.png`, at the size on its manifest row |
-| `scenes/Table.gd`, `assets/shaders/hand.gdshader` | The reader's two hands, modelled and lit in a shader | See "The hands" |
+| `scenes/Table.gd`, `assets/shaders/hand.gdshader` | The reader's two hands, engraved in a shader | See "The hands" |
 | `scenes/UIKit.gd` — `sitter_portrait()` | A drawn face, for a sitter with no picture at all (a mod's) | A portrait |
 | `autoload/Icons.gd` | The element, sign, planet and archetype glyphs, from `data/base/icons.json` | FINISHED, not placeholders: they came from the design document |
 
 ### The room
 
-Each view is **three pictures of the same thing, one per light**, 2592 × 1440:
+Each view is up to **three pictures of the same thing, one per light**, 2592 × 1440. Ours
+are three for the table, two for the door and one for the wall: a light that is not there
+is left out.
 
 | File | What is lit |
 |---|---|
-| `<view>_lamp` | what the lamp and the candle light |
+| `<view>_lamp` | what the candle lights |
 | `<view>_cold` | what the rain and the window light |
 | `<view>_glow` | what shines by itself: the flame, the Minitel's tube, the shade |
 
 `<view>` is `table`, `door` or `wall`. The game adds the three together and moves
 each on its own (`scenes/Room.gd`): the lamp breathes, the rain passes over the
-cold one, LIGHT THE LAMP turns the first up. To paint a view, save all three as
+cold one, LIGHT THE LAMP turns the first up. To paint a view, save those you want as
 PNG over a black background. If you paint a single lit picture, save it as
-`_lamp` and give the other two plain black.
+`_lamp`, and give plain black for any other we ship.
 
 The frame a 16:9 screen shows is the middle of the picture, on its bottom edge;
 the rest is there for wider and taller windows.

@@ -114,17 +114,21 @@ func _ready() -> void:
 func _begin() -> void:
 	if UIKit.motion_off():
 		return
-	var visit := "%s@%s.%s" % [sitter.get("name", ""), Run.state.get("night", 0), Run.state.get("step", 0)]
+	var visit := "%s@%s" % [sitter.get("name", ""), Run.visit()]
 	if Feel.first_time("sat", visit) and going == "":
 		_came = Feel.clock
 	elif going != "":
 		_left = Feel.clock
 		_blink = INF    # their eyes have something to say on the way out
+	# Once: `was` stays said until the next card, and somebody back from the Minitel
+	# would see them shut their eyes on the same reading again.
+	var news := not is_equal_approx(was, ratio) \
+		and Feel.first_time("landed", "%s:%s:%.3f:%.3f" % [visit, Run.state.get("f", {}).get("turn", 0), was, ratio])
 	# A reading that landed on the screen before this one is still landing.
 	var ago := Feel.since("reading_resolve")
 	if ago < REACHED:
 		_landed = Feel.clock - ago
-	elif not is_equal_approx(was, ratio):
+	elif news:
 		_landed = Feel.clock
 
 
