@@ -309,6 +309,11 @@ func _before_you_start() -> Control:
 
 
 func _pick(i: int) -> void:
+	_start(i)
+	Nav.goto_for_state()
+
+
+func _start(i: int) -> void:
 	# The run is REMADE here, with the seed and the level from the boxes above.
 	# The menu already built a fresh state to get this screen on screen; that
 	# one was made before the player had said anything about which evening they
@@ -317,4 +322,5 @@ func _pick(i: int) -> void:
 	var level: int = _level if (not rungs.is_empty() and Run.level_open(rungs[_level])) else 0
 	Run.state = Run.fresh(_seed_field.text if _seed_field != null else "", level)
 	Run.pick_reader(i)
-	Nav.goto_for_state()
+	if Profile.first_evening() and (_seed_field == null or _seed_field.text.strip_edges() == ""):
+		Run.gentle_first()

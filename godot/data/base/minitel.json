@@ -7,7 +7,7 @@
     "ATEL": {
       "_note": "NOT A GAME CODE. Opens the work view on this machine — the studio, the Library, the mods — for whoever is drawing or tuning with a build that was handed to them. F12 then flips between the work view and what a player sees. See autoload/Mode.gd and docs/ATELIER.md.",
       "screen": [
-        "SERVICE ATEL — L'ATELIER",
+        "SERVICE ATEL - L'ATELIER",
         "",
         "LA PORTE DU FOND EST OUVERTE.",
         "F12 POUR PASSER D'UN COTE A L'AUTRE."
@@ -18,7 +18,7 @@
     "OEIL": {
       "_note": "DEMONSTRATOR. Shows the `arms` lever: dialling it makes the secret event below reachable on the map.",
       "screen": [
-        "SERVICE OEIL — ANNUAIRE DES ABSENTS",
+        "SERVICE OEIL - ANNUAIRE DES ABSENTS",
         "",
         "IL Y A UN NOM QUE VOUS N'AVEZ PAS",
         "CHERCHE. IL VOUS ATTENDRA UN SOIR."
@@ -26,7 +26,7 @@
       "arms": "The number nobody answers",
       "pages": [
         [
-          "SERVICE OEIL — PAGE DEUX",
+          "SERVICE OEIL - PAGE DEUX",
           "",
           "LES ABSENTS NE DECROCHENT PAS.",
           "ILS ECOUTENT."
@@ -40,7 +40,7 @@
     "SOUS": {
       "_note": "DEMONSTRATOR. Shows the `grants` lever, writing to a numeric profile stat.",
       "screen": [
-        "SERVICE SOUS — CAISSE D'EPARGNE",
+        "SERVICE SOUS - CAISSE D'EPARGNE",
         "",
         "ON A RETROUVE QUELQUE CHOSE A VOTRE",
         "NOM. CE N'EST PAS GRAND-CHOSE."
@@ -542,7 +542,7 @@
         [
           "3615 BANQUE - SUITE",
           "",
-          "VOUS ETES ASSIS ?",
+          "VOUS ETES ASSISE ?",
           "",
           "CETTE CONSULTATION : 1 F 27.",
           "VOTRE NOUVEAU SOLDE :",

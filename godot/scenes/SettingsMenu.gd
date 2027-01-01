@@ -182,11 +182,12 @@ func _the_window(v: VBoxContainer) -> void:
 			else I18n.t("Only applies in windowed mode."),
 		Settings.available_resolutions(), Settings.available_resolutions(),
 		mode == "windowed"))
+	var names := [I18n.t("Off"), I18n.t("On"), I18n.t("Adaptive")]
 	v.add_child(UIKit.setting_choice(
 		"vsync", I18n.t("V-Sync"),
 		I18n.t("On removes tearing. Adaptive tears rather than halving the frame rate when a frame is missed."),
 		Settings.VSYNC_MODES,
-		[I18n.t("Off"), I18n.t("On"), I18n.t("Adaptive")], true, _build))
+		names, true, _build))
 	# WHAT THE DRIVER ACTUALLY DID. V-Sync is the one video setting a driver may
 	# simply refuse — Godot warns on the console, which no player reads, and the
 	# row then shows a choice the machine is not honouring. Said out loud only
@@ -195,7 +196,7 @@ func _the_window(v: VBoxContainer) -> void:
 	if got != "" and got != str(Settings.get_value("vsync")):
 		v.add_child(UIKit.block(I18n.t(
 			"Your graphics driver reports V-Sync is %s and will not change it."
-		) % got, 11, UIKit.GOLD))
+		) % (names[Settings.VSYNC_MODES.find(got)] if got in Settings.VSYNC_MODES else got), 11, UIKit.GOLD))
 
 
 func _pane_audio(v: VBoxContainer) -> void:

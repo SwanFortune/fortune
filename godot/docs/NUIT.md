@@ -54,6 +54,11 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       un bouton pose), contenu du jeu allégé de moitié environ.
 - [x] Quatrième tour : soirées entières jouées au clavier, au doigt et à la souris (onze
       défauts), relecture du code (mémoire divisée par deux), dos des cartes à leur forme.
+- [x] Sixième tour : tout le français relu (166 lignes réécrites, un mot par notion) ; la
+      toute première soirée s'apprend en jouant, six phrases dites une seule fois par la
+      pièce (`tests/test_first_evening.gd`), deux premiers visiteurs doux.
+- [ ] Rien ne dit pourquoi laisser entrer un visiteur difficile (il laisse une marque).
+- [ ] Sur téléphone, les dessins de la liste de la soirée n'ont pas de mots.
 - [x] Cinquième tour : visites plus courtes, visiteurs difficiles vraiment risqués, cartes
       et marques faibles relevées (`PORTING_NOTES.md`, « Two nights nobody could lose ») ;
       la phrase posée a sa feuille ; les codes 3615 s'allument sur le Minitel.
@@ -133,6 +138,10 @@ débutant 46 %.
 
 - Une pause rend les visiteurs suivants 5 % plus lourds : trois pauses font tomber la
   réussite de 65 à 44 %. Descendre à 2 % ?
+
+- Mathis Aubert : iel, il ou elle ? (« iel » surprend dans ce village, et le métier
+  dit « l'électricien ».)
+- « Lecture » ou « tirage » ; « restaure +3 » ou « apaise de 3 » ; VIRAGE ou SUITE.
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 

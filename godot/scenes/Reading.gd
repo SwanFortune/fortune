@@ -169,6 +169,7 @@ func _ready() -> void:
 	_the_room_to_touch(root)
 	root.add_child(_over)
 	_what_slipped(f, root)
+	_teach(f, sim)
 
 
 ## WHO IS SITTING THERE, across the table: scenes/Sitter.gd. On the Room and under
@@ -1326,6 +1327,184 @@ func _whisper(text: String, under: Rect2) -> void:
 	t.tween_callback(l.queue_free)
 
 
+# ── said once ───────────────────────────────────────────────────────────
+
+## WHAT THE ROOM SAYS ONCE, to somebody who has never sat here, when it is true of what is
+## in front of them: one line, and a light round the thing it is about. It stays until they
+## do something, it stops nothing, and it is never said again (Profile.may_tell()).
+##
+## One while nothing is laid and one after a card, a reading; and the order whenever it shows,
+## because it is the whole game and a figure does not move every time. There is no order to
+## them but this one, which is how badly not knowing it costs.
+const LESSONS := ["last", "composure", "energy", "sign", "order"]
+## Read before it counts as told: somebody quicker than this gets it the next reading.
+const TOLD_AFTER := 1.6
+## After the hand has been dealt, or nobody looks at it.
+const TELL_AFTER := 1.1
+
+static var _taught := ""
+static var _taught_what := ""
+var _lesson: Control
+var _about: Array = []
+
+
+func _teach(f: Dictionary, sim: Dictionary) -> void:
+	var this := "%s|%s|%s" % [Run.visit(), f["turn"], f["cross"].is_empty()]
+	if _taught == this:
+		# Told there were energy left, and laid another: done is as good as read.
+		if _taught_what == "energy" and f["cross"].size() > 1:
+			Profile.told("energy")
+	for id: String in LESSONS:
+		if not Profile.may_tell(id) or (_taught == this and id != "order"):
+			continue
+		var what := _lesson_of(id, f, sim)
+		if what.is_empty():
+			continue
+		var wait := TELL_AFTER if f["cross"].is_empty() and not UIKit.motion_off() else 0.25
+		# A card their sign took is news already, and in the same place on a phone.
+		if find_child("Slipped", true, false) != null:
+			wait += SLIP_FOR + 0.8
+		UIKit.after(wait, _tell.bind(id, this, what))
+		return
+
+
+## {line, about: the controls it is about}, or nothing when it is not the moment.
+func _lesson_of(id: String, f: Dictionary, sim: Dictionary) -> Dictionary:
+	var laid: Array = f["cross"]
+	match id:
+		"last":
+			if laid.is_empty() and int(f["turn"]) >= int(f["turns"]):
+				return {"line": I18n.t("This is the last reading. If they leave as they came, it all ends here."), "about": [_gauge.get_parent()]}
+		"composure":
+			if laid.is_empty() and int(f["hp"]) < int(f["max"]):
+				return {"line": I18n.t("This is their composure. You have %d readings to fill it.") % (int(f["turns"]) - int(f["turn"]) + 1), "about": [_gauge.get_parent()]}
+		"energy":
+			if laid.size() == 1 and int(f["energy"]) > 0 and f["hand"].any(func(c): return int(c.get("cost", 0)) <= int(f["energy"])):
+				return {"line": I18n.t("You have energy left: say something more first. It comes back every reading."), "about": [_held.get_node("Energy").get_child(1)]}
+		"sign":
+			if _sign_acts(f, sim):
+				return {"line": I18n.t("That is their sign. It bends one rule for the whole visit."), "about": [_rules.get_child(0)]}
+		"order":
+			var moved := _moved(f, sim)
+			if not moved.is_empty():
+				return {"line": I18n.t("A figure has changed: the order counts. %s gives you the last card again.") % I18n.t("TAKE IT BACK"), "about": moved}
+	return {}
+
+
+## Their sign has taken a card, or something off what is laid. Silent while a card nobody has said is
+## in it: that figure is a secret (_the_state()).
+func _sign_acts(f: Dictionary, sim: Dictionary) -> bool:
+	if f["cross"].is_empty():
+		return f.get("taken", null) != null
+	if not f["cross"].all(func(c): return Profile.knows_card(c)):
+		return false
+	var without := f.duplicate()
+	without["quirk"] = {}
+	return int(sim.get("absorbed", 0)) > 0 or int(Rules.simulate(Run.run_ctx(), without)["applied"]) != int(sim["applied"])
+
+
+## The figures of the cards already laid that the last one has changed.
+func _moved(f: Dictionary, sim: Dictionary) -> Array:
+	var laid: Array = f["cross"]
+	if laid.size() < 2 or not Run.can_unlay():
+		return []
+	var before := f.duplicate()
+	before["cross"] = laid.slice(0, -1)
+	var was: Array = Rules.simulate(Run.run_ctx(), before)["rows"]
+	var out := []
+	for i in was.size():
+		if Profile.knows_card(laid[i]) and i < _chips.size() and was[i]["total"] != sim["rows"][i]["total"]:
+			out.append(_chips[i].get_meta("worth"))
+	return out
+
+
+func _tell(id: String, this: String, what: Dictionary) -> void:
+	if not is_inside_tree() or _revealing or is_instance_valid(_lesson):
+		return
+	# On a phone the rules fold away when a card is looked at: this line is about one.
+	if id == "sign":
+		_rules.visible = true
+	_lesson = Control.new()
+	_lesson.name = "Lesson"
+	_lesson.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lesson.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lesson.set_meta("id", id)
+	var l := UIKit.block(str(what["line"]), 14, UIKit.INK)
+	l.name = "Line"
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", UIKit.font("italic"))
+	l.size = Vector2(LESSON_WIDTH * UIKit.text_scale, 0)
+	var flat := UIKit.surface(Color(UIKit.BG, 0.94), UIKit.GOLD, 1, 0)
+	flat.set_content_margin_all(8 if not Shape.low() else 5)
+	l.add_theme_stylebox_override("normal", flat)
+	_lesson.add_child(l)
+	add_child(_lesson)
+	_about = what["about"]
+	_lesson.draw.connect(_light)
+	_place_lesson()
+	if not UIKit.motion_off():
+		_lesson.modulate.a = 0.0
+		UIKit.bound_tween(_lesson).tween_property(_lesson, "modulate:a", 1.0, UIKit.dur(0.4))
+	_taught = this
+	_taught_what = id
+	_later(TOLD_AFTER, _lesson, func(): Profile.told(id))
+
+
+const LESSON_WIDTH := 236.0
+
+
+func _hush() -> void:
+	if is_instance_valid(_lesson):
+		_lesson.queue_free()
+
+
+## Every frame while there is one: the plate it is about grows and folds under it, and the
+## hand is laid out late.
+func _process(_delta: float) -> void:
+	if is_instance_valid(_lesson) and not _lesson.is_queued_for_deletion():
+		_place_lesson()
+
+
+## By what it is about, and clear of the hand and of their face. On a phone there is one
+## place for all of them: past the person, under the sum.
+func _place_lesson() -> void:
+	var l: Control = _lesson.get_child(0)
+	var wide := LESSON_WIDTH * UIKit.text_scale
+	var at := Vector2.ZERO
+	var said_to := _said.get_global_rect().end if is_instance_valid(_said) else Vector2.ZERO
+	if Shape.low():
+		at = Vector2(size.x * 0.5 + FACE_HALF, maxf(58.0 * UIKit.text_scale, said_to.y + 6.0))
+		wide = minf(wide, size.x - at.x - 12.0)
+	l.size = Vector2(wide, 0)
+	l.size.y = l.get_combined_minimum_size().y
+	if not Shape.low():
+		var plate: Rect2 = (find_child("Plate", true, false) as Control).get_global_rect()
+		var seals: float = (_held.get_node("Energy") as Control).global_position.y - 8.0
+		at = Vector2(plate.position.x, maxf(plate.end.y, said_to.y) + 8.0)
+		if str(_lesson.get_meta("id")) == "energy":
+			at.y = maxf(at.y, seals - l.size.y)
+		# No room left under what has been said: past the person, over the door.
+		if at.y + l.size.y > seals + 1.0:
+			at = Vector2(minf(size.x * 0.5 + 190.0 * UIKit.text_scale, size.x - wide - 10.0), plate.position.y)
+	l.position = at.round()
+	# A card held up has the floor: its words came down over the line on a phone, and half
+	# of it was left showing above them.
+	var strip: Control = _over.get_node("Strip")
+	l.visible = strip.modulate.a == 0.0 or not strip.get_global_rect().intersects(l.get_global_rect())
+	_lesson.queue_redraw()
+
+
+## A light round what it is about, breathing; still, for whoever asked for stillness.
+func _light() -> void:
+	var glow := 0.85 if UIKit.motion_off() else 0.65 + 0.3 * sin(Time.get_ticks_msec() / 260.0)
+	for c in _about:
+		if is_instance_valid(c) and c.is_visible_in_tree():
+			var r: Rect2 = (c as Control).get_global_rect().grow(3.0)
+			_lesson.draw_rect(r, Color(UIKit.GOLD, 0.10 * glow))
+			_lesson.draw_rect(r, Color(UIKit.GOLD.lightened(0.3), glow), false, 2.0)
+
+
 ## How long a whisper stays, in seconds, and how wide it is allowed to be.
 const WHISPER_FOR := 3.5
 const WHISPER_WIDTH := 260.0
@@ -1543,6 +1722,7 @@ func _read_it() -> void:
 		_finish_read()
 		return
 	_revealing = true
+	_hush()
 	_put_down()
 	_reveal()
 

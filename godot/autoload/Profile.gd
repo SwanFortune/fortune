@@ -166,6 +166,26 @@ func learn(ids: Array) -> void:
 		set_stat("known", known)
 
 
+# ── the first evening ───────────────────────────────────────────────────
+
+## Nobody has ever sat down here: no sign met, no run ended.
+func first_evening() -> bool:
+	return not Mode.is_work() and not bool(Settings.get_value("tell_everything")) \
+		and int(get_stat("runs_finished")) == 0 and not get_stat("known").any(func(id): return str(id).begins_with("sign/"))
+
+
+## WHAT THE ROOM SAYS ONCE (scenes/Reading.gd, LESSONS). Kept with everything else that is
+## known, so a line is never said twice in any run, and none of them to somebody who has
+## three people in a row behind them, or a whole run: they have understood.
+func may_tell(lesson: String) -> bool:
+	return not knows("told/" + lesson) \
+		and int(get_stat("best_streak_readings")) < 3 and int(get_stat("runs_won")) == 0
+
+
+func told(lesson: String) -> void:
+	learn(["told/" + lesson])
+
+
 # ── recording ───────────────────────────────────────────────────────────
 
 func _on_state_changed() -> void:

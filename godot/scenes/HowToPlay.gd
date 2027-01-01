@@ -79,10 +79,10 @@ static func build_into(v: VBoxContainer) -> void:
 
 static func _in_short() -> Array[String]:
 	return [
-		I18n.t("Somebody sits down. Fill their composure before your readings with them run out."),
+		I18n.t("Somebody sits down: fill their composure before your readings with them run out."),
 		I18n.t("Lay cards from left to right, spending energy, then READ IT."),
 		I18n.t("The order counts: most cards look at what was said before them."),
-		I18n.t("Their sign and their work each change one rule. Read those two first."),
+		I18n.t("Their sign and their work each change one rule: read those two first."),
 		I18n.t("One who leaves as they came is the end of the run."),
 	]
 
@@ -116,6 +116,7 @@ static func sections() -> Array:
 		[I18n.t("ONE READING"), [
 			I18n.t("You draw a hand. You lay cards left to right, spending energy, and then you READ IT — they are spoken as one sentence, in the order you laid them."),
 			I18n.t("THE ORDER IS THE WHOLE GAME. Most cards pay attention to what came before them, and a card laid in the wrong place is worth a fraction of the same card laid in the right one."),
+			I18n.t("A card with a ? has never been said. Say it once and you know what it does, in every run after."),
 			I18n.t("Energy comes back in full every reading. Your hand does not: whatever is left is discarded and you draw fresh."),
 			I18n.t("Nothing is committed until you read it. The composure bar shows what the cards on the table would do before you do it — gold for what reaches them, violet for what their denial eats first — and TAKE IT BACK returns the last card you laid, with its energy. What you cannot undo is the reading."),
 			I18n.t("Reading it out shows you the working: every card, the link it made, and what it paid. Any key skips it."),

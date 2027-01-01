@@ -414,6 +414,34 @@ func make_options(night: int, step: int, seen: Array, plan: Array = []) -> Array
 	return opts.slice(0, min(4, opts.size()))
 
 
+## WHO KNOCKS FIRST, THE VERY FIRST TIME. A first evening could open with the sign that
+## undoes the whole of the reader just chosen, before a card had ever been laid. So the
+## two who are there have the least to be moved, and the signs that let most beginners through:
+## laying two cards a reading from the left, somebody fails with one visitor in twenty of
+## these, with nearly half under Sagittarius, and with every one under Leo. Nobody offers an
+## evening off yet.
+##
+## Called by the sign screen and by nothing else, after the evening is made and without a
+## roll: every other evening, a seed typed by hand and the simulations are as they were.
+const GENTLE_SIGNS := ["virgo", "libra", "gemini"]
+
+func gentle_first() -> void:
+	var people: Array = Content.sitters.duplicate()
+	people.sort_custom(func(a, b): return int(a["max"]) < int(b["max"]))
+	var opts: Array = []
+	for k: String in GENTLE_SIGNS:
+		var sign: Dictionary = Content.get_sign(k)
+		# Halving their own element is not gentle to a reader who is made of it.
+		if sign.is_empty() or opts.size() == 2 or opts.size() >= people.size() \
+				or (sign.get("fx", "") == "halfown" and sign["el"] == state["reader"]["el"]):
+			continue
+		opts.append({"kind": "sitter", "sitter": scale_sitter(people[opts.size()], 0, 0), "quirk": sign})
+	if opts.size() < 2:
+		return
+	state["options"] = opts
+	state["plan"][0]["offers"] = ["sitter", "sitter"]
+
+
 ## Events eligible for the ordinary random pool: everything not flagged
 ## `secret`. Without this filter a secret event would simply turn up on its
 ## own, and the code that arms it would be pointless.
