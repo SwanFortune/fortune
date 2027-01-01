@@ -136,6 +136,24 @@ func _test_full_encounter_to_resolution() -> void:
 			check(run.state["over"]["head"] != "", "end-of-run screen should be populated")
 	done()
 
+## The last visitor of the third night is followed by the end: the game offered a card for a
+## deck nobody would ever play again.
+func _test_the_last_one_is_followed_by_the_end() -> void:
+	for last: bool in [false, true]:
+		run.state = run.fresh("the last one")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["night"] = 2
+		run.state["step"] = 7 if last else 6
+		run.choose(0)
+		run.win(run.state["f"])
+		var cta := str(run.state["res"]["cta"])
+		run.after_res()
+		check(run.state["screen"] == ("over" if last else "pick"), "step %d led to %s" % [run.state["step"], run.state["screen"]])
+		check((cta == "TAKE SOMETHING FOR IT") != last, "the button said '%s'" % cta)
+	done()
+
+
 ## AN EVENT THAT NAMES A CARD HAS TO NAME A CARD THAT EXISTS.
 ##
 ## An option may say `"card": "Pour The Tea"` instead of carrying a whole copy

@@ -120,6 +120,12 @@ func _initialize() -> void:
 		var there: bool = FileAccess.file_exists(art.path_of(id)) or not art.frame_files(art.ART_ROOT + id).is_empty()
 		if str(assets[id].get("status", "missing")) == "missing" and there:
 			assets[id]["status"] = "wip"
+		# AND ONE THE GAME DRAWS ITSELF, ON PURPOSE, IS NOT WAITING FOR ANYBODY. It has no
+		# file, so it stays `missing`, and looks like one nobody has got round to: this
+		# says what draws it instead.
+		assets[id].erase("drawn_by")
+		if not there and by_code(content, id) != "":
+			assets[id]["drawn_by"] = by_code(content, id)
 
 	var removed: Array = existing.keys().filter(func(k): return not assets.has(k))
 
@@ -150,6 +156,28 @@ func _initialize() -> void:
 	if not removed.is_empty():
 		printerr("  WARNING: %d entries no longer exist in Content and were dropped: %s" % [removed.size(), ", ".join(removed)])
 	quit(0)
+
+
+## What draws `id` when it is better drawn by the code than by a picture, or "". Three
+## things are. The first two were drawn as pictures too, and looked at on both hands:
+##
+##   - a ring goes round what it is on. The square a mark is given is the width of the
+##     finger, and half the width of the wrist (Table.MARK_ART_SIZE), so a picture stops
+##     at the edge of the skin, and a bracelet is a sticker on the back of an arm;
+##   - what is under the nails is the shape of the nail it is under, which leans with the
+##     finger. The square is upright, and centred on the very end of it;
+##   - lamplight is light: it is laid over the room, and grows out of the wick.
+func by_code(content: Node, id: String) -> String:
+	for pool in [content.marks, content.relics]:
+		for m in pool:
+			if id == "mark/" + _slug(str(m["n"])):
+				if (load("res://scenes/Table.gd") as GDScript).RINGS.has(str(m["n"])):
+					return "scenes/Table.gd, RINGS"
+				return "scenes/Table.gd, _draw_nail()" if str(m.get("on", "")) == "nails" else ""
+	for p in content.props:
+		if id == "prop/" + _slug(str(p)) and str(content.props[p].get("draw", "")) == "glow":
+			return "scenes/RoomTraces.gd, _glow()"
+	return ""
 
 
 func _spec() -> Dictionary:

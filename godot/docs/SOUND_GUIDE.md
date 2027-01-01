@@ -57,15 +57,21 @@ frightening, and losing is somebody disappointed, not a buzzer.
 | `minitel_page` | a page coming down the line | |
 | `burn` | the card you chose goes in the fire | |
 | `sip` | your own cup | up at 0, back on its saucer at 1.05 s |
+| `cup` | a cup put down for somebody (POUR THE TEA) | china on wood through a cloth, lower than your own; as the cup lands, half a second after the card |
+| `coat` | their coat going up on the hook (TAKE THEIR COAT, THE SUN) | wool, and a wooden peg |
+| `petals` | the light coming down in petals, behind somebody mended | cut paper, under `sitter_win` and never over it; not heard where there are none to see |
+| `chair` | the chair kicked over, and what is on the table rattling | a drag, then the back of it. Not a crash |
 | `ui_move` | keyboard/gamepad focus moving | **every** arrow key: the quietest thing in the game |
 | `ui_press` | a button or row being activated | not heard when the press lays a card |
 
 Some are asked for by the screen they happen on. Some are named in `feel.json`
-(`"sound"`), and are heard on the instant something sparks or shakes. The rest
+(`"sound"`), and are heard on the instant something sparks or shakes. A thing that a card
+leaves in the room is named in `room.json`, on its line of `props` (`"sound"`), and is heard
+as it lands. The rest
 `Audio.gd` notices for itself; see the end of that file.
 
-With motion off nobody walks, so there are no steps and no door; everything else
-is still heard.
+With motion off nobody walks, so there are no steps and no door, and no petals come
+down; everything else is still heard.
 
 ## Spec
 

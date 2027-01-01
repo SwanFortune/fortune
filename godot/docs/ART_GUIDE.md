@@ -108,6 +108,12 @@ A missing mood uses the plain one. **A single drawn portrait wins over all of it
 - **Small.** A ring is about 10 px across at 720p, a tattoo on the back of the
   hand about 15. A shape and a colour, not detail.
 - The studio's HANDS tab shows one mark at a time, or all of them at once.
+- **The seven rings, the salt under the nails and `prop/lamplight` are not waiting
+  for you.** They have no file and never had one: the game bends each ring round
+  its finger, fills the nail it is under, and lays the light over the room. Their
+  rows say so (`drawn_by`). A PNG of yours still wins, but the square you are given is
+  as wide as a finger and half as wide as a wrist, so a ring in it stops at the
+  edge of the skin: ask for the sizes in `Table.MARK_ART_SIZE` to be changed first.
 
 ### File naming
 
@@ -210,6 +216,7 @@ Fields you'll **read** (generated — don't edit, they'll be overwritten):
 | `archetype` | `digging`, `switch`, `pinpoint`, `channel`, `timing`, or blank — the card's mechanical family. |
 | `spoken` | The literal phrase the fortune-teller says, e.g. "pour the tea". **This is usually the single most useful field: it's the action to draw.** |
 | `flavor` | The card's flavor line. Tone reference, and often the actual image idea. |
+| `drawn_by` | Only on a row with no picture that is not waiting for one: what in the game draws it instead. |
 | `pronoun` | (sitters) `he` / `she` / `they`. |
 | `planet` | (readers) their ruling planet. |
 
@@ -314,7 +321,7 @@ It prints a by-status summary (how many missing / wip / final).
 | `assets/art/ui/paper`, `seal`, `card-back` | The paper a card is printed on, the wax its price is pressed into, its back | `assets/art/ui/<name>.png`, at the size on its manifest row |
 | `scenes/Table.gd`, `assets/shaders/hand.gdshader` | The reader's two hands, engraved in a shader | See "The hands" |
 | `scenes/UIKit.gd` — `sitter_portrait()` | A drawn face, for a sitter with no picture at all (a mod's) | A portrait |
-| `autoload/Icons.gd` | The element, sign, planet and archetype glyphs, from `data/base/icons.json` | FINISHED, not placeholders: they came from the design document |
+| `autoload/Icons.gd` | The small one-colour icons, from `data/base/icons.json`: the elements, the kinds of card and what an hour of the evening holds, cut like the signs on the cards; the zodiac, planet and archetype glyphs, in line, from the design document | FINISHED, not placeholders |
 
 ### The room
 

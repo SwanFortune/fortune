@@ -1,52 +1,18 @@
 {
-  "_comment": "[hour: ADDED IN THE PORT, what an hour of the evening holds, on the agenda and at the door.] The prototype's own vector icons, path data verbatim from Parlour v23.dc.html (EL_ART ~line 979, SIGN_ART, PLANET_ART, ARCH). The port had been showing the fallback text glyphs the source uses only when art is unavailable — the drawn icons were never carried over. Each entry is a list of SVG primitives; autoload/Icons.gd wraps them in a 24x24 viewBox and rasterises them at whatever size and colour is asked for, so they stay crisp at any scale and no import step is involved (the same runtime-loading rule as art and audio, which is what lets a mod ship its own). Stroke width, viewBox and the badge proportions around them are the source's: see Icons.gd. Archetype colours are the source's oklch() values converted to sRGB hex once (Godot's Color() cannot parse oklch); the original string is kept beside each as color_source. The `kind` table is the port's own: a card that is not of one element (UIKit.KINDS) is named the same way as one that is.",
+  "_comment": "[hour: ADDED IN THE PORT, what an hour of the evening holds, on the agenda and at the door.] [hour, element, kind: CUT, not drawn with a pen. A filled shape with one or two cuts of the gouge left open in it, in one colour, like the signs on the cards (art/ink/ui.py): at twenty pixels a thin line was grey, and the difficult caller was only known by being red.] The signs, the planets and the archetypes are the prototype's own, path data verbatim from Parlour v23.dc.html (SIGN_ART, PLANET_ART, ARCH). The port had been showing the fallback text glyphs the source uses only when art is unavailable — the drawn icons were never carried over. Each entry is a list of SVG primitives; autoload/Icons.gd wraps them in a 24x24 viewBox and rasterises them at whatever size and colour is asked for, so they stay crisp at any scale and no import step is involved (the same runtime-loading rule as art and audio, which is what lets a mod ship its own). Stroke width, viewBox and the badge proportions around them are the source's: see Icons.gd. Archetype colours are the source's oklch() values converted to sRGB hex once (Godot's Color() cannot parse oklch); the original string is kept beside each as color_source. The `kind` table is the port's own: a card that is not of one element (UIKit.KINDS) is named the same way as one that is.",
   "icons": {
-    "hour": {"sitter": [{"tag": "path", "d": "M12 5a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8z"}, {"tag": "path", "d": "M5 20.5c.6-4.2 3.2-6.2 7-6.2s6.4 2 7 6.2"}], "elite": [{"tag": "path", "d": "M12 5a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8z"}, {"tag": "path", "d": "M5 20.5c.6-4.2 3.2-6.2 7-6.2s6.4 2 7 6.2"}, {"tag": "path", "d": "M9 5.2C7.4 4.8 6.6 3.6 6.8 2"}, {"tag": "path", "d": "M15 5.2c1.6-.4 2.4-1.6 2.2-3.2"}], "shop": [{"tag": "path", "d": "M9 3h6"}, {"tag": "path", "d": "M10.3 3v6L5.4 18c-.8 1.5.2 3 1.8 3h9.6c1.6 0 2.6-1.5 1.8-3l-4.9-9V3"}, {"tag": "path", "d": "M7.8 15h8.4"}], "event": [{"tag": "path", "d": "M19.5 14.5A8 8 0 1 1 9.8 4.4a6.6 6.6 0 0 0 9.7 10.1z"}], "boss": [{"tag": "path", "d": "M3.5 18.5h17"}, {"tag": "path", "d": "M7 18.5l-.6-13h11.2l-.6 13"}, {"tag": "path", "d": "M6.8 14.5h10.4"}]},
+    "hour": {
+      "sitter": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12.2 2C15.2 2 16.9 4.2 16.6 7.2C16.3 10.4 14.4 12.6 12 12.6C9.5 12.6 7.6 10.3 7.4 7.2C7.2 4.2 9.2 2 12.2 2Z"}, {"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M8.4 13.4L12 18.6L15.6 13.4C19.8 14.5 21.8 17.4 22 22L19.9 22L18.9 16.4L17.9 22L16.7 22L15.9 18L14.9 22H2C2.2 17.4 4.4 14.4 8.4 13.4Z"}],
+      "elite": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M7.3 8.6C4 7.4 2.6 4.4 4 0.8C5 3.2 6.6 4.2 8.9 3.9C10.8 2.9 13.2 2.9 15.1 3.9C17.4 4.2 19 3.2 20 0.8C21.4 4.4 20 7.4 16.7 8.6C16.2 11.6 14.4 13.8 12 13.8C9.6 13.8 7.8 11.6 7.3 8.6ZM8.6 6.8L11.3 9.4C10.1 10.2 8.7 9.2 8.6 6.8ZM15.4 6.8L12.7 9.4C13.9 10.2 15.3 9.2 15.4 6.8Z"}, {"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M7.4 14.6L12 17.2L16.6 14.6C20.2 15.6 21.8 18 22 22L19.9 22L18.9 17L17.9 22L16.7 22L15.9 18L14.9 22H2C2.2 18 3.8 15.6 7.4 14.6Z"}],
+      "shop": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M7.4 1.6L16.8 1.8L16.4 4.3H15.2V8.8L20.7 18.4C21.8 20.4 20.8 22.4 18.4 22.4H5.6C3.2 22.4 2.2 20.4 3.3 18.4L8.8 8.8V4.3H7.6ZM10.9 4.6V9.4L8.2 14.2C10.2 12.8 11.6 14.6 13.8 13.6L14.9 13.2L13.1 9.4V4.6ZM14.9 15.2C16.6 17 17.8 18.6 18.4 20.6H16.6C16.6 18.8 16 17 14.9 15.2Z"}],
+      "event": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M10.6 1.6C7.6 7 10 14.4 22 14.6C20 19.4 16.2 22.2 11.8 22.2C6.2 22.2 1.9 17.9 1.9 12.3C1.9 7.1 5.5 2.7 10.6 1.6ZM4 10.4C4 15.4 7 19 11.6 20.2C8.2 17.6 5.6 14.4 4 10.4ZM6.6 11.2C7.6 14.8 10.6 17.6 15 18.4C11.6 16.6 8.8 14.4 6.6 11.2Z"}],
+      "boss": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M5.4 2.4C9.6 3.4 14.4 3.4 18.6 2.4L18.2 6.2L14.8 7L18.1 7.6L17.8 10L13.8 10.9L17.7 11.4L17.6 12.6H6.4ZM6.5 14.6H17.5L17.7 17.2C19.5 17.2 21.1 16.8 22.8 15.6C22.2 19.6 18 21.6 12 21.6C6 21.6 1.8 19.6 1.2 15.6C2.9 16.8 4.5 17.2 6.3 17.2Z"}]
+    },
     "element": {
-      "fire": [
-        {
-          "tag": "path",
-          "d": "M13 2.5c.6 3.4 4.8 5 4.8 9.4A5.8 5.8 0 0 1 6.2 12c0-2.6 1.6-3.9 2-6.2 1.3 1.2 1.9 2.6 1.8 4.2 1.1-1.6 1.6-4.1 3-7.5z"
-        },
-        {
-          "tag": "path",
-          "d": "M12 21c-1.9 0-3.1-1.3-3.1-2.9 0-1.7 1.5-2.5 2-4.4 1.4 1.1 4.2 2.2 4.2 4.4C15.1 19.7 13.9 21 12 21z"
-        }
-      ],
-      "water": [
-        {
-          "tag": "path",
-          "d": "M12 3.5c3.6 5 5.8 7.6 5.8 10.4a5.8 5.8 0 0 1-11.6 0C6.2 11.1 8.4 8.5 12 3.5z"
-        }
-      ],
-      "air": [
-        {
-          "tag": "path",
-          "d": "M4 9.5h8.2a2.8 2.8 0 1 0-2.8-2.9"
-        },
-        {
-          "tag": "path",
-          "d": "M4 14.5h11a2.8 2.8 0 1 1-2.8 2.9"
-        }
-      ],
-      "earth": [
-        {
-          "tag": "path",
-          "d": "M12 3.2 20.4 8v8L12 20.8 3.6 16V8z"
-        },
-        {
-          "tag": "path",
-          "d": "M12 11.6 20.4 8"
-        },
-        {
-          "tag": "path",
-          "d": "M12 11.6 3.6 8"
-        },
-        {
-          "tag": "path",
-          "d": "M12 11.6v9.2"
-        }
-      ]
+      "fire": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12 22.4C3.6 21 2.8 13.4 7.4 7.8C7.4 11.4 9.6 12.2 10.4 10.6C12 7.6 11.2 4.6 9.8 1.4C15.8 3.8 17.4 7.4 17 10.2C18 9.4 18.4 8.4 18.4 7.2C22.6 12.8 21 21.2 12 22.4ZM12.3 20.2C15.6 19.8 16.6 17 14.8 14.2C13.8 15.2 12.2 14.6 12 12.2C8.4 15.2 8.4 19.4 12.3 20.2Z"}],
+      "water": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12 1.2C16.4 8.8 20 11.6 19.6 16C19 20.4 16 22.6 12 22.6C8 22.6 5 20.4 4.4 16C4 11.6 7.6 8.8 12 1.2ZM6.6 13.4C6.2 17.8 8.6 20.4 12.4 20.6C9.6 19 7.8 16.8 6.6 13.4ZM9.4 13.2C9.4 16 11 17.8 13.6 18.2C11.6 16.8 10.4 15.2 9.4 13.2Z"}],
+      "air": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M1.4 11C4 3.6 7.6 4.4 10.4 6C13.6 8 16.4 1.6 22.8 6.8C17.8 6.8 15.8 11.8 11 10.8C8 10.2 5.4 7.6 1.4 11Z"}, {"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M1.4 20.2C4 12.8 7.6 13.6 10.4 15.2C13.6 17.2 16.4 10.8 22.8 16C17.8 16 15.8 21 11 20C8 19.4 5.4 16.8 1.4 20.2Z"}],
+      "earth": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12 1.4L21 6.1L12 10.8L3 6.1ZM2 7.8L11.1 12.6V22.6L2 17.8ZM22 7.8V10.8L16 15.2L22 13.2V14.4L16 18.8L22 16.8V17.8L12.9 22.6V12.6Z"}]
     },
     "sign": {
       "aries": [
@@ -436,50 +402,9 @@
       ]
     },
     "kind": {
-      "neutral": [
-        {
-          "tag": "circle",
-          "cx": "12",
-          "cy": "12",
-          "r": "7.5"
-        }
-      ],
-      "shifting": [
-        {
-          "tag": "path",
-          "d": "M5 9.5a7.5 7.5 0 0 1 13-2.5M18.4 3v4.4H14"
-        },
-        {
-          "tag": "path",
-          "d": "M19 14.5a7.5 7.5 0 0 1-13 2.5M5.6 21v-4.4H10"
-        }
-      ],
-      "every": [
-        {
-          "tag": "circle",
-          "cx": "12",
-          "cy": "5.6",
-          "r": "2.7"
-        },
-        {
-          "tag": "circle",
-          "cx": "18.4",
-          "cy": "12",
-          "r": "2.7"
-        },
-        {
-          "tag": "circle",
-          "cx": "12",
-          "cy": "18.4",
-          "r": "2.7"
-        },
-        {
-          "tag": "circle",
-          "cx": "5.6",
-          "cy": "12",
-          "r": "2.7"
-        }
-      ]
+      "neutral": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12 2.6A9.4 9.4 0 1 1 12 21.4A9.4 9.4 0 1 1 12 2.6ZM12 6A6 6 0 1 0 12 18A6 6 0 1 0 12 6Z"}],
+      "shifting": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M12 1.8A10.2 10.2 0 1 1 12 22.2A10.2 10.2 0 1 1 12 1.8ZM12 4A8 8 0 0 1 12 20A4 4 0 0 0 12 12A4 4 0 0 1 12 4Z"}],
+      "every": [{"tag": "path", "fill": "currentColor", "stroke": "none", "fill-rule": "evenodd", "d": "M22.5 16.4L16.4 16.4L16.4 22.5L12.0 18.2L7.6 22.5L7.6 16.4L1.5 16.4L5.8 12.0L1.5 7.6L7.6 7.6L7.6 1.5L12.0 5.8L16.4 1.5L16.4 7.6L22.5 7.6L18.2 12.0ZM12 7.9A4.1 4.1 0 1 0 12 16.1A4.1 4.1 0 1 0 12 7.9Z"}, {"tag": "circle", "cx": "12", "cy": "12", "r": "2.2", "fill": "currentColor", "stroke": "none"}]
     }
   },
   "archetypes": {

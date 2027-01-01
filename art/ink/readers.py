@@ -2,6 +2,10 @@
 over its element's colour, with its glyph small on the sill.
 
     python readers.py [sign ...] [--to DIR]     writes assets/art/reader/<sign>.webp
+    python readers.py example-lantern --moods DIR    her three moods side by side, and nothing else
+
+The fourteenth is the example mod's, and goes into its folder. She has her three moods like
+anybody folk.py draws, and the game shows a reader in one: that one is what is written.
 
 Drawn on 384 x 512. The tray shows it about 96 wide, and on a phone cuts it nearly
 square: what matters stays between 62 and 450 from the top."""
@@ -11,7 +15,10 @@ from cards_b import *
 from glyphs import ZODIAC, arc
 KEYS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"]
 GLYPH = dict(zip(KEYS, ZODIAC)); GLYPH["serpentarius"] = [[(-.42, -.85), (-.42, .25)] + arc(0, .25, .42, 180, 0) + [(.42, -.85)], [(-.95, .1), (-.65, -.2), (-.25, .1), (.2, -.2), (.6, .1), (.95, -.2)]]
+GLYPH["example-lantern"] = [[(-.40, -.42), (-.60, .72), (.60, .72), (.40, -.42), (-.40, -.42)], arc(0, -.50, .36, 180, 360), [(0, .44), (0, .02)]]
 els = {k[7:]: v["element"] for k, v in json.load(open(os.path.join(HERE, "../../godot/data/base/art_manifest.json")))["assets"].items() if k.startswith("reader/")}
+els["example-lantern"] = "fire"
+MOD = os.path.join(HERE, "../../godot/mods_example/example_mod/art")
 class Virgo(Figure):
     """Fair, freckled, exact. She has counted the ears."""
     skin = "#f2cb98"; iris = "#3f5a34"; ew, eh = 21, 13; heavy = .55; nw, nb = 13, 5; mw, up, low = 21, 6, 9; lip = "#b8524a"; blush = .8; lash = 1
@@ -24,6 +31,10 @@ class Charmer(Figure):
     """The thirteenth. Old, and the snake is older."""
     skin, dusk, deep = "#dba674", "#60283a", "#34142c"; iris = "#5c7a3c"; ew, tilt, heavy, bag, lines = 21, 4, .3, .8, .7; ny, nw, nb, hook = 287, 15, 7, 4; mw, up, low = 25, 5, 7; lip = "#9a3a3a"; blush = .3
     shape = [(0, 130), (46, 134), (78, 162), (82, 206), (72, 250), (64, 296), (42, 332), (18, 352), (0, 355)]; brow = [(10, 210), (32, 196), (62, 200)]; brow_w, brow_c = 9, "#4a3a40"
+class Keeper(Figure):
+    """The example mod's. Sixty winters of wind off the water, and she is still looking over your shoulder at the road."""
+    skin, dusk, deep = "#d99c68", "#64283a", "#36142a"; iris = "#4f7486"; ew, eh, tilt, heavy, bag, lines = 21, 13, -2, .22, .7, .62; ny, nw, nb, hook = 288, 17, 8, 3; my, mw, up, low = 315, 25, 5, 8; lip = "#a8402f"; blush = .6
+    shape = [(0, 130), (48, 134), (80, 162), (86, 206), (84, 250), (74, 296), (50, 334), (22, 350), (0, 352)]; brow = [(12, 210), (34, 199), (62, 207)]; brow_w, brow_c, brow_r = 9, "#9a8c90", 0
 
 
 NICHE = "M40 452V214C40 112 110 48 192 48C274 48 344 112 344 214V452Z"
@@ -161,7 +172,24 @@ def serpentarius():
     return [at(192, 224, *fig, s=.82), snake, shape("M70 176C60 168 62 150 72 136C80 150 84 164 78 178Z", G, 4.6), hd, at(76, 300, hand("hold", Charmer.skin), s=1.3, r=8), at(312, 300, '<g transform="scale(-1 1)">%s</g>' % hand("hold", Charmer.dusk), s=1.3, r=-8)]
 
 
-FIG = {f.__name__: f for f in (aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces, serpentarius)}
+def lantern(m=None):
+    """Hers is the only lamp in the book that is for somebody else."""
+    blue, blued, hair, haird = "#35588a", "#182448", "#b9aaa4", "#5c4858"
+    hood = both([(0, -142), (60, -134), (110, -86), (122, -10), (118, 70), (140, 150), (60, 176), (0, 170)])
+    rim = "M0 -128C-62 -126 -100 -80 -100 -10C-100 50 -84 96 -58 140"
+    parted = "M0 -112C-54 -112 -92 -78 -92 -8C-90 24 -86 44 -80 60C-76 20 -78 -20 -62 -48C-44 -72 -16 -82 0 -96C16 -82 44 -72 62 -48C78 -20 76 20 80 60C86 44 90 24 92 -8C92 -78 54 -112 0 -112Z"
+    strands = ["M%s -106C%s -92 %s -60 %s 10" % (s * 8, s * 46, s * 76, s * 84) for s in (-1, 1)] + ["M%s -100C%s -86 %s -66 %s -40" % (s * 6, s * 30, s * 54, s * 70) for s in (-1, 1)]
+    fig = [lit(hood, blue, blued, "M14 -200H300V300H14Z", 7, "M-12 -200H32V300H-12Z", gap=7), flat("M0 -128C-62 -126 -100 -80 -100 -10C-100 50 -84 96 -58 140H58C84 96 100 50 100 -10C100 -80 62 -126 0 -128Z", INK), neck(Keeper.skin, Keeper.dusk), body(blue, blued), who(Keeper, fat=1.5, m=m), locks(parted, hair, haird, 6, strands=strands), pair(line(rim, 17)) + pair(line(rim, 7.5, AIR))]
+    clasp = at(0, 158, dot(0, 0, 17, AIR, 6), star(0, 0, 1.0, INK))
+    ring = "M-17 -70C-30 -128 30 -128 17 -70"
+    lamp = [lit("M-36 -46L-14 -74H14L36 -46Z", AIR, AIR_D, "M4 -90H50V-30H10Z", 5.2), shape("M-31 -46H31L37 46H-37Z", "#fff3cf", 5.2), flat("M8 -46H31L37 46H14Z", "#f5c56a"), shape("M0 -26C17 -4 19 10 15 22C11 34 -11 34 -15 22C-19 10 -9 2 0 -26Z", AMBER, 3.8), flat("M0 2C8 12 8 20 5 25C2 29 -2 29 -5 25C-8 20 -5 12 0 2Z", "#fffbe6"), line("M-12 -46L-14 46M12 -46L14 46", 3.6), lit("M-44 46H44V62H-44Z", AIR, AIR_D, "M8 40H60V70H8Z", 5.2)]
+    return [at(214, 222, *fig, clasp, s=.80), sleeve("M150 470C124 420 102 360 96 300", 44, blue, blued, 5.6), at(98, 352, glow(0, 0, 92, "#ffb84a", .30), line(ring, 11), line(ring, 4.6, AIR)), at(96, 274, hand("hold", Keeper.skin), s=1.12, r=-8), at(98, 352, *lamp)]
+
+
+FIG = {**{f.__name__: f for f in (aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces, serpentarius)}, "example-lantern": lantern}
 if __name__ == "__main__":
-    a = sys.argv[1:]; to = a.pop(a.index("--to") + 1) if "--to" in a else OUT; a = [x for x in a if x != "--to"]
-    save([("reader/" + k, bolder(niche(els[k], k, FIG[k](), disc=PLUM if k == "libra" else GLOW)), 384, 512, False, 2.6) for k in a or FIG], 2, 86, to)
+    a = sys.argv[1:]; to = a.pop(a.index("--to") + 1) if "--to" in a else None; moods = a.pop(a.index("--moods") + 1) if "--moods" in a else None; a = [x for x in a if x[:2] != "--"]
+    job = lambda k, name, fig: (name, bolder(niche(els[k], k, fig, disc=PLUM if k == "libra" else GLOW)), 384, 512, False, 2.6)
+    if moods: save([job("example-lantern", "example-lantern" + n, lantern(m)) for n, m in folk.MOODS], 2, 90, moods); sys.exit()
+    for root, some in ((OUT, [k for k in a or FIG if k != "example-lantern"]), (MOD, [k for k in a or FIG if k == "example-lantern"])):
+        if some: save([job(k, "reader/" + k, FIG[k]()) for k in some], 2, 86, to or root)

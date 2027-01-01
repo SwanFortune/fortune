@@ -496,7 +496,8 @@ func _opt_button(o: Dictionary, i: int, told: VBoxContainer) -> Control:
 		# The plate says what the card does: its own tip said it again, over the question.
 		top.tooltip_text = ""
 		top.remove_meta("tip")
-		if c.get("fl", "") != "" and (not known or not low):
+		# A phone has room for one of the two, and a card with no rule had neither: an empty plate.
+		if c.get("fl", "") != "" and (not known or not low or UIKit.card_text(c) == ""):
 			about.append([I18n.card_flavor(c), 13 if known else (15 if low else 16), UIKit.DIM if known else UIKit.INK])
 		# What its words mean, under what it does: as a tip it lay on the question.
 		if not low:

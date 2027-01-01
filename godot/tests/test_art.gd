@@ -403,6 +403,12 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		for mood in ["-softer", "-mended"]:
 			if id.begins_with("sitter/") and id.ends_with(mood):
 				id = id.trim_suffix(mood)
+				# AND ONE SOMEBODY WILL SEE. Who is in pieces sits at the table in pieces,
+				# so a framed mood of theirs is asked for by nothing, until there is a
+				# drawing of them and the frame is what the table shows. Twenty of ours
+				# were drawn, packed and downloaded before anybody asked.
+				var who := {"name": id.get_file()}
+				check(art.sitter_piece(who, "body") == null, "%s is never shown: they are in pieces at the table, and the map asks for the plain one" % path)
 		if not wanted.has(id):
 			check(false, "%s is not a manifest id — the game will never look for it. Check the folder and the slug against data/base/art_manifest.json (ids use hyphens, and the apostrophe in a name is dropped, not kept)." % path)
 			continue
@@ -432,6 +438,38 @@ func _test_delivered_files_and_the_manifest_agree() -> void:
 		var status := str(wanted[id].get("status", "missing"))
 		if status != "missing" and not delivered.has(id):
 			check(false, "the manifest calls %s '%s' and there is no file at assets/art/%s.png" % [id, status, id])
+	done()
+
+
+## WHAT THE MANIFEST STILL ASKS FOR IS STILL TO BE DRAWN. Nine entries stood `missing` for
+## good, because the game draws them itself and a picture did it worse; somebody reading the
+## list could not tell them from nine pictures nobody had got round to. Each of those says
+## what draws it, and it is asked of the code whether it does.
+func _test_what_the_code_draws_says_so() -> void:
+	var table: GDScript = load("res://scenes/Table.gd")
+	var traces: GDScript = load("res://scenes/RoomTraces.gd")
+	var told := 0
+	for id in art.manifest:
+		var entry: Dictionary = art.manifest[id]
+		var by := str(entry.get("drawn_by", ""))
+		if str(entry.get("status", "missing")) != "missing":
+			check(by == "", "%s has a picture, and the manifest says %s draws it" % [id, by])
+			continue
+		check(by != "", "%s has no picture and nothing says what is shown instead: draw it, or run tests/gen_art_manifest.gd" % id)
+		if by == "":
+			continue
+		told += 1
+		var file := "res://" + by.get_slice(",", 0)
+		var what := by.get_slice(", ", 1).trim_suffix("()")
+		var script: GDScript = load(file) if ResourceLoader.exists(file) else null
+		check(script != null and (script.get_script_constant_map().has(what)
+			or script.get_script_method_list().any(func(m): return m["name"] == what)), "%s is drawn by %s, which is not there" % [id, by])
+		match str(entry["kind"]):
+			"mark":
+				check(table.RINGS.has(entry["display"]) or entry["on"] == "nails", "%s has no look of its own in Table.gd" % id)
+			"prop":
+				check(traces.DRAWS.has(entry["draw"]), "RoomTraces.gd cannot draw %s" % id)
+	check(told > 0, "nothing says it is drawn by the code, and the rings are")
 	done()
 
 

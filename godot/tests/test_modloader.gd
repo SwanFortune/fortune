@@ -513,6 +513,27 @@ func _test_a_mod_ships_its_own_art() -> void:
 	done()
 
 
+## THE EXAMPLE IS WHAT SOMEBODY COPIES, and the reader it adds stood in the tray as an
+## initial in a circle beside thirteen engravings. Everything in it that is shown has its
+## picture, in its own folder, the size the guide asks for.
+func _test_the_example_mod_is_illustrated() -> void:
+	var content: Node = root.get_node("Content")
+	var art: Node = root.get_node("Art")
+	var dir := "res://mods_example/example_mod/"
+	var seen := 0
+	for file: String in ["cards_minor", "readers"]:
+		for rec: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(dir + file + ".json"))[file]:
+			seen += 1
+			var id: String = art.reader_id(rec) if file == "readers" else art.card_id(rec)
+			var want := Vector2(768, 1024) if file == "readers" else Vector2(768, 576)
+			var pic: Texture2D = art.load_texture(dir + "art/" + id + ".webp")
+			check(pic != null, "the example mod has no picture for %s" % id)
+			check(pic == null or pic.get_size() == want, "%s is %s and should be %s" % [id, pic.get_size() if pic != null else Vector2.ZERO, want])
+			check(art.texture(id) != null or not content.packs.any(func(p): return str(p["path"]).contains("mods_example") and p.get("enabled", false)), "and the game does not find it")
+	check(seen >= 2, "only %d records in the example mod were looked at" % seen)
+	done()
+
+
 ## Where a simulated item is written: deliberately NOT under user://mods, so
 ## that a pack found here can only have been found through Workshop. Under
 ## user://mods it would load either way and the test would pass without the

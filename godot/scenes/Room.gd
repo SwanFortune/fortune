@@ -238,6 +238,7 @@ func _petals() -> void:
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.emitting = true
+	Audio.play("petals")
 
 
 func _place_flame() -> void:

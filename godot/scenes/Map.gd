@@ -71,6 +71,7 @@ func _ready() -> void:
 	told.add_child(go)
 	if not opts.is_empty():
 		_look_at(0)
+	resized.connect(_room_again)
 	# The night's options, not the run header above them — the header is chrome,
 	# and landing on its DECK chip would make the first key press do nothing useful.
 	UIKit.focus_first(people)
@@ -236,7 +237,8 @@ func _agenda(st: Dictionary) -> Control:
 
 	# Spaced, not flush: a promise long enough to wrap needs a gap under it or
 	# the next hour reads as part of the same sentence.
-	var col := UIKit.vbox(6)
+	# The gap is in the row: a finger between two hours touched neither.
+	var col := UIKit.vbox(0)
 	col.custom_minimum_size.x = (AGENDA_LOW if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(UIKit.block(I18n.t("THE EVENING"), 11, UIKit.GOLD))
@@ -244,7 +246,7 @@ func _agenda(st: Dictionary) -> Control:
 	for step in plan.size():
 		var slot: Dictionary = plan[step]
 		var row := UIKit.hbox(8)
-		row.custom_minimum_size.y = (26 if Shape.low() else 34) * UIKit.text_scale
+		row.custom_minimum_size.y = (26 if Shape.low() else 34) * UIKit.text_scale + 6.0
 		var past: bool = step < now
 		var here: bool = step == now
 		var hour := UIKit.label(str(slot.get("at", "")), 12,
@@ -260,6 +262,7 @@ func _agenda(st: Dictionary) -> Control:
 			var tint: Color = {"mended": UIKit.GREEN, "left": UIKit.RED}.get(str(done.get("outcome", "")), UIKit.DIM)
 			if Shape.low() and str(done.get("kind", "")) == "break":
 				# The column is narrower than the word: APOTHICAIR, and an E under it.
+				_says(row, _who_it_was(done))
 				row.add_child(_mark_of("shop" if bool(done.get("shop", false)) else "event", 20, tint))
 			else:
 				var line := UIKit.block(_who_it_was(done), 12, tint)
@@ -268,11 +271,13 @@ func _agenda(st: Dictionary) -> Control:
 					# One hour, one line: eight of two came down past the edge.
 					line.autowrap_mode = TextServer.AUTOWRAP_OFF
 					line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+					# Written out already, unless it was cut.
+					if line.get_theme_font("font").get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x > (AGENDA_LOW - 52.0) * UIKit.text_scale:
+						_says(row, line.text)
 				row.add_child(line)
 		else:
 			var offers: Array = slot.get("offers", [])
-			row.tooltip_text = _promise(offers)
-			row.mouse_filter = Control.MOUSE_FILTER_PASS
+			_says(row, _promise(offers))
 			if offers.has("boss"):
 				# He takes the hour alone, and is worth his name.
 				row.add_child(UIKit.label(_promise(offers), 12, UIKit.RED))
@@ -281,6 +286,16 @@ func _agenda(st: Dictionary) -> Control:
 					row.add_child(_mark_of(str(o), 20, UIKit.GOLD if here else Color(UIKit.INK, 0.62)))
 		col.add_child(row)
 	return col
+
+
+## What an hour's drawings are called, for a pointer that rests on them and for a finger,
+## which cannot: its tap is answered as it leaves, every time and not only the first.
+func _says(row: Control, words: String) -> void:
+	row.tooltip_text = words
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.gui_input.connect(func(event: InputEvent):
+		if Shape.by_touch and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			Tips.show_for(row))
 
 
 ## What an hour holds, as a mark: one of the "hour" icons.
@@ -303,6 +318,8 @@ func _kind_of(o: Dictionary) -> String:
 
 var _plate: PanelContainer
 var _at := -1
+## Which asking for room this is: a later one stops those before it.
+var _asked := 0
 
 ## One of them at the door: a face, a name, and how much there is to move.
 ##
@@ -389,22 +406,39 @@ func _look_at(i: int) -> void:
 ## screen (an elite has three rules): the quotation, then the line on your deck, then
 ## some of the faces.
 func _make_room() -> void:
-	var whom := _at
+	_asked += 1
+	var this := _asked
 	for spare in ["Brings", "Against", "Face"]:
 		# A wrapped line only knows its height once it has been given a width.
 		await get_tree().process_frame
-		if not is_inside_tree() or whom != _at:
+		if not is_inside_tree() or this != _asked:
 			return
 		var over := _plate.get_global_rect().end.y - (get_viewport_rect().size.y - 10.0)
 		if over <= 0.0:
 			return
 		if spare == "Face":
 			for f: Control in find_children("Face", "Control", true, false):
+				if not f.has_meta("whole"):
+					f.set_meta("whole", f.custom_minimum_size)
 				f.custom_minimum_size *= maxf(0.5, 1.0 - over / f.custom_minimum_size.y)
 			return
 		var l: Control = _plate.find_child(spare, true, false)
 		if l != null:
 			l.visible = false
+
+
+## Another window is another height: what had gone comes back, and room is made again.
+func _room_again() -> void:
+	if _plate == null or _at < 0:
+		return
+	for spare in ["Brings", "Against"]:
+		var l: Control = _plate.find_child(spare, true, false)
+		if l != null:
+			l.visible = true
+	for f: Control in find_children("Face", "Control", true, false):
+		if f.has_meta("whole"):
+			f.custom_minimum_size = f.get_meta("whole")
+	_make_room()
 
 
 ## What there is to know about one of them before opening.
@@ -466,9 +500,21 @@ func _about(o: Dictionary) -> VBoxContainer:
 	if job != null:
 		notes.add_child(job)
 	v.add_child(notes)
+	var says := str(s.get("p", "they"))
 	var tw: Dictionary = s.get("twist", {})
+	var hard_of := UIKit.hbox(18)
 	if tw.get("t", "") != "":
-		v.add_child(UIKit.rule_note(I18n.t("ELITE"), I18n.fill(I18n.twist_text(tw), str(s.get("p", "they"))), "", UIKit.RED, "", true))
+		hard_of.add_child(UIKit.rule_note(I18n.t("ELITE"), I18n.fill(I18n.twist_text(tw), says), "", UIKit.RED, "", true))
+		(hard_of.get_child(0) as Control).size_flags_stretch_ratio = 1.4
+	# WHY ANYBODY WOULD LET THEM IN, beside what they cost: it was only said once it was won.
+	if o["kind"] == "elite" and _leaves_a_mark():
+		var left := UIKit.rule_note(I18n.t("MARKS"), I18n.fill(I18n.t("{S} leave{es} you a mark, if you mend {o}."), says), I18n.t("it stays on your hands"), UIKit.GOLD, "", true)
+		left.name = "Leaves"
+		hard_of.add_child(left)
+	if hard_of.get_child_count() > 0:
+		v.add_child(hard_of)
+	else:
+		hard_of.free()
 	# HOW YOUR DECK LINES UP, which is the actual question being asked and which the
 	# screen made you answer from memory: a card of the sign's element is worth +2 on
 	# every single play of it (Rules.simulate).
@@ -484,6 +530,12 @@ func _about(o: Dictionary) -> VBoxContainer:
 		brings.name = "Brings"
 		v.add_child(brings)
 	return v
+
+
+## Whether a difficult one leaves anything behind, by the same two things that decide it
+## when they go home (Run.win()): not on the hardest weeks, and not with every one worn.
+static func _leaves_a_mark() -> bool:
+	return int(Run.level_fx().get("elite_bare", 0)) == 0 and Content.relics.any(func(r): return not Run._wears(r))
 
 
 func _choose(i: int) -> void:

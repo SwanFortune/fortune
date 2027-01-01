@@ -11,7 +11,9 @@ Everything on the skin has an edge the colour of the skin. On the hand nobody se
 the hatching, which stays off the ink; on the dark plate of a shop it cuts the mark out.
 
 RINGS ARE NOT HERE, nor what is under the nails: scenes/Table.gd bends each round the
-finger it is on, which a square picture cannot."""
+finger it is on, which a square picture cannot. All eight were drawn here once to be sure, and
+looked at on both hands: the square is as wide as the finger, so the ring stopped at the edge
+of the skin, and a bracelet was a sticker on the back of an arm."""
 import sys
 from ink import *
 RED, CUT, PALE = FIRE, 15, "#fff1d2"

@@ -120,7 +120,10 @@ func _walk(label: String, path: String, setup: Callable) -> void:
 		for action in ["ui_left", "ui_up", "ui_right", "ui_down"]:
 			# Focus is put back before each direction so all four are tried from
 			# the same place. Pressing them in sequence would walk away after the
-			# first one and never ask the other three of this control.
+			# first one and never ask the other three of this control. A direction may
+			# have had the page rebuilt under it.
+			if not is_instance_valid(from) or not from.is_inside_tree():
+				break
 			from.grab_focus()
 			await process_frame
 			var press := InputEventAction.new()

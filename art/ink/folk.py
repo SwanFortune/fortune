@@ -5,7 +5,8 @@
 
 Each is pieces the game moves against each other (scenes/Sitter.gd): body, and at each
 of three moods a head and the same head with its eyes shut. The framed portrait the map
-shows is those pieces in front of a cut glow.
+shows is those pieces in front of a cut glow, as they arrive: their other moods are only
+ever seen at the table, in pieces, and framed they were twenty pictures nobody was shown.
 
 Everything is drawn around x = 0 on a sheet 600 wide whose pieces are 800 pixels, so a
 unit is about seven tenths of a pixel at the table. What the eye must see there: the
@@ -480,7 +481,7 @@ def main():
     for slug in slugs:
         for suffix, m in MOODS:
             whole = im["halo/" + EL[slug]].convert("RGBA").copy(); [whole.alpha_composite(im[slug + "/" + n]) for n in ("body", "head" + suffix)]; whole = whole.convert("RGB").crop((160, 0, 640, 640)); sheet.append(whole)
-            if not look: whole.resize((768, 1024), Image.LANCZOS).save(os.path.join(OUT, "sitter", slug + suffix + ".webp"), quality=72, method=4)
+            if not look and not suffix: whole.resize((768, 1024), Image.LANCZOS).save(os.path.join(OUT, "sitter", slug + ".webp"), quality=72, method=4)
         if not look:
             for n in ["body"] + [a + b for a in ("head", "lids") for b, _ in MOODS]: q = os.path.join(OUT, "sitter", slug, n + ".webp"); os.makedirs(os.path.dirname(q), exist_ok=True); im[slug + "/" + n].save(q, quality=80, method=4)
             print("wrote", slug, flush=True)

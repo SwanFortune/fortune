@@ -259,7 +259,7 @@ It is all in `data/base/room.json`:
 `assets/art/prop/<id>.png`, transparent, at the size on its manifest row, listed in the art
 manifest like every other drawing. `size` is its height as a fraction of the
 screen's, `anchor: top` hangs it from its spot rather than centring it (the
-coat, from the hook), `tint: element` colours it by the sitter's element, and
+coat, from the hook), `sound` is a moment in `sounds.json` heard as it lands, `tint: element` colours it by the sitter's element, and
 `particles` is a `feel.json` preset left running on it (the steam off the tea).
 
 What the room remembers is kept on the fight, so it is saved with it, TAKE IT

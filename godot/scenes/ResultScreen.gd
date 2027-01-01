@@ -19,7 +19,10 @@ func _ready() -> void:
 	var res: Dictionary = Run.state["res"]
 	var kind: String = res.get("kind", "")
 	var win: bool = kind == "win"
-	Audio.play("sitter_win" if win else "sitter_lose")
+	# ONCE A VISIT: back from the settings they went home again, music and all.
+	var now := Feel.first_time("gone_home", Run.visit())
+	if now:
+		Audio.play("sitter_win" if win else "sitter_lose")
 
 	var root := UIKit.root_control()
 	add_child(root)
@@ -65,7 +68,8 @@ func _ready() -> void:
 	v.add_child(head)
 	# A beat later, not now: the head has no place on screen until it has been
 	# laid out, and the burst is centred on it.
-	Feel.play_later(0.05, "sitter_win" if win else "sitter_lose", head)
+	if now:
+		Feel.play_later(0.05, "sitter_win" if win else "sitter_lose", head)
 	v.add_child(UIKit.block(I18n.fill(UIKit.tr_line(res.get("title")), says), 27 if not Shape.low() else 19, UIKit.INK))
 	var said_field: String = "win" if win else "fail"
 	v.add_child(UIKit.block(

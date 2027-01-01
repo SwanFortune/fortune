@@ -1258,6 +1258,7 @@ func _sip(id: String, rec: Dictionary, where: Rect2) -> void:
 	var lines: Array = rec.get("lines", [])
 	var sips := int(f.get("sips", 0))
 	if sips >= lines.size():
+		Audio.play("cup")
 		_whisper(I18n.content("room/" + id, "empty", str(rec.get("empty", ""))), where)
 		return
 	f["sips"] = sips + 1

@@ -53,9 +53,9 @@ func _test_the_rules_name_only_things_that_exist() -> void:
 	check(said.is_empty(), "room.json has problems:\n  %s" % "\n  ".join(said))
 	# And the check can see each kind of mistake.
 	content.traces.append({"id": "probe", "when": {"n": "Pour The Tae"}, "becomes": "teapot", "at": "ceiling", "how": "fly", "haptic": "hum"})
-	content.props["odd"] = {"draw": "sculpture", "particles": "smoke"}
+	content.props["odd"] = {"draw": "sculpture", "particles": "smoke", "sound": "gong"}
 	said = feel.room_problems()
-	for needle in ["Pour The Tae", "'teapot'", "'ceiling'", "'fly'", "'hum'", "'sculpture'", "'smoke'"]:
+	for needle in ["Pour The Tae", "'teapot'", "'ceiling'", "'fly'", "'hum'", "'sculpture'", "'smoke'", "'gong'"]:
 		check(said.any(func(l): return l.contains(needle)), "a trace or prop naming %s should be reported" % needle)
 	content.reload()
 	done()
@@ -108,6 +108,76 @@ func _test_laying_the_tea_leaves_a_cup_and_taking_it_back_takes_it() -> void:
 	check(run.state["f"].get("room", []).is_empty(), "…and leave nothing behind")
 	r.free()
 	done()
+
+
+## WHAT IS PUT DOWN IS HEARD, as it lands and not as the card leaves the hand, and once,
+## however often the screen is rebuilt. With motion off it lands at once, and is still heard.
+func _test_a_thing_put_down_is_heard() -> void:
+	var audio: Node = root.get_node("Audio")
+	for motion: float in [1.0, 0.0]:
+		root.get_node("Settings").set_value("animation_scale", motion)
+		for pair: Array in [["Pour The Tea", "cup"], ["Take Their Coat", "coat"]]:
+			var r := await _reading_with(pair[0], 0)
+			audio.played.clear()
+			r._lay("probe")
+			var f: Dictionary = run.state["f"]
+			var layer := _layer(f["room"])
+			await process_frame
+			await process_frame
+			if motion > 0.0:
+				check(not audio.played.has(pair[1]), "'%s' was heard before it landed" % pair[1])
+			await create_timer(0.75).timeout
+			check(int(audio.played.get(pair[1], 0)) == 1, "motion %s: %s, and '%s' was heard %d times" % [motion, pair[0], pair[1], audio.played.get(pair[1], 0)])
+			layer.free()
+			layer = _layer(f["room"])
+			await process_frame
+			await process_frame
+			check(int(audio.played.get(pair[1], 0)) == 1, "the screen was rebuilt and the %s put down again" % pair[1])
+			layer.free()
+			r.free()
+	done()
+
+
+## Taken back while it was still on its way, it never arrives.
+func _test_a_cup_taken_back_in_the_air_is_not_put_down() -> void:
+	var audio: Node = root.get_node("Audio")
+	var r := await _reading_with("Pour The Tea", 0)
+	audio.played.clear()
+	r._lay("probe")
+	run.unlay()
+	r.free()
+	var layer := _layer(run.state["f"].get("room", []))
+	await create_timer(0.75).timeout
+	check(not audio.played.has("cup"), "a cup that was taken back was put down")
+	layer.free()
+	done()
+
+
+func _test_a_chair_goes_over_once() -> void:
+	var audio: Node = root.get_node("Audio")
+	audio.played.clear()
+	var now := Time.get_ticks_msec()
+	for time in 3:
+		var layer := _layer([], now)
+		await process_frame
+		await process_frame
+		# The gap in sounds.json would hide a second one.
+		audio._last_at.clear()
+		layer.free()
+	check(int(audio.played.get("chair", 0)) == 1, "the chair went over once and was heard %d times" % audio.played.get("chair", 0))
+	# A fight saved by a session that had been running for longer.
+	var old := _layer([], now + 500000)
+	await process_frame
+	await process_frame
+	check(int(audio.played.get("chair", 0)) == 1, "a chair from an earlier session's clock went over again")
+	old.free()
+	done()
+
+
+func _layer(what: Array, jolted: int = 0) -> Control:
+	var layer: Control = RoomTraces.layer(what, jolted)
+	root.add_child(layer)
+	return layer
 
 
 func _test_a_card_that_cannot_be_paid_for_leaves_nothing() -> void:

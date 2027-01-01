@@ -33,6 +33,13 @@ const MAX_TRACES := 10
 const FADE_IN := 0.35
 const JOLT_FOR := 0.6
 
+## What a rattle sounds like (data/base/sounds.json). A thing put down says its own: the
+## `sound` on its line of room.json's `props`.
+const JOLT_SOUND := "chair"
+## When the last of each was, of those heard. The layer is built again at every action, and a
+## cup is put down once.
+static var _heard := {"jolt": 0, "landed": 0}
+
 ## An arrival never takes this long. A `born` further ahead than this came from
 ## an earlier session's clock (Time.get_ticks_msec() starts again at every
 ## launch) and is treated as long since arrived, or a reloaded save would hide
@@ -74,8 +81,13 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	var busy := now - jolt_at < JOLT_FOR * 1000.0
+	if _news("jolt", jolt_at, now):
+		Audio.play(JOLT_SOUND)
 	for t in traces:
 		var age := _age(t, now)
+		var sound := str(Content.props.get(str(t.get("prop", "")), {}).get("sound", ""))
+		if sound != "" and _news("landed", int(t.get("born", 0)), now):
+			Audio.play(sound)
 		if age < FADE_IN:
 			busy = true
 		elif age >= 0.0:
@@ -83,6 +95,16 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	if not busy:
 		set_process(false)
+
+
+## Whether what happened `at` has only just happened and has not been heard. Asked of what is
+## on the screen, so a cup taken back on its way down is never put down, and one that was
+## there when the fight was loaded, by a clock that is not this session's, is not either.
+static func _news(what: String, at: int, now: int) -> bool:
+	if at <= int(_heard[what]) or at > now or now - at > JOLT_FOR * 1000.0:
+		return false
+	_heard[what] = at
+	return true
 
 
 ## Wakes the layer after its list changed, from outside.

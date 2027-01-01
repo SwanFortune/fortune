@@ -860,7 +860,7 @@ func win(f: Dictionary) -> void:
 		lines.append({"left": "Off a hard one", "right": _named("mark", relic["n"], "n"), "note": ["it stays on your hands"]})
 	state["res"] = {
 		"kind": "win", "head": "{S} {goes} home whole", "title": ["%s is whole enough", _named("sitter", sitter["name"], "name")],
-		"said": sitter["win"], "lines": lines, "cta": "TAKE SOMETHING FOR IT", "sitter": sitter,
+		"said": sitter["win"], "lines": lines, "cta": "SEE WHAT THEY SAY" if last_visit() else "TAKE SOMETHING FOR IT", "sitter": sitter,
 	}
 	state_changed.emit()
 
@@ -888,8 +888,18 @@ func lose(f: Dictionary, _how: String) -> void:
 	state_changed.emit()
 
 
+## Nobody knocks after this one.
+func last_visit() -> bool:
+	return int(state["night"]) >= 2 and int(state["step"]) >= 7
+
+
+## The last one sat down with is followed by the end, not by a card for a deck that will
+## never be played again.
 func after_res() -> void:
-	if state["res"].get("kind", "") == "win":
+	var won: bool = state["res"].get("kind", "") == "win"
+	if won and last_visit():
+		end_run("done")
+	elif won:
 		var pick := build_reward(state["f"])
 		state["res"] = {}
 		state["screen"] = "pick"

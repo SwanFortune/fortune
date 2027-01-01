@@ -231,8 +231,11 @@ func _test_they_leave_by_the_door() -> void:
 	var run: Node = root.get_node("Run")
 	var before: Dictionary = run.state
 	var who: Dictionary = root.get_node("Content").sitters[2]
+	var audio: Node = root.get_node("Audio")
 	for kind in ["win", "lose"]:
 		feel._seen.clear()
+		audio.played.clear()
+		audio._last_at.clear()
 		run.state = run.fresh("goodbye")
 		run.state["f"] = {"hp": 0, "_prevHp": 0, "max": 30}
 		run.state["res"] = {"kind": kind, "sitter": who}
@@ -240,6 +243,8 @@ func _test_they_leave_by_the_door() -> void:
 		var room := _room()
 		var s: Control = room.get_node_or_null("Sitter")
 		check(s != null and s.going == ("home" if kind == "win" else "away"), "%s: they should be there to leave" % kind)
+		await process_frame
+		check(int(audio.played.get("petals", 0)) == (1 if kind == "win" else 0), "%s: the petals were heard %d times" % [kind, audio.played.get("petals", 0)])
 		if s != null:
 			var plan: Array = s.HOME if kind == "win" else s.AWAY
 			feel.clock += float(plan[0]) + float(plan[1]) * 0.5

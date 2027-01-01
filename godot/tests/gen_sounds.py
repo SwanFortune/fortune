@@ -17,6 +17,7 @@ HOW EACH MATERIAL IS MADE, because a tone with a fade on it is only ever a beep:
           the tap of the pin on the comb
   string  a stack of harmonics, each quieter and wavering, that takes time to start
   ember   single small pops, no two alike, over almost nothing
+  cloth   paper's ticks, far more of them and none of them sharp: wool has no edge to crack
 
 ALL OF IT IN ONE SMALL ROOM (`room()`): the same few walls after every sound. That is
 most of what makes thirty separate files sound like one table.
@@ -115,6 +116,11 @@ def paper(rng, seconds, shape, low=500, high=5200, grains=2600, sr=SR):
     under = band(rng.normal(0, 1, len(t)), 180, 900, sr) * 0.12
     follow = np.convolve(s ** 1.4, np.ones(sr // 700) / (sr // 700), "same")
     return (x + under) * follow
+
+
+def cloth(rng, seconds, shape, low=160, high=1100, sr=SR):
+    """Wool moving: so many ticks that none is heard, with the top of them gone."""
+    return paper(rng, seconds, shape, low, high, 9000, sr)
 
 
 def wood(rng, notes, seconds, hard=1800, sr=SR):
@@ -486,6 +492,55 @@ def sip(rng, take):
     return room(x, 0.18)
 
 
+def cup(rng, take):
+    # A cup put down for somebody: its saucer first, through the cloth, then the cup in it,
+    # which rocks once. A lower cup than your own, so that the two are not one sound.
+    x = empty(0.46)
+    f = (900, 960)[take]
+    add(x, wood(rng, TABLE, 0.16, 800), 0.0, 0.50)
+    add(x, china(rng, f * 0.82, 0.3), 0.002, 0.30)
+    add(x, china(rng, f), 0.070 + 0.012 * rng.random(), 0.42)
+    add(x, china(rng, f * 1.01, 0.25), 0.150 + 0.015 * rng.random(), 0.15)
+    return room(x, 0.18)
+
+
+def coat(rng, take):
+    # A wet coat going up on its hook: the sweep of it, the peg, and the weight that swings
+    # once against the wall.
+    x = cloth(rng, 0.62, lambda t: 0.75 * bump(t, 0.07, 0.035, 0.06) + 0.45 * bump(t, 0.30, 0.05, 0.08))
+    add(x, wood(rng, [(310, 0.7, 0.020), (505, 0.5, 0.014), (830, 0.2, 0.008)], 0.14, 1300), 0.155, 0.42)
+    add(x, wood(rng, FLOOR, 0.2, 380), 0.31, 0.16)
+    return room(x, 0.22)
+
+
+def petals(rng, take):
+    # What comes down when somebody is mended is cut from paper: a handful let go at once,
+    # then one and another reaching the floor. Under the tune, and never over it.
+    lands = [0.34 + 0.115 * i + rng.uniform(-0.04, 0.04) for i in range(9)]
+    def falling(t):
+        s = 0.55 * bump(t, 0.07, 0.04, 0.13)
+        for i, at in enumerate(lands):
+            s = s + (0.44 - 0.027 * i) * bump(t, at, 0.005, 0.016)
+        return s
+    return room(paper(rng, 1.6, falling, 520, 3000, 2400), 0.28)
+
+
+def chair(rng, take):
+    # Kicked over: two legs drag on the floor, and the back of it comes down. Wood on a
+    # carpeted plank, and no crash: nobody here is meant to jump.
+    x = empty(0.72)
+    t = times(0.2)
+    turn = 2 * math.pi * np.cumsum(172 + 55 * t / 0.2 + 7 * np.sin(2 * math.pi * 31 * t)) / SR
+    drag = sum(np.sin(k * turn) / k for k in range(1, 9)) * (0.55 + 0.45 * np.sin(2 * math.pi * 31 * t))
+    add(x, band(drag, 220, 1200) * bump(t, 0.055, 0.03, 0.05), 0.0, 0.42)
+    add(x, wood(rng, FLOOR, 0.2, 500), 0.0, 0.32)
+    down = 0.20 + 0.015 * take
+    add(x, wood(rng, DOOR, 0.35, 900), down, 0.95)
+    add(x, wood(rng, [(262, 0.6, 0.03), (431, 0.5, 0.02), (705, 0.25, 0.01)], 0.16, 1200), down + 0.085, 0.40)
+    add(x, wood(rng, FLOOR, 0.16, 500), down + 0.17, 0.20)
+    return room(x, 0.26)
+
+
 def mark_on(rng, take):
     # A mark comes onto your hand: the warmth of the lamp on skin, one low note of brass.
     x = empty(1.7)
@@ -560,7 +615,7 @@ TAKES = {
     "reading_resolve": 1, "reading_held": 1, "light_runs": 1,
     "sitter_win": 1, "sitter_lose": 1,
     "coin": 2, "knock": 3, "door_open": 1, "door_shut": 1, "unfold": 2, "step": 4, "sit": 1,
-    "sip": 1, "mark_on": 1, "note_found": 1, "ember": 2, "burn": 1, "minitel_page": 2,
+    "sip": 1, "cup": 2, "coat": 1, "petals": 1, "chair": 2, "mark_on": 1, "note_found": 1, "ember": 2, "burn": 1, "minitel_page": 2,
     "ui_move": 3, "ui_press": 3,
 }
 

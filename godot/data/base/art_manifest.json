@@ -741,6 +741,7 @@
     },
     "mark/a-borrowed-ring": {
       "display": "A Borrowed Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "Two more readings with everyone.",
       "kind": "mark",
@@ -751,6 +752,7 @@
     },
     "mark/a-dead-mans-signet": {
       "display": "A Dead Man's Signet",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "Three more cards in hand.",
       "kind": "mark",
@@ -761,6 +763,7 @@
     },
     "mark/a-debt-collectors-band": {
       "display": "A Debt Collector's Band",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "Five centimes extra off everyone you restore.",
       "kind": "mark",
@@ -801,6 +804,7 @@
     },
     "mark/a-silver-ring": {
       "display": "A Silver Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "One more energy every reading.",
       "kind": "mark",
@@ -841,6 +845,7 @@
     },
     "mark/a-thumb-ring": {
       "display": "A Thumb Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "Three more cards in hand.",
       "kind": "mark",
@@ -891,6 +896,7 @@
     },
     "mark/salt-under-the-nails": {
       "display": "Salt Under The Nails",
+      "drawn_by": "scenes/Table.gd, _draw_nail()",
       "file": "",
       "flavor": "Earth cards restore +2.",
       "kind": "mark",
@@ -911,6 +917,7 @@
     },
     "mark/the-sergeants-thumb-ring": {
       "display": "The Sergeant's Thumb Ring",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "Three more cards in hand every reading.",
       "kind": "mark",
@@ -921,6 +928,7 @@
     },
     "mark/the-widows-wedding-band": {
       "display": "The Widow's Wedding Band",
+      "drawn_by": "scenes/Table.gd, RINGS",
       "file": "",
       "flavor": "One more energy every reading.",
       "kind": "mark",
@@ -983,6 +991,7 @@
       "anchor": "center",
       "display": "lamplight",
       "draw": "glow",
+      "drawn_by": "scenes/RoomTraces.gd, _glow()",
       "file": "",
       "kind": "prop",
       "notes": "",

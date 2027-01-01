@@ -913,3 +913,158 @@ func _test_what_may_burn_is_all_in_sight() -> void:
 			check(fan.get_child_count() == absi(n) and low <= about.position.y, "%s: %d cards come down to %d, and the plate is at %d" % [size, fan.get_child_count(), low, about.position.y])
 			page.free()
 	done()
+
+
+## WHAT A DIFFICULT ONE LEAVES is on the plate exactly when they leave it: every level is
+## asked, and then they are sent home and what they left is counted.
+func _test_the_bargain_is_said_at_the_door() -> void:
+	var content: Node = root.get_node("Content")
+	var said := {}
+	for level: Array in content.difficulty.map(func(d): return [int(d["n"]), false]) + [[0, true]]:
+		for hard in [true, false]:
+			run.state = run.fresh("bargain", level[0])
+			run.pick_reader(0)
+			run.take_pick(0)
+			if level[1]:
+				run.state["marks"] = content.relics.duplicate()
+			var s: Dictionary = content.sitters[0].duplicate(true)
+			run.state["options"] = [{"kind": "elite" if hard else "sitter", "sitter": run.elite_of(s, hard), "quirk": content.signs[0]}]
+			var map: Control = load("res://scenes/Map.tscn").instantiate()
+			root.add_child(map)
+			await process_frame
+			var line: Control = map.find_child("Leaves", true, false)
+			var told := line != null and line.is_visible_in_tree()
+			map.queue_free()
+			await process_frame
+			var worn: int = run.state["marks"].size()
+			run.choose(0)
+			run.win(run.state["f"])
+			var left: bool = run.state["marks"].size() > worn
+			check(told == left, "level %d%s, %s: the plate says %s and they leave %s" % [level[0], ", every mark worn" if level[1] else "", "a difficult one" if hard else "a plain one", "a mark" if told else "nothing", "one" if left else "nothing"])
+			said[told] = true
+	check(said.size() == 2, "it was the same every time: this measures nothing")
+	done()
+
+
+## Every hour of the page that is drawn and not written answers a finger with its words,
+## the second time as the first, and nobody is let in by it.
+func _test_the_hours_answer_a_finger() -> void:
+	run.state = run.fresh("hours")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.state["step"] = 2
+	run.state["log"] = [{"kind": "break", "shop": true, "name": "THE APOTHECARY", "title": ""},
+		{"kind": "sitter", "name": "Ambroise Marchand", "outcome": "mended"}]
+	var tips: Node = root.get_node("Tips")
+	var map: Control = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(map)
+	for k in 3:
+		await process_frame
+	var hours: Array = run.state["plan"].map(func(slot): return map.find_children("*", "Label", true, false).filter(func(l): return l.text == str(slot["at"]))[0].get_parent())
+	check(hours.size() == 8, "eight hours, found %d" % hours.size())
+	for i in hours.size():
+		var row: Control = hours[i]
+		if i > 0:
+			check(row.get_global_rect().position.y - hours[i - 1].get_global_rect().end.y < 1.0, "a finger between two hours touches neither")
+		check((row.tooltip_text != "") == (i != 1), "%s says '%s': the drawn ones have words, and a name written out needs none" % [run.state["plan"][i]["at"], row.tooltip_text])
+		if row.tooltip_text == "":
+			continue
+		for time in 2:
+			await _tap(row.get_global_rect().get_center())
+			for k in 3:
+				await process_frame
+			var tip: Control = tips.showing()
+			var words: Array = tip.find_children("*", "Label", true, false).map(func(l): return l.text) if tip != null else []
+			check(words == [row.tooltip_text], "%s, tap %d: says %s, not '%s'" % [run.state["plan"][i]["at"], time + 1, words, row.tooltip_text])
+	check(run.state["screen"] == "map" and is_instance_valid(map), "and the page is still there")
+	tips._clear()
+	shape.by_touch = false
+	map.queue_free()
+	await process_frame
+	done()
+
+
+## Back from the settings, they have already gone home: no music, no burst. The next one has.
+func _test_the_goodbye_is_played_once() -> void:
+	var audio: Node = root.get_node("Audio")
+	var feel: Node = root.get_node("Feel")
+	_sit_down()
+	for visit in 2:
+		if visit == 1:
+			run.state["step"] = int(run.state["step"]) + 1
+		run.state["res"] = {}
+		run.win(run.state["f"])
+		for time in 2:
+			audio.played.erase("sitter_win")
+			feel._when.erase("sitter_win")
+			var page: Control = load("res://scenes/ResultScreen.tscn").instantiate()
+			root.add_child(page)
+			await create_timer(0.2).timeout
+			check(audio.played.has("sitter_win") == (time == 0), "visit %d, opened %d times: %s" % [visit + 1, time + 1, "heard" if audio.played.has("sitter_win") else "silent"])
+			check(feel._when.has("sitter_win") == (time == 0), "visit %d, opened %d times: %s" % [visit + 1, time + 1, "played" if feel._when.has("sitter_win") else "still"])
+			page.queue_free()
+			await process_frame
+	done()
+
+
+## A window pulled shorter with somebody already told: the button stays on the screen, and
+## what made way for it is back when there is room again.
+func _test_room_is_made_again_in_another_window() -> void:
+	var content: Node = root.get_node("Content")
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	shape.fit(Vector2(1280, 960))
+	root.size = Vector2i(1280, 960)
+	run.state = run.fresh("window")
+	run.pick_reader(0)
+	run.take_pick(0)
+	run.state["options"] = range(3).map(func(i): return {"kind": "elite", "sitter": run.elite_of(content.sitters[i].duplicate(true), true), "quirk": content.signs[i]})
+	var map: Control = load("res://scenes/Map.tscn").instantiate()
+	root.add_child(map)
+	# As far down as the door is on a page with more on it.
+	map.find_child("People", true, false).get_parent().add_theme_constant_override("separation", 110)
+	var seen := []
+	for tall in [960, 720, 960]:
+		root.size = Vector2i(1280, tall)
+		for k in 8:
+			await process_frame
+		var brings: Control = map.find_child("Brings", true, false)
+		var face: Control = map.find_child("Face", true, false)
+		var foot: float = map.find_child("Go", true, false).get_global_rect().end.y
+		check(foot <= root.get_visible_rect().size.y, "%d tall: the button ends at %.0f of %.0f" % [tall, foot, root.get_visible_rect().size.y])
+		seen.append([brings.visible, face.custom_minimum_size])
+	check(seen[0][0] and not seen[1][0], "the quotation should be what makes way: %s" % [seen])
+	check(seen[2] == seen[0], "and be back with the height: %s" % [seen])
+	map.queue_free()
+	await process_frame
+	settings.set_value("locale", tongue)
+	done()
+
+
+## The plate under the offers says something of every card, said before or not: one with no
+## rule of its own, met again, was an empty plate with a button on it.
+func _test_no_card_on_offer_is_dumb() -> void:
+	var content: Node = root.get_node("Content")
+	var kit: GDScript = load("res://scenes/UIKit.gd")
+	var settings: Node = root.get_node("Settings")
+	settings._values["tell_everything"] = true
+	var cards: Array = (content.cards_basics + content.cards_chroma + content.cards_minor + content.cards_arcana).filter(func(c): return str(c.get("fl", "")) != "")
+	var plain := 0
+	for at in range(0, cards.size(), 3):
+		run.state = run.fresh("dumb")
+		run.pick_reader(0)
+		run.state["screen"] = "pick"
+		run.state["pick"] = {"kind": "reward", "title": "", "opts": cards.slice(at, at + 3).map(func(c): return {"kind": "", "card": c})}
+		var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+		root.add_child(page)
+		await process_frame
+		for i in run.state["pick"]["opts"].size():
+			var c: Dictionary = cards[at + i]
+			plain += int(kit.card_text(c) == "")
+			check(page._told.get_child(i).get_children().any(func(l): return l is Label and l.text.strip_edges() != ""), "%s has nothing said of it" % c["n"])
+		page.queue_free()
+		await process_frame
+	check(plain > 0, "no card without a rule: this measures nothing")
+	settings._values.erase("tell_everything")
+	done()

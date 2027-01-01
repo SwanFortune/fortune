@@ -57,8 +57,10 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
 - [x] Sixième tour : tout le français relu (166 lignes réécrites, un mot par notion) ; la
       toute première soirée s'apprend en jouant, six phrases dites une seule fois par la
       pièce (`tests/test_first_evening.gd`), deux premiers visiteurs doux.
-- [ ] Rien ne dit pourquoi laisser entrer un visiteur difficile (il laisse une marque).
-- [ ] Sur téléphone, les dessins de la liste de la soirée n'ont pas de mots.
+- [x] Septième tour : la porte dit qu'un visiteur difficile laisse une marque ; la liste de la
+      soirée répond au doigt ; icônes regravées ; tasse, manteau, chaise et pétales ont un
+      son ; la Gardienne de la lanterne a son portrait ; après le Maire, on va à la fin.
+- [ ] Sur téléphone, la bulle d'une heure couvre les deux heures du dessus (`Tips._place()`).
 - [x] Cinquième tour : visites plus courtes, visiteurs difficiles vraiment risqués, cartes
       et marques faibles relevées (`PORTING_NOTES.md`, « Two nights nobody could lose ») ;
       la phrase posée a sa feuille ; les codes 3615 s'allument sur le Minitel.

@@ -1144,6 +1144,9 @@ func room_problems() -> Array[String]:
 		var pre: Dictionary = Content.props[id]
 		if not draws.has(str(pre.get("draw", ""))) and Art.prop_texture(str(id)) == null:
 			out.append("room.json: prop '%s' draws '%s', which is not one of %s, and has no drawing" % [id, pre.get("draw", ""), draws])
+		var sound := str(pre.get("sound", ""))
+		if sound != "" and not Content.sounds.has(sound):
+			out.append("room.json: prop '%s' sounds like '%s', which sounds.json does not define" % [id, sound])
 		var preset := str(pre.get("particles", ""))
 		if preset != "" and not Content.particles.has(preset):
 			out.append("room.json: prop '%s' runs particles '%s', which feel.json does not define" % [id, preset])
