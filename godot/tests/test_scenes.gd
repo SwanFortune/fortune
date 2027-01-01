@@ -2029,11 +2029,9 @@ func _test_the_reading_is_a_sentence() -> void:
 	root.add_child(instance)
 	for i in 3:
 		await process_frame
-	# ONE LABEL carrying every clause, in order. Checking the whole screen would
-	# prove nothing: the per-card chips print card NAMES, and a name lowercased
-	# is usually its own spoken clause — "Stand Up Mid-Sentence" against "stand
-	# up mid-sentence". That version of this test passed with the sentence
-	# deleted. A chip holds one card, so only a real sentence holds two.
+	# The lines of the sheet, read on from one to the next, are ONE SENTENCE: every clause
+	# in order, with what joins them. Card names alone would not do: a name lowercased is
+	# usually its own clause, and that version of this test passed with the sentence gone.
 	var i18n_node: Node = root.get_node("I18n")
 	var want: Array[String] = []
 	for c in f["cross"]:
@@ -2044,21 +2042,14 @@ func _test_the_reading_is_a_sentence() -> void:
 			return
 		want.append(said)
 
-	var spoken := ""
-	for node in _all_of(instance, []):
-		if node is Label:
-			var text: String = (node as Label).text.to_lower()
-			var at := -1
-			var all_in_order := true
-			for said in want:
-				var found := text.find(said, at + 1)
-				if found <= at:
-					all_in_order = false
-					break
-				at = found
-			if all_in_order:
-				spoken = (node as Label).text
-				break
+	var read := ""
+	for chip: Control in instance._chips:
+		for l in chip.find_children("*", "Label", true, false):
+			if not l.text.begins_with("+"):
+				read += " " + l.text
+	read = read.strip_edges()
+	var whole: String = ", ".join(want.slice(0, -1)) + ", " + i18n_node.t("and") + " " + want[-1] + "."
+	var spoken := read if read.to_lower() == whole and read.left(1) == read.left(1).to_upper() else ""
 	instance.queue_free()
 	await process_frame
 
@@ -3470,7 +3461,10 @@ func _test_the_strip_is_clear_of_the_sum() -> void:
 	run.choose(run.state["options"].find_custom(func(o): return o.has("sitter")))
 	var f: Dictionary = run.state["f"]
 	f["energy"] = 9
-	run.lay_card(f["hand"][0]["uid"])
+	for k in 10:
+		var c: Dictionary = f["hand"][0].duplicate(true)
+		c["uid"] = "laid%d" % k
+		f["cross"].append(c)
 	var cards: Array = content.registries.keys().filter(func(k): return str(k).begins_with("cards")).reduce(
 		func(all, k): return all + Array(content.registries[k]), [])
 	for i in range(0, cards.size(), 5):
@@ -3482,15 +3476,89 @@ func _test_the_strip_is_clear_of_the_sum() -> void:
 		for k in 3:
 			await process_frame
 		var strip: Control = reading.find_child("Strip", true, false)
-		var sum := 0.0
-		for chip: Control in reading._chips:
-			sum = maxf(sum, chip.get_global_rect().end.y)
-		check(sum > 0.0, "nothing is laid, so this looks at nothing")
+		var said: Control = reading.find_child("Said", true, false)
+		check(reading._chips.size() == 10, "ten are laid, and %d are written down" % reading._chips.size())
 		for face: Control in reading._faces.values():
 			face.focus_entered.emit()
 			await process_frame
-			check(strip.get_global_rect().position.y >= sum, "the strip begins at %.0f, over the sum that ends at %.0f: %s" % [strip.get_global_rect().position.y, sum, strip.get_child(0).text])
+			check(not strip.get_global_rect().intersects(said.get_global_rect()), "the strip at %s is over what was said at %s: %s" % [strip.get_global_rect(), said.get_global_rect(), strip.get_child(0).text])
 		reading.free()
 	root.size = restore_size
 	settings.set_value("locale", tongue)
+	done()
+
+
+## THE NUMBER STANDS WHERE NOTHING ELSE DOES, and says why like a sentence: it was on the
+## tablecloth, and half of its reason was in capitals.
+func _test_the_count_stands_clear() -> void:
+	var settings: Node = root.get_node("Settings")
+	var was: float = float(settings.get_value("animation_scale"))
+	settings.set_value("animation_scale", 1.0)
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	_lay_a_reading()
+	var reading: Control = load("res://scenes/Reading.tscn").instantiate()
+	root.add_child(reading)
+	for k in 4:
+		await process_frame
+	reading._read_it()
+	var sum: Label = reading.find_child("Reveal", true, false).get_child(0)
+	var Table := load("res://scenes/Table.gd")
+	for spot: String in Table.layout()["spots"]:
+		for thing: String in Table.layout()["sprites"]:
+			var there: Rect2 = Table.sprite_rect(thing, Table.layout()["spots"][spot], reading.size)
+			if spot in ["middle", "left", "their_side"] and there.size.y < 150.0:
+				check(not there.grow(-6.0).intersects(Rect2(sum.position, sum.size)), "%s at '%s' is under the number" % [thing, spot])
+	for link in ["open", "same", "turn", "close", "break", "flat"]:
+		for note in ["", "opens", "opens · past denial"]:
+			var why: String = reading._why_of({"link": link, "note": note})
+			check(why == "" or (why.left(1) == why.left(1).to_upper() and why.substr(1) == why.substr(1).to_lower()), "a reason in two ways of writing: %s" % why)
+	reading.queue_free()
+	await process_frame
+	root.size = restore_size
+	settings.set_value("animation_scale", was)
+	done()
+
+
+## What a card on offer says is on the plate under it, what its words mean with it: as a
+## tip that lay over the question being asked.
+func _test_an_offer_has_no_tip_over_the_question() -> void:
+	var restore_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	_lay_a_reading()
+	run.state["pick"] = run.build_reward(run.state["f"])
+	for o: Dictionary in run.state["pick"]["opts"]:
+		if o.has("card"):
+			o["card"]["exhaust"] = true
+	var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+	root.add_child(page)
+	for k in 4:
+		await process_frame
+	var tips: Node = root.get_node("Tips")
+	for tile: Control in page._tiles:
+		check(tips.speaker(tile) == null, "an offer still puts up a tip")
+	var kit := load("res://scenes/UIKit.gd")
+	var means: String = kit.card_keyword_tooltip(run.state["pick"]["opts"][0]["card"]).split("\n\n")[0]
+	check(means != "" and page._told.find_children("*", "Label", true, false).any(func(l): return l.text == means), "and the plate does not say what its words mean")
+	page.queue_free()
+	await process_frame
+	root.size = restore_size
+	done()
+
+
+## WHO YOU END UP AS IS NOT BROKEN IN THE MIDDLE OF A WORD: l'arrière- and salle.
+func _test_a_title_is_not_broken_at_a_hyphen() -> void:
+	var kit := load("res://scenes/UIKit.gd")
+	var l: Label = kit.block(kit.unbroken("Vous êtes toujours celle de l'arrière-salle"), 25, Color.WHITE)
+	root.add_child(l)
+	for wide in range(200, 700, 20):
+		l.custom_minimum_size.x = wide
+		l.size = Vector2(wide, 0)
+		await process_frame
+		# A line that ends in a hyphen ends where the next begins with "salle".
+		var at := l.text.find("salle")
+		check(l.get_character_bounds(at).position.y == l.get_character_bounds(at - 4).position.y, "broken at the hyphen at %d wide" % wide)
+	l.queue_free()
+	var page := FileAccess.get_file_as_string("res://scenes/RunOver.gd")
+	check(page.contains("UIKit.unbroken(UIKit.tr_line(over.get(\"title\")))"), "the last page does not ask for it")
 	done()

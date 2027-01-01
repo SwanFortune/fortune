@@ -39,6 +39,25 @@ static func trait_amount(name: String, fallback: int) -> int:
 	return int(entry.get("amount", fallback)) if entry.has("amount") else fallback
 
 
+## HOW BIG this gift is on whoever is wearing it. A mark that carries an `amount` of its
+## own pays that; a reader, and a mark without one, pay the figure in fx.json. They shared
+## it, and a number small enough for a reader who has it from the first knock and grows it
+## was a mark that did nothing: +1 on the first card moved no evening that could be
+## measured. Of two that do the same, the larger. Nothing in the registry for it is the
+## source's rule, as everywhere else here, and the mark's figure goes with it.
+func gift(run_ctx: Dictionary, fx_key: String, fallback: int) -> int:
+	var usual := trait_amount(fx_key, fallback)
+	if not Content.fx.has(fx_key):
+		return usual
+	var best := 0
+	if str(run_ctx.get("reader", {}).get("fx", "")) == fx_key:
+		best = usual
+	for m in run_ctx.get("marks", []):
+		if str(m.get("fx", "")) == fx_key:
+			best = maxi(best, int(m.get("amount", usual)))
+	return best
+
+
 ## HOW FAR A READER'S OWN GIFT HAS GROWN, from what they carry. `grows` in readers.json is
 ## {with, per}: one more for every `per` of
 ##   own    cards of their element in the deck
@@ -200,7 +219,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if c.has("opener"):
 				b += int(c["opener"])
 			if has(run_ctx, "opener"):
-				b += trait_amount("opener", 2) + _more(run_ctx, "opener")
+				b += gift(run_ctx, "opener", 2) + _more(run_ctx, "opener")
 			b += _more(run_ctx, "usury")
 			# PIERCE WITH NOTHING TO PIERCE. A wall only exists for the two signs
 			# that raise one, so a reader whose whole trait is going through walls
@@ -216,7 +235,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 			if c.has("closer"):
 				b += int(c["closer"])
 			if has(run_ctx, "closer"):
-				b += trait_amount("closer", 3) + _more(run_ctx, "closer")
+				b += gift(run_ctx, "closer", 3) + _more(run_ctx, "closer")
 			if job.get("fx", "") == "closer3":
 				b += 3
 		if link == "same":
@@ -233,7 +252,7 @@ func simulate(run_ctx: Dictionary, fight: Dictionary) -> Dictionary:
 					count2 += 1
 			b += count2 * trait_amount("perOwn", 1)
 		if c.get("neutral", false) and has(run_ctx, "white") and (white_cap <= 0 or white_used < white_cap):
-			b += trait_amount("white", 3) + _more(run_ctx, "white")
+			b += gift(run_ctx, "white", 3) + _more(run_ctx, "white")
 			white_used += 1
 		if el != "" and el == fight.get("el", ""):
 			b += 2

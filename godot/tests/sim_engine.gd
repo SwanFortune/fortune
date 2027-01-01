@@ -32,7 +32,17 @@ func _init(root: Node) -> void:
 	content = root.get_node("Content")
 	rules = root.get_node("Rules")
 	run = root.get_node("Run")
+	base_game(content)
 
+
+## THE GAME AS IT IS SHIPPED, and nothing anybody added to it. Run from the source, the
+## example pack is loaded, and its card was in the rewards of every evening these
+## simulators ever reported on. Said to the settings in memory and never saved: what this
+## machine's player has switched on is theirs.
+static func base_game(content: Node) -> void:
+	var settings: Node = content.get_node("/root/Settings")
+	settings._values["disabled_mods"] = content.packs.map(func(p): return p["id"]).filter(func(id): return id != "parlour.base")
+	content.reload()
 
 
 func sim_ctx(reader: Dictionary) -> Dictionary:

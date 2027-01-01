@@ -37,9 +37,12 @@ const SimEngine := preload("res://tests/sim_engine.gd")
 
 ## The source's own rule of thumb, and the band this file holds the field to.
 ## It was 35%, and the spread 45, before the climb was made steep enough for whole evenings
-## to come out even (58% to 76% by reader). THAT is the measure of a reader; this one only
+## to come out even (55% to 71% by reader). THAT is the measure of a reader; this one only
 ## says that nobody sits down with ten cards that cannot play.
-const FLOOR := 0.27
+## 27% until visits were shortened: Sagittarius, whose two readings more are the whole of
+## the gift, starts at 27 to 28 and finishes 66% of evenings (102), and a floor standing on
+## somebody's own figure fails one run in two.
+const FLOOR := 0.23
 ## 85% by the same rule; two more because four of them stand at 80 to 82, and a sweep of
 ## 740 fights each is good to a point and a half.
 const CEILING := 0.87

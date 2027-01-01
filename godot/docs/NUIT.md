@@ -54,9 +54,9 @@ licence, règle qui change) n'est pas fait : c'est noté dans « À décider ».
       un bouton pose), contenu du jeu allégé de moitié environ.
 - [x] Quatrième tour : soirées entières jouées au clavier, au doigt et à la souris (onze
       défauts), relecture du code (mémoire divisée par deux), dos des cartes à leur forme.
-- [ ] Vu et pas corrigé : cinq cartes posées débordent sur la bougie et le Minitel ; les
-      papiers 3615 recouvrent un peu tout ; majuscules mêlées dans le décompte ; la bulle
-      « UNIQUE » cache l'explication ; tailles de fenêtre proposées sur un téléphone.
+- [x] Cinquième tour : visites plus courtes, visiteurs difficiles vraiment risqués, cartes
+      et marques faibles relevées (`PORTING_NOTES.md`, « Two nights nobody could lose ») ;
+      la phrase posée a sa feuille ; les codes 3615 s'allument sur le Minitel.
 - [x] Troisième tour : sons refaits (28 moments, personne ne les a écoutés : les cinq à
       juger d'abord sont dans `docs/SOUND_GUIDE.md`), apothicaire sur téléphone, une
       forme par bague, menu et écrans restants, un clic regarde et un bouton prend.
@@ -130,6 +130,9 @@ débutant 46 %.
   visiteur ; risque : qu'on saute l'adieu) ?
 
 - « Payer » le loyer ne coûte rien et donne de la foi : voulu ?
+
+- Une pause rend les visiteurs suivants 5 % plus lourds : trois pauses font tomber la
+  réussite de 65 à 44 %. Descendre à 2 % ?
 
 Équilibrage, avec les chiffres (ordre conseillé) :
 

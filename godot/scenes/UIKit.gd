@@ -2017,35 +2017,25 @@ static func job_note(sitter: Dictionary, brief: bool = false) -> Control:
 	return rule_note(I18n.sitter_field(sitter, "role"), rule, I18n.fill(I18n.job_flavour(role, job), pronoun), INK, "", brief)
 
 
-## THE READING AS A SENTENCE — what the reader has actually said to the person
-## across the table, built from each laid card's `sp` clause: "Light the lamp,
-## pour the tea, and ask them why."
-##
-## This is the game's own fiction and the source composes it (sentence(), v23
-## ~2131). Every card carries an `sp` for it. Without it a reading is a row of
-## card names with numbers beside them, which is a different game.
-##
-## `cross` is the laid line in spoken order; `sitter` supplies the pronoun for
-## the empty case, which is the one line here that is not made of card text.
-static func spoken_line(cross: Array, sitter: Dictionary) -> String:
-	var parts: Array[String] = []
-	for c in cross:
-		if c is Dictionary:
-			var said := I18n.card_spoken(c)
-			if said != "":
-				parts.append(said)
-	if parts.is_empty():
-		return "%s %s" % [
-			I18n.t("You have not said anything yet."),
-			I18n.fill(I18n.t("{S} {is} looking at your hands."), str(sitter.get("p", "they"))),
-		]
-	var line := parts[0]
-	if parts.size() > 1:
-		line = "%s %s %s" % [
-			", ".join(parts.slice(0, parts.size() - 1)),
-			I18n.t("and"), parts[parts.size() - 1],
-		]
-	return line.substr(0, 1).to_upper() + line.substr(1) + "."
+## WHAT HAS BEEN SAID, a card to a piece. What they are laid in is a list, and it reads on
+## from one line to the next as the sentence it is: a capital, commas, "and", a full stop.
+static func spoken_pieces(cross: Array) -> Array[String]:
+	var out: Array[String] = []
+	for i in cross.size():
+		var said := I18n.card_spoken(cross[i])
+		if said == "":
+			said = I18n.card_name(cross[i])
+		if i == 0:
+			said = said.left(1).to_upper() + said.substr(1)
+		elif i == cross.size() - 1:
+			said = "%s %s" % [I18n.t("and"), said]
+		out.append(said + ("." if i == cross.size() - 1 else ","))
+	return out
+
+
+## `text` with its hyphens kept: a line may be broken at one, and "l'arrière-salle" was.
+static func unbroken(text: String) -> String:
+	return text.replace("-", "\u2060-\u2060")
 
 
 ## The card's name, where a card has to be a String.

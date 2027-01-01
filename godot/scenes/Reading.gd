@@ -140,13 +140,13 @@ func _ready() -> void:
 	if Shape.low():
 		_the_fold(who, plate, f)
 
-	_said_so_far(f, sim, page if not Shape.low() else root)
 	# Room for what a card does, said over the card itself (_say_over()).
 	var clear := Control.new()
 	clear.custom_minimum_size.y = STRIP_ROOM * UIKit.text_scale
 	page.add_child(clear)
 	var held := _held
 	page.add_child(held)
+	_said_so_far(f, sim, root)
 	held.item_rect_changed.connect(fit)
 	var hand_label := _the_strip(held)
 	var focus_on := _fill_the_hand(f, hand_label, held)
@@ -404,69 +404,91 @@ func _what_slipped(f: Dictionary, root: Control) -> void:
 	t.chain().tween_callback(gone.queue_free)
 
 
-## The line as it stands: every card already laid, each with what it is worth in
-## this reading rather than what is printed on it.
-func _said_so_far(f: Dictionary, sim: Dictionary, v: Control) -> void:
-	# THE SENTENCE, and the arithmetic under it. What the reader has actually
-	# said to the person across the table is what this game is about; the
-	# per-card totals are only how it scored.
+## WHAT HAS BEEN SAID, AND WHAT IT COMES TO, in one place: a sheet under the one about the
+## person, where nothing stands on the table. The sentence is its own column of figures: a
+## card to a line, the words going on from one line to the next.
+##
+## They were a sentence and a row of labels across the middle, each naming every card: five
+## of them lay on the candle, the deck and the Minitel, and there was no room for ten.
+func _said_so_far(f: Dictionary, sim: Dictionary, root: Control) -> void:
+	_chips.clear()
 	# Nothing said yet is nothing to write.
 	if f["cross"].is_empty():
 		return
-	# A phone has the width for one of them: the sentence ran through the plate and the
-	# face, and is heard when it is read. The sum stays, beside the plate.
 	var low := Shape.low()
-	if not low:
-		var said := UIKit.block(UIKit.spoken_line(f["cross"], f["sitter"]), 17, UIKit.INK)
-		said.add_theme_font_override("font", UIKit.font("italic"))
-		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		said.add_theme_color_override("font_outline_color", Color(UIKit.BG, 0.75))
-		said.add_theme_constant_override("outline_size", 6)
-		v.add_child(said)
-	var cross_box := HFlowContainer.new()
-	cross_box.name = "Said"
-	cross_box.alignment = FlowContainer.ALIGNMENT_CENTER
-	cross_box.add_theme_constant_override("h_separation", 6)
-	cross_box.add_theme_constant_override("v_separation", 4)
-	v.add_child(cross_box)
-	if low:
-		# At the top, past the person: it was at the height of their eyes.
-		cross_box.alignment = FlowContainer.ALIGNMENT_BEGIN
-		cross_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cross_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		cross_box.anchor_left = 0.5
-		cross_box.offset_left = FACE_HALF
-		cross_box.offset_right = -14.0
-		cross_box.offset_top = 58.0 * UIKit.text_scale
+	var words := UIKit.spoken_pieces(f["cross"])
+	_said = UIKit.plate(6 if low else 7, 0.80)
+	_said.name = "Said"
+	var lines := GridContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("h_separation", 12)
+	lines.add_theme_constant_override("v_separation", 0)
+	_said.add_child(lines)
 	for i in f["cross"].size():
 		var c: Dictionary = f["cross"][i]
 		var row: Dictionary = sim["rows"][i] if i < sim.get("rows", []).size() else {}
-		# On a dark flat, the name in ink and only the number in green: green words
-		# on green baize could not be read, and this is the sum the player is doing.
-		var chip := PanelContainer.new()
-		var pill := UIKit.surface(Color(UIKit.BG, 0.94), Color(UIKit.GOLD, 0.55), 1, 0)
-		pill.content_margin_left = 9
-		pill.content_margin_right = 9
-		pill.content_margin_top = 1
-		pill.content_margin_bottom = 2
-		chip.add_theme_stylebox_override("panel", pill)
-		var words := UIKit.hbox(6)
-		chip.add_child(words)
+		var chip := UIKit.hbox(5)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var icon := UIKit.kind_icon(UIKit.card_kind(c), int(15 * UIKit.text_scale), UIKit.kind_color(UIKit.card_kind(c)))
 		if icon != null:
-			words.add_child(icon)
+			chip.add_child(icon)
 		if not low:
-			words.add_child(UIKit.label(I18n.card_name(c), 12, UIKit.INK))
-		var worth := UIKit.label("+%s" % (row.get("total", "?") if Profile.knows_card(c) else "?"), 13, UIKit.GREEN.lightened(0.25))
+			var said := UIKit.label(words[i], 14, UIKit.INK)
+			said.add_theme_font_override("font", UIKit.font("italic"))
+			said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			chip.add_child(said)
+		var worth := UIKit.label("+%s" % (row.get("total", "?") if Profile.knows_card(c) else "?"), 14, UIKit.GREEN.lightened(0.25))
 		worth.add_theme_font_override("font", UIKit.font("bold"))
-		words.add_child(worth)
+		chip.add_child(worth)
 		chip.set_meta("worth", worth)
-		cross_box.add_child(chip)
+		lines.add_child(chip)
 		_chips.append(chip)
-		if i == f["cross"].size() - 1:
-			# Only the just-laid card is new — the rest were already on screen
-			# before this rebuild.
-			UIKit.animate_in(chip)
+	root.add_child(_said)
+	if low:
+		# At the top, past the person, and beside the plate about them: the sum alone, in
+		# two rows at most. What was said is heard when it is read.
+		lines.columns = maxi(5, ceili(_chips.size() * 0.5))
+		_said.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_said.anchor_left = 0.5
+		_said.anchor_right = 0.5
+		_said.offset_left = FACE_HALF
+		_said.offset_top = 58.0 * UIKit.text_scale
+	else:
+		var about: Control = root.find_child("Plate", true, false)
+		var place := _place_the_said.bind(about, lines)
+		about.item_rect_changed.connect(place)
+		_held.item_rect_changed.connect(place)
+		place.call_deferred()
+	# Only the just-laid card is new: the rest were on screen before this rebuild.
+	UIKit.animate_in(_chips[-1])
+
+
+## Under `about`, as wide as it, and down to the energy: in smaller letters before it is in
+## two columns, where a line is cut short.
+func _place_the_said(about: Control, lines: GridContainer) -> void:
+	if not is_instance_valid(about) or not is_instance_valid(lines) or _chips.is_empty():
+		return
+	var at := about.get_global_rect()
+	var floor_ := _held.global_position.y - 30.0 * UIKit.text_scale
+	var wide := at.size.x
+	var room := maxf(20.0, floor_ - at.end.y - 24.0)
+	var cols := 1
+	for px: int in [14, 13, 12]:
+		for l: Label in _said.find_children("*", "Label", true, false):
+			l.add_theme_font_size_override("font_size", UIKit.type_size(px))
+		# Ten of them lie close: there is air enough in the height of a letter.
+		var close := 0 if px == 14 else -3
+		lines.add_theme_constant_override("v_separation", close)
+		cols = clampi(ceili(_chips.size() * (_chips[0].get_combined_minimum_size().y + close) / room), 1, 3)
+		if cols == 1:
+			break
+	var inside := wide - _said.get_theme_stylebox("panel").get_minimum_size().x
+	for chip in _chips:
+		chip.custom_minimum_size.x = floorf((inside - 12.0 * (cols - 1)) / cols)
+	lines.columns = cols
+	_said.size = Vector2(wide, 0)
+	_said.global_position = Vector2(at.position.x, at.end.y + 6.0)
 
 
 ## READ IT, and TAKE IT BACK beside it when there is something to take back.
@@ -564,8 +586,12 @@ func _say_over(l: Label, face: Control, text: String) -> void:
 			to = minf(to, half - FACE_HALF - strip.size.x - beside)
 		else:
 			from = half + FACE_HALF
+	var up := -strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0
+	if not low and is_instance_valid(_said) and _said.get_global_rect().end.y > held.global_position.y + up:
+		# Past what has been said, where that comes down to here.
+		from = _said.get_global_rect().end.x + 8.0 - held.global_position.x
 	strip.position = Vector2(clampf(mid - (strip.size.x + beside) * 0.5, from, maxf(from, to)),
-		-strip.size.y - UIKit.card_face_size().y * (CARD_LIFT - 1.0) - 6.0).round()
+		up).round()
 	# Not over a card that is still face down: _settle() shows it.
 	_show_strip(not face.has_meta("_dealing"))
 	_put.visible = takes
@@ -1451,6 +1477,8 @@ var _revealing := false
 ## The cards laid, as drawn under the sentence, and the bar they fill: see _reveal().
 var _chips: Array[Control] = []
 var _gauge: Control = null
+## The sheet they are on, when there are any.
+var _said: PanelContainer = null
 
 ## The hand's faces by card uid, so laying a card can put its burst where the
 ## card WAS — the screen is rebuilt the moment it is laid.
@@ -1551,17 +1579,12 @@ func _reveal() -> void:
 	if hand != null:
 		UIKit.bound_tween(hand).tween_property(hand, "modulate:a", 0.0, UIKit.dur(0.18))
 
-	var low := Shape.low()
-	var under := 0.0
 	for chip in _chips:
 		if is_instance_valid(chip):
-			under = maxf(under, chip.get_global_rect().end.y)
 			chip.modulate.a = 0.35
-	# On a phone, on the cloth the hand has just left: what a card does is found out here,
-	# and it was written in small letters across the light of the Minitel.
-	var spot := Vector2(size.x * 0.5, under + 18.0)
-	if low and hand != null:
-		spot.y = hand.global_position.y + 24.0
+	# On the cloth the hand has just left, where a card never puts anything down: higher up
+	# the number stood on the tablecloth, and on a phone across the light of the Minitel.
+	var spot := Vector2(size.x * 0.5, _held.global_position.y + 24.0)
 	var sum := _big(over, 74, UIKit.GOLD.lightened(0.15), "bold")
 	var why := _big(over, 19, UIKit.INK, "bold")
 	# A rule said in full is a sentence or two: on one line it grew to the right of its
@@ -1587,7 +1610,7 @@ func _reveal() -> void:
 			var worth: Label = chip.get_meta("worth")
 			_later(at, worth, func(): worth.text = "+%s" % row.get("total", 0))
 		_beat(at, "card_lay")
-		_feel_row(at, chip if chip != null else sum, row, f)
+		_feel_row(at, chip.get_meta("worth") if chip != null else sum, row, f)
 		at += REVEAL_LINE + (REVEAL_FOUND if rule != "" else 0.0)
 
 	# The wall, which is the part players get wrong. It is only shown when it
@@ -1622,14 +1645,16 @@ func _reveal() -> void:
 
 
 ## The rule that paid a card, in a word or two: the link it made and what else it did.
+## Written like any sentence: the link was in capitals and the rest was not.
 func _why_of(row: Dictionary) -> String:
 	var parts: Array[String] = []
 	if str(row.get("link", "")) not in ["", "flat"]:
-		parts.append(I18n.t(str(row["link"])).to_upper())
+		parts.append(I18n.t(str(row["link"])).to_lower())
 	# One phrase at a time: "opens · past denial" is two, and no locale has the pair.
 	for n in str(row.get("note", "")).split(" · ", false):
 		parts.append(I18n.t(n))
-	return " · ".join(parts)
+	var told := " · ".join(parts)
+	return told.left(1).to_upper() + told.substr(1)
 
 
 ## Words in the open, over the room: outlined, centred on their own width.
@@ -1655,9 +1680,11 @@ func _strike(at: float, sum: Label, text: String, why: Label, reason: String, ti
 		why.add_theme_color_override("font_color", tint)
 		_jump(sum, 1.28)
 		if is_instance_valid(chip):
+			# The line lights, and its figure jumps: a whole line did, off its sheet.
 			chip.modulate.a = 1.0
-			chip.pivot_offset = chip.size * 0.5
-			_jump(chip, 1.18))
+			var worth: Label = chip.get_meta("worth")
+			worth.pivot_offset = worth.size * 0.5
+			_jump(worth, 1.35))
 
 
 func _jump(c: Control, to: float) -> void:
@@ -1676,6 +1703,11 @@ func _later(delay: float, on: Control, what: Callable) -> void:
 ## One sound, `delay` seconds from now. Same shape as _deal_sound().
 func _beat(delay: float, event: String) -> void:
 	UIKit.after(delay, func(): Audio.play(event))
+
+
+## Whether there is nothing to choose or to count, and a code may be shown: Slips.gd.
+func quiet() -> bool:
+	return Run.state.get("f", {}).get("cross", []).is_empty() and not _revealing and not is_instance_valid(_up)
 
 
 func _unhandled_input(event: InputEvent) -> void:

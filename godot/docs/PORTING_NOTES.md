@@ -1971,7 +1971,7 @@ Three things were wrong, none visible one fight at a time:
 - **Once learned, the game asked nothing.** The planner finished 96% of evenings
   with 67% of its readings to spare. The callers' composure climbed in a
   straight line and a deck does not. The climb is now data (`evening` in
-  `fx.json`: `per_knock` 0.018 and `bend` 0.0070, since moved: see "Gifts that could not grow"; the source has 0.045 and 0).
+  `fx.json`: `per_knock` 0.018 and `bend` 0.0070, since moved, twice: see "Gifts that could not grow" and "Two nights nobody could lose"; the source has 0.045 and 0).
 - **One sign ended most of the evenings that were lost.** Pisces' wall thickened
   4 after every reading with no ceiling: 22 of 30 defeats for the beginner, and
   half of the planner's. It now comes in by 3 and stops at the sitter's own
@@ -2131,6 +2131,78 @@ chain is worth 5, Aquarius' each-other 2. A mark that does the same as a gift do
 
 tests/test_balance.gd plays the ten starting cards alone, against that climb, so its band
 is wide and says only that nobody starts with cards that cannot play.
+
+Those figures, and the bands, have moved since: see the next section.
+
+## Two nights nobody could lose
+
+The evenings came out even, and a study of what they were like to play said they were not
+interesting for the right reasons. Every figure is from something that searches its
+sentences, opens to whoever looks easiest and goes to the apothecary up to four times,
+unless it says otherwise; "a beginner" lays one best card at a time. Plus or minus is 95%.
+
+What was found, over about three thousand seeded evenings:
+
+- **Nothing was ever lost on the first night**, by anybody: 0 of 192, and 0 of 195 for a
+  beginner. On the second, 2 and 26. Sixteen knocks got ready for a danger that was all in
+  the last eight, where one visit took 6.1 readings against 2.4 at the start, for a
+  composure six times as large and sentences not twice as strong.
+- **The difficult caller was always the answer.** They leave a ring and asked a third
+  more. Letting them in every time finished 84% (+-6) against 65% (+-7), so the figure we
+  had been tuning to was not what a good player does.
+- **Three marks did nothing that could be measured.** They shared their number with a
+  reader's gift, which is small because it is there from the first knock and grows.
+- **Plain cards were beaten by other plain cards**, at the same price and element.
+
+What was changed:
+
+- Every sitter stays two readings less and the Mayor too (`turns`). The climb is 0.04 /
+  0.0037: nearly as much line as bend, so the second night is already a question.
+- A difficult caller asks 1.68 times a plain one's composure, and HAS SAT WITH A READER
+  BEFORE 1.93 (`maxMul` in `elite_twists.json`; 1.35 and 1.55 before).
+- A mark can carry its own `amount` (`Rules.gift()`): the first card, the last card and the
+  first card with no element restore 5. The reader's gift is untouched. Nothing in the
+  registry still means the source's rule, which is how the differential test sees none of
+  this.
+- Cards: Agree That It Is Unfair restores 4, Cry A Little With Them 9, Strength 12; Send Them
+  Out The Back Door, Read Their Palm and Ask Them Why restore 8 and cost 2; Lay The Stones
+  Out opens for 4. (Agree at 5 gave Cancer 88% with the ten cards it starts with.)
+- Four readers, each by their own number, where the shorter visit moved them. Taurus'
+  chain is worth 7. Capricorn grows every 30 centimes and not 70. Sagittarius no longer has
+  +1 on fire: two readings more out of five was 81%. Aquarius' own element restores 3.
+- The ladder: a reading out of five costs far more than one out of seven did, and the top
+  rung stood at 3%. The first rung asks a twentieth more and not a tenth; the third, which
+  takes a reading away, and the fifth, which takes a card, ask for less composure along
+  with it; the fourth sends fewer difficult ones (0.75, and both at once 0.05).
+
+| | before | after | evenings after |
+|---|---|---|---|
+| planner, the easiest caller | 65% +-7 | 63% +-3 | 1326 |
+| planner, the difficult one every time | 84% +-6 | 69% +-5 | 390 |
+| a beginner | 34% +-7 | 33% +-5 | 390 |
+| planner who never shops | 61% +-7 | 42% +-6 | 234 |
+| readings in a visit, by night | 2.4, 3.8, 6.1 | 2.3, 3.1, 4.8 | 1326 |
+| a beginner lost on night 1, 2, 3 | 0, 26, 102 of 195 | 6, 43, 213 of 390 | |
+
+By rung, 234 evenings each (+-6): 52, 47, 39, 32, 21%, from 63 on the lowest. By reader, 102
+each (+-9): Leo 71, Scorpio 70, Serpentarius 70, Capricorn 68, Sagittarius 66, Cancer 65,
+Pisces 65, Gemini 64, Taurus 62, Aries 61, Virgo 61; Aquarius 64 (+-5, 390) and Libra 55
+(+-6, 297), who is the one to watch. On the same 390 evenings the difficult caller is worth
+7 points more (+-6).
+
+How sure: the planner's row, the rungs, the beginner's and that of who never shops were
+measured with difficult callers at 1.65 and Aquarius weaker; the last numbers were played
+over 390 of the same evenings and moved the planner by one point (+-2), and the three
+harder rungs by 1 to 4 (+-6). The machine is never surprised and knows every card, so none
+of this says what an evening feels like.
+
+Two things it brought out. Who never shops falls much further behind than they did: marks
+carry an evening more than they used to. Eight visits instead of four are worth 3 points
+(+-8), so it is going at all that counts. And **these simulators had been playing with the
+example mod's card**, which is loaded whenever the game runs from its source. They play the
+base pack alone now (`SimEngine.base_game()`), so older figures in this file have it in.
+
+`tests/run_sim.gd` takes `door=hard`, `shops=N` and `from=I`.
 
 ## The room stopped being a photograph of a model
 

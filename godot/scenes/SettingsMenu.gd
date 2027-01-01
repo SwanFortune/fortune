@@ -152,6 +152,20 @@ func _pane_gameplay(v: VBoxContainer) -> void:
 
 
 func _pane_video(v: VBoxContainer) -> void:
+	if Settings.owns_window():
+		_the_window(v)
+	v.add_child(UIKit.setting_slider(
+		"max_fps", I18n.t("Frame rate cap"),
+		I18n.t("Caps the whole main loop. Useful on a laptop — this game does not need 240 frames a second."),
+		func(x): return I18n.t("unlimited") if int(x) <= 0 else str(x), true))
+	v.add_child(UIKit.setting_slider(
+		"ui_scale", I18n.t("Interface scale"),
+		I18n.t("Magnifies the whole interface, spacing included. For text alone, see INTERFACE."),
+		func(x): return "%d%%" % round(float(x) * 100.0)))
+
+
+## What a phone and a browser decide for themselves.
+func _the_window(v: VBoxContainer) -> void:
 	var mode := str(Settings.get_value("window_mode"))
 	v.add_child(UIKit.setting_choice(
 		"window_mode", I18n.t("Window mode"),
@@ -182,14 +196,6 @@ func _pane_video(v: VBoxContainer) -> void:
 		v.add_child(UIKit.block(I18n.t(
 			"Your graphics driver reports V-Sync is %s and will not change it."
 		) % got, 11, UIKit.GOLD))
-	v.add_child(UIKit.setting_slider(
-		"max_fps", I18n.t("Frame rate cap"),
-		I18n.t("Caps the whole main loop. Useful on a laptop — this game does not need 240 frames a second."),
-		func(x): return I18n.t("unlimited") if int(x) <= 0 else str(x), true))
-	v.add_child(UIKit.setting_slider(
-		"ui_scale", I18n.t("Interface scale"),
-		I18n.t("Magnifies the whole interface, spacing included. For text alone, see INTERFACE."),
-		func(x): return "%d%%" % round(float(x) * 100.0)))
 
 
 func _pane_audio(v: VBoxContainer) -> void:

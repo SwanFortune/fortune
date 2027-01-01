@@ -108,12 +108,13 @@ func _test_revert_restores_base() -> void:
 ## lingering as an empty mod that still shows up in the loaded-packs count.
 func _test_revert_all_removes_the_pack() -> void:
 	var c: Dictionary = content.get_card("Ask Them Why").duplicate(true)
-	c["cost"] = 3
+	var was := int(c["cost"])
+	c["cost"] = was + 2
 	edits.set_card("cards_minor", c)
 	check(FileAccess.file_exists(edits.PACK_DIR.path_join("mod.json")), "pack should exist while an edit is held")
 	edits.revert_all()
 	check(not FileAccess.file_exists(edits.PACK_DIR.path_join("mod.json")), "manifest should be gone once all edits are reverted")
 	check(not FileAccess.file_exists(edits.PACK_DIR.path_join("cards_minor.json")), "pool file should be gone too")
 	content.reload()
-	check(int(content.get_card("Ask Them Why").get("cost", -1)) == 1, "base cost should be restored after revert_all")
+	check(int(content.get_card("Ask Them Why").get("cost", -1)) == was, "base cost should be restored after revert_all")
 	done()

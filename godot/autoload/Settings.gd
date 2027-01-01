@@ -430,6 +430,12 @@ func save_to_disk() -> void:
 		last_error = ""
 
 
+## Whether there is a window of ours to size. A phone and a browser have their own ideas,
+## and a size kept from elsewhere drew the game in a corner of the page.
+func owns_window() -> bool:
+	return not (OS.has_feature("mobile") or OS.has_feature("web") or Shape.low())
+
+
 ## The one setting group that can fail on the machine rather than in the code:
 ## a display server may refuse a mode, and headless has none at all. Every call
 ## here is guarded and none of them is load-bearing for the game running.
@@ -440,7 +446,7 @@ func _apply_display() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
 		tree.root.content_scale_factor = float(get_value("ui_scale"))
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile") or OS.has_feature("web"):
 		return
 
 	var mode := str(get_value("window_mode"))

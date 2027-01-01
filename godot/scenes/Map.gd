@@ -134,6 +134,8 @@ func _knock(root: Control) -> void:
 ## It was a sentence for each, eight of them, and the page was the longest text on the
 ## screen. The words are on the hover, and the same marks stand by the names at the door.
 const AGENDA_WIDTH := 168.0
+## On a phone an hour is one line, so it is as wide as the longest of them.
+const AGENDA_LOW := 172.0
 
 ## The room left on the right for the door to be a door in.
 const DOORWAY := 236.0
@@ -235,7 +237,7 @@ func _agenda(st: Dictionary) -> Control:
 	# Spaced, not flush: a promise long enough to wrap needs a gap under it or
 	# the next hour reads as part of the same sentence.
 	var col := UIKit.vbox(6)
-	col.custom_minimum_size.x = (132.0 if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
+	col.custom_minimum_size.x = (AGENDA_LOW if Shape.low() else AGENDA_WIDTH) * UIKit.text_scale
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(UIKit.block(I18n.t("THE EVENING"), 11, UIKit.GOLD))
 

@@ -227,7 +227,7 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	rule.name = "Rule"
 	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if low else HORIZONTAL_ALIGNMENT_CENTER
 	rule.custom_minimum_size.y = 24 * UIKit.text_scale
-	if pick.has("what"):
+	if pick.has("what") and not low:
 		var plate: Control = v.get_child(1).get_child(0)
 		for said in [["name", UIKit.GOLD], ["text", UIKit.INK]]:
 			plate.add_child(UIKit.block(I18n.content("%s/opt%d" % [pick["of"], int(pick["took"])], said[0], str(pick["what"].get(said[0], ""))), 14, said[1]))
@@ -245,15 +245,49 @@ func _which_burns(pick: Dictionary, v: VBoxContainer) -> void:
 	_go.name = "Go"
 	_go.disabled = true
 	for i in opts.size():
-		var face := UIKit.small_card(opts[i]["card"], _hold_out.bind(i, fan), 0.76 if low else 1.0)
+		var face := UIKit.small_card(opts[i]["card"], _hold_out.bind(i, fan), 1.0 if not low else 0.76 if opts.size() <= 12 else 0.66)
 		face.set_meta("tip_off", true)
 		var says := str(face.get_meta("line", "")).replace("\n", " ")
 		for on: String in ["mouse_entered", "focus_entered"]:
 			face.connect(on, func(): rule.text = says)
+		face.focus_entered.connect(_over_the_rest.bind(face, fan))
+		face.mouse_entered.connect(_over_the_rest.bind(face, fan))
 		fan.add_child(face)
+	var fit := _fit_the_deck.bind(fan, scroll)
+	scroll.resized.connect(fit)
+	fit.call_deferred()
 	# The same plate as under every other choice: what it does, and the button.
 	v.add_child(_under(rule, _the_buttons(UIKit.tr_line(pick["skipLabel"]))))
 	UIKit.focus_first(fan)
+
+
+## THE WHOLE DECK IN SIGHT. In as many rows as there is height for, the cards of a row
+## closing over each other when they must: on a phone the second row was under the edge.
+func _fit_the_deck(fan: Control, scroll: Control) -> void:
+	if not is_instance_valid(fan) or fan.get_child_count() < 2:
+		return
+	var one: Vector2 = (fan.get_child(0) as Control).get_combined_minimum_size()
+	for face: Control in fan.get_children():
+		one = one.max(face.get_combined_minimum_size())
+	var n := fan.get_child_count()
+	# Less the bar, which would take its width the moment a row did not fit.
+	var inside := scroll.size - Vector2.ONE * (UIKit.MOUNT + 1.0) * 2.0 - Vector2(12, 0)
+	var rows := clampi(int((inside.y + 10.0) / (one.y + 10.0)), 1, n)
+	var each := ceili(float(n) / rows)
+	var gap := 10.0
+	if each > 1 and each * (one.x + gap) - gap > inside.x:
+		# A third of each at the least: past that it is a deck nobody can look through,
+		# and it goes on below.
+		gap = maxf(floorf((inside.x - 1.0 - each * one.x) / (each - 1)), -one.x * 0.66)
+	fan.add_theme_constant_override("h_separation", int(gap))
+	for face in fan.get_children():
+		UIKit.pack_figures(face, gap < 0.0)
+
+
+## The card being looked at, whole.
+func _over_the_rest(face: Control, fan: Control) -> void:
+	for other: Control in fan.get_children():
+		other.z_index = 1 if other == face else 0
 
 
 func _hold_out(i: int, fan: Control) -> void:
@@ -434,7 +468,6 @@ func _opt_button(o: Dictionary, i: int, told: VBoxContainer) -> Control:
 	var about: Array = []
 	var cost := int(o.get("cost", 0))
 	var afford := _can(o)
-	var tooltip := ""
 	# The card itself, big, where it is chosen: what you are deciding to hold
 	# for the rest of the run.
 	var top: Control = null
@@ -461,12 +494,14 @@ func _opt_button(o: Dictionary, i: int, told: VBoxContainer) -> Control:
 			about.append([UIKit.card_text(c), 15 if low else 16, UIKit.INK])
 		top = UIKit.big_card(c, _zoom(), afford)
 		# The plate says what the card does: its own tip said it again, over the question.
-		# What is left to tip is what the words mean.
 		top.tooltip_text = ""
 		top.remove_meta("tip")
 		if c.get("fl", "") != "" and (not known or not low):
 			about.append([I18n.card_flavor(c), 13 if known else (15 if low else 16), UIKit.DIM if known else UIKit.INK])
-		tooltip = UIKit.card_keyword_tooltip(c)
+		# What its words mean, under what it does: as a tip it lay on the question.
+		if not low:
+			for p in UIKit.card_keyword_tooltip(c).split("\n\n", false):
+				about.append([p, 13, UIKit.DIM])
 	elif o.has("mark"):
 		var mk: Dictionary = o["mark"]
 		var id := "mark/" + Art.slug(str(mk.get("n", "")))
@@ -504,7 +539,7 @@ func _opt_button(o: Dictionary, i: int, told: VBoxContainer) -> Control:
 		told.add_child(l)
 
 	# What is out of reach can be looked at too: a finger had no way to read it.
-	var made := UIKit.offer(on_it, _press.bind(i), true, tooltip, _stand(top) if top != null else null)
+	var made := UIKit.offer(on_it, _press.bind(i), true, "", _stand(top) if top != null else null)
 	made.set_meta("two_clicks", true)
 	# A finger cannot point without pressing, and it pressed to read the plate.
 	if Shape.by_touch:
@@ -535,6 +570,11 @@ func _take(i: int) -> void:
 func _skip() -> void:
 	Run.skip_pick()
 	Nav.goto_for_state()
+
+
+## Whether nothing is being chosen, and a code found may be shown (Slips.gd).
+func quiet() -> bool:
+	return str(Run.state.get("pick", {}).get("kind", "")) == "after"
 
 
 func _unhandled_input(event: InputEvent) -> void:

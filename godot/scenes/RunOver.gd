@@ -59,7 +59,7 @@ func _ready() -> void:
 		row_wrap.add_child(UIKit.on_plate(v))
 
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("head")), 15, UIKit.GOLD))
-	v.add_child(UIKit.block(UIKit.tr_line(over.get("title")), 21 if Shape.low() else 25, UIKit.INK))
+	v.add_child(UIKit.block(UIKit.unbroken(UIKit.tr_line(over.get("title"))), 21 if Shape.low() else 25, UIKit.INK))
 	v.add_child(UIKit.block(UIKit.tr_line(over.get("body")), 13, UIKit.DIM))
 
 	# WHAT BECAME OF THE VILLAGE, AND OF YOU. The run is nine people and which

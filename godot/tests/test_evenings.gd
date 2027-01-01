@@ -22,13 +22,24 @@ const PLANNED := 117
 var _planner: Array = []
 var _beginner: Array = []
 var _shut: Array = []
+var _hard: Array = []
+var _top: Array = []
 
 
 func setup() -> void:
 	root.get_node("Content").reload()
 	var player := Player.new(root)
+	# Everybody here goes to the apothecary when they can pay for a mark, four times at
+	# most. Somebody who never goes finishes 42% where this one finishes 63%.
+	player.shops = 4
 	for i in PLANNED:
 		_planner.append(player.play("evening-%d" % i, 0, "", i))
+	player.door = "hard"
+	for i in PLANNED:
+		_hard.append(player.play("evening-%d" % i, 0, "", i))
+	player.door = "easy"
+	for i in EVENINGS:
+		_top.append(player.play("evening-%d" % i, 5, "", i))
 	player.policy = "shut"
 	for i in EVENINGS:
 		_shut.append(player.play("evening-%d" % i, 0, "", i))
@@ -58,6 +69,35 @@ func _test_never_opening_is_not_the_best_way() -> void:
 	var shut := _finished(_shut)
 	print("--- one who takes every break finishes %.0f%% ---" % (shut * 100.0))
 	check(shut <= _finished(_planner), "taking every break finishes %.0f%% of evenings, receiving people %.0f%%" % [shut * 100.0, _finished(_planner) * 100.0])
+	done()
+
+
+## WHO TO LET IN IS A QUESTION. A difficult caller leaves a ring, and while they asked a
+## third more than anybody else the answer was always yes: 84% of evenings against 65%.
+## It is 69 against 62 now, over 390. These evenings are seeded and say 68 and 57; with the
+## old price they say 91 and 75, which is what the two lines below are set to tell apart.
+func _test_the_difficult_one_is_not_always_the_answer() -> void:
+	var hard := _finished(_hard)
+	print("--- one who always lets the difficult one in finishes %.0f%% ---" % (hard * 100.0))
+	check(hard <= 0.82 and hard <= _finished(_planner) + 0.14, "always the difficult caller finishes %.0f%% of evenings, the easiest %.0f%%" % [hard * 100.0, _finished(_planner) * 100.0])
+	check(hard >= _finished(_planner) - 0.18, "a difficult caller is a trap: %.0f%% of evenings, the easiest %.0f%%" % [hard * 100.0, _finished(_planner) * 100.0])
+	done()
+
+
+## The top of the ladder is harder than the bottom, and still somewhere to get to.
+func _test_the_top_of_the_ladder() -> void:
+	var top := _finished(_top)
+	print("--- on the hardest week a player who plans finishes %.0f%% ---" % (top * 100.0))
+	check(top <= _finished(_planner) - 0.1, "the hardest week finishes %.0f%% of evenings, an ordinary one %.0f%%" % [top * 100.0, _finished(_planner) * 100.0])
+	check(top >= 0.08, "the hardest week finishes %.0f%% of evenings" % (top * 100.0))
+	done()
+
+
+## The example pack is read whenever the game runs from its source, and these evenings are
+## about the game a player is given.
+func _test_these_are_evenings_of_the_game_itself() -> void:
+	for c in root.get_node("Content").all_cards():
+		check(str(c.get("_pack", "")) == "parlour.base", "%s is from %s, and was in the rewards" % [c["n"], c.get("_pack", "")])
 	done()
 
 

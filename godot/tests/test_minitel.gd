@@ -476,6 +476,8 @@ func _test_somebody_going_home_whole_leaves_one() -> void:
 	check(minitel.heard_of().is_empty(), "nothing is found by somebody sitting down")
 	run.win(run.state["f"])
 	check(minitel.heard_of().size() == 1, "one is found when they go home whole: %s" % [minitel.heard_of()])
+	var home: Node = load("res://scenes/ResultScreen.tscn").instantiate()
+	root.add_child(home)
 	await process_frame
 	await process_frame
 	var slip: Control = root.get_node("Slips").showing()
@@ -484,6 +486,7 @@ func _test_somebody_going_home_whole_leaves_one() -> void:
 		var said: String = " ".join(slip.find_children("*", "Label", true, false).map(func(l): return l.text))
 		check(said.contains(minitel.heard_of()[0]), "with the number on it: %s" % said)
 	root.get_node("Slips").clear()
+	home.queue_free()
 	profile.reset()
 	run.lose(run.state["f"], "test")
 	check(minitel.heard_of().is_empty(), "nobody who leaves as they came leaves one")

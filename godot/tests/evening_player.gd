@@ -10,17 +10,25 @@
 ## which is how a beginner plays.
 extends RefCounted
 
+const SimEngine := preload("res://tests/sim_engine.gd")
 const WIDTH := 7
 var run: Node
 var rules: Node
 var content: Node
 var policy := "brave"
+## Who it lets in when two knock: "easy", who asks least of a reading, or "hard", a
+## difficult one whenever there is one, for the ring they leave.
+var door := "easy"
+## How many times it goes to the apothecary, when it can pay for a mark.
+var shops := 0
+var _shopped := 0
 
 
 func _init(root: Node) -> void:
 	content = root.get_node("Content")
 	run = root.get_node("Run")
 	rules = root.get_node("Rules")
+	SimEngine.base_game(content)
 	# Nobody played these evenings, so nobody's records may count them: two
 	# hundred of them were found in a real profile, a streak of 196 included.
 	var profile := root.get_node("Profile")
@@ -31,6 +39,7 @@ func _init(root: Node) -> void:
 
 func play(seed_text: String, level: int, reader: String, i: int) -> Dictionary:
 	run.state = run.fresh(seed_text)
+	_shopped = 0
 	run.state["level"] = level
 	run.state["coin"] = maxi(0, int(run.state["coin"]) - int(run.level_fx().get("coin_sub", 0)))
 	run.state["plan"] = run.make_plan(0)
@@ -135,8 +144,12 @@ func _choose() -> void:
 	for i in opts.size():
 		if opts[i]["kind"] == "break":
 			rest = i
+			if opts[i]["rest"].get("kind", "") == "SHOP" and _shopped < shops and int(run.state["coin"]) >= int(content.shop["mark_price"]) + int(run.state.get("bought", 0)) * int(content.shop.get("price_step", 0)):
+				_shopped += 1
+				run.choose(i)
+				return
 			continue
-		var a := _asks(opts[i])
+		var a := _asks(opts[i]) - (1000.0 if door == "hard" and opts[i]["kind"] == "elite" else 0.0)
 		if a < least:
 			least = a
 			best = i

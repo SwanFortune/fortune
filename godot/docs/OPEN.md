@@ -45,10 +45,30 @@ in a 3D room. Every picture is drawn by a script and replaceable by a PNG of the
 (`docs/ART_GUIDE.md`). Which of them the illustrator redraws is theirs and the author's.
 
 **Is the harder evening the one the author wants?** The climb and Pisces' tide
-were retuned from measurements (`docs/PORTING_NOTES.md`, "Whole evenings"). To
+were retuned from measurements (`docs/PORTING_NOTES.md`, "Whole evenings" and "Two nights nobody could lose"). To
 go back to the prototype's numbers: `evening` to 0.045 and 0, `denial_shield.tide`
 to 4 and `denial_wall.tide.cap` to 0, all in `fx.json`, plus the rule's sentence
 in `signs.json` and `locale/fr.json`.
+
+**Should an event cost less than the apothecary?** Every hour with the door shut makes
+everybody after it 5% heavier. For the twelve events that is a trap: taking three in a run
+finished 44% of evenings against 65% (126 evenings, give or take nine; before the visits
+were shortened). At 2% an event it was 56%, and taking every break offered went from 11% to
+36%, still far behind receiving people; at nothing it was 59%, which is too safe. Doubling
+their centimes did nothing. It is a field beside `per_break` in `fx.json` and a line in
+`Run.choose()`, and it changes the author's rule about breaks.
+
+**"Whatever opens restores +3" is not a choice.** The Electrician's and the Clockmaker's
+rule pays the same whichever card is said first or last, so a player who ignores it loses
+nothing. Measured with the printed number of that card counted twice instead: ignoring it
+cost more than a tenth of the reading 17 to 18% of the time, from 8 to 9%, which is the
+noise (about 375 readings each). Aries, Cancer and Capricorn have the same shape. It is a
+new rule and new words.
+
+**What should Usury be?** The mark pays 5 centimes a caller, and at 12 it still moved no
+evening (390): about a hundred centimes are left at the end as it is. It needs something
+else to do, or something to spend on. Faith has the same question: nine of the twenty-four
+answers to events, and Read For Yourself, give nothing but the score.
 
 **Should the work view reach a shipped build at all?** Today a build handed to
 a player opens the workshop when 3615 ATEL is dialled on the Minitel

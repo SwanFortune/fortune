@@ -156,6 +156,27 @@ func _test_french_translates() -> void:
 	done()
 
 
+## A RULE SAYS THE SAME NUMBER IN BOTH LANGUAGES. Three marks were raised to +5 and went on
+## promising +1 and +2 in French, and nothing in the suite read both sides.
+func _test_numbers_survive_translation() -> void:
+	var pack: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))
+	var digits := RegEx.create_from_string("\\d+")
+	var told := func(s: String) -> Array:
+		var all: Array = digits.search_all(s).map(func(m): return m.get_string())
+		all.sort()
+		return all
+	var read := 0
+	for key: String in pack["_source"]:
+		var ours := str(pack["locale_fr"].get(key, ""))
+		# A figure of speech: "the N°1 reason" is "la première raison".
+		if ours == "" or key == "reader/aries/line":
+			continue
+		read += 1
+		check(told.call(str(pack["_source"][key])) == told.call(ours), "%s says '%s' and in French '%s'" % [key, pack["_source"][key], ours])
+	check(read > 500, "only %d lines were compared" % read)
+	done()
+
+
 ## The whole point of source-string-as-key: a string nobody has translated
 ## yet must render as readable English, never as a bare identifier.
 func _test_untranslated_falls_back_to_english() -> void:

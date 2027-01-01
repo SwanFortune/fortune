@@ -104,6 +104,11 @@ func _ready() -> void:
 	UIKit.focus_first(next)
 
 
+## Nothing to choose here: a code found may be shown (Slips.gd).
+func quiet() -> bool:
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if RunHeader.handle_shortcut(event, self):
 		get_viewport().set_input_as_handled()

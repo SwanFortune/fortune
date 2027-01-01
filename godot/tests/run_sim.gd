@@ -1,5 +1,5 @@
 ## WHOLE EVENINGS, played by something that plans a sentence.
-##   godot --headless --path godot -s tests/run_sim.gd -- [runs] [level=N] [reader=K] [policy=brave|wise|greedy] [seed=S]
+##   godot --headless --path godot -s tests/run_sim.gd -- [runs] [level=N] [reader=K] [policy=brave|wise|greedy] [door=hard] [shops=N] [from=I] [seed=S]
 ##
 ## tests/balance_sim.gd prices one fight at a time with the ten cards a run
 ## starts with, and that is not what a player meets. The deck grows and marks
@@ -21,6 +21,7 @@ func _initialize() -> void:
 	content.reload()
 	var player := Player.new(root)
 	var n := 40
+	var from := 0
 	var level := 0
 	var reader := ""
 	var tag := "r"
@@ -29,6 +30,9 @@ func _initialize() -> void:
 		elif a.begins_with("level="): level = int(a.substr(6))
 		elif a.begins_with("reader="): reader = a.substr(7)
 		elif a.begins_with("policy="): player.policy = a.substr(7)
+		elif a.begins_with("door="): player.door = a.substr(5)
+		elif a.begins_with("shops="): player.shops = int(a.substr(6))
+		elif a.begins_with("from="): from = int(a.substr(5))
 		elif a.begins_with("seed="): tag = a.substr(5)
 		elif a.begins_with("climb="):
 			var c := a.substr(6).split(",")
@@ -36,7 +40,7 @@ func _initialize() -> void:
 		elif a.begins_with("wall="):
 			for k in content.denial_shield: content.denial_shield[k] = float(content.denial_shield[k]) * float(a.substr(5))
 	var rows: Array = []
-	for i in n:
+	for i in range(from, from + n):
 		rows.append(player.play("%s-%d" % [tag, i], level, reader, i))
 	# One line of JSON a run, so several of these can be started side by side and
 	# added up.

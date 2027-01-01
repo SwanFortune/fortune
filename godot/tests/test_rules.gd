@@ -133,7 +133,7 @@ func _mk_fight(sitter_el: String, sign_key: String, cross: Array, hp: int = 0, d
 func _test_simulate_basic_line() -> void:
 	var ctx := _mk_run_ctx("gemini")  # air reader, no relevant passive for this line
 	var tea: Dictionary = content.get_card("Pour The Tea")      # water, f=3
-	var palm: Dictionary = content.get_card("Read Their Palm")  # earth, f=3
+	var palm: Dictionary = {"n": "An earth card", "el": "earth", "f": 3, "cost": 1}
 	var fight := _mk_fight("water", "", [tea, palm])
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# tea: f=3, el=water=fight.el -> +2 => 5. palm: f=3, el=earth != water -> 3.
@@ -153,7 +153,7 @@ func _test_simulate_basic_line() -> void:
 func _test_simulate_shield_denial() -> void:
 	var ctx := _mk_run_ctx("taurus")
 	var name_card: Dictionary = content.get_card("Say Their Name")  # f=5, pierce:true, neutral
-	var why_card: Dictionary = content.get_card("Ask Them Why")     # f=3, air
+	var why_card: Dictionary = {"n": "An air card", "el": "air", "f": 3, "cost": 1}
 	var fight := _mk_fight("earth", "taurus", [name_card, why_card], 0, 4)
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# gross = 5 + 3 = 8. pierced = 5 (from the pierce card). soft = gross-pierced = 3.
@@ -242,7 +242,7 @@ func _test_simulate_white_cap() -> void:
 ## any card-level opener bonus). Card here has no opener field of its own.
 func _test_simulate_reader_opener_passive() -> void:
 	var ctx := _mk_run_ctx("aries")
-	var why_card: Dictionary = content.get_card("Ask Them Why")  # f=3, air, no card-level opener bonus
+	var why_card: Dictionary = {"n": "An air card", "el": "air", "f": 3, "cost": 1}  # no opener of its own
 	var fight := _mk_fight("earth", "", [why_card])   # off-element, sitter is earth not air
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	# base 3, no el_bonus (air != earth, air != reader.el fire), the opener
@@ -254,12 +254,50 @@ func _test_simulate_reader_opener_passive() -> void:
 	done()
 
 
+## A MARK'S OWN FIGURE. What it pays is on the mark and not in the gift it shares with a
+## reader, its words say the same number, in every language, and a reader's own is not
+## touched by it.
+func _test_a_mark_pays_what_it_says() -> void:
+	var card := {"n": "A bare card", "el": null, "neutral": true, "f": 3, "cost": 1}
+	var other := {"n": "An air card", "el": "air", "f": 3, "cost": 1}
+	# Which card of the two each gift lands on.
+	var where := {"opener": 0, "white": 0, "closer": 1}
+	var seen := 0
+	for m in content.marks + content.relics:
+		if not m.has("amount"):
+			continue
+		seen += 1
+		var fx := str(m["fx"])
+		check(where.has(fx), "%s carries an amount, and Rules.gift() is not asked about '%s'" % [m["n"], fx])
+		if not where.has(fx):
+			continue
+		var ctx := _mk_run_ctx("gemini")
+		var fight := _mk_fight("earth", "", [other, card] if fx == "closer" else [card, other])
+		var bare: int = rules.simulate(ctx, fight)["rows"][where[fx]]["total"]
+		ctx["marks"] = [m]
+		var worn: int = rules.simulate(ctx, fight)["rows"][where[fx]]["total"]
+		check(worn - bare == int(m["amount"]), "%s should pay %d and pays %d" % [m["n"], m["amount"], worn - bare])
+		var said := "+%d" % int(m["amount"])
+		check(said in str(m["text"]), "%s pays %s and says '%s'" % [m["n"], said, m["text"]])
+		var fr := str(JSON.parse_string(FileAccess.get_file_as_string("res://data/base/locale/fr.json"))["locale_fr"].get("mark/%s/text" % root.get_node("Art").slug(str(m["n"])), ""))
+		check(said in fr, "%s pays %s and says '%s' in French" % [m["n"], said, fr])
+	check(seen >= 3, "only %d mark(s) carry a figure of their own" % seen)
+
+	var usual: int = rules.trait_amount("opener", 2)
+	var aries := _mk_run_ctx("aries")
+	check(rules.gift(aries, "opener", 2) == usual, "a reader pays their own figure, not a mark's")
+	aries["marks"] = [{"n": "x", "fx": "opener"}]
+	check(rules.gift(aries, "opener", 2) == usual, "a mark with no figure pays the usual one, once")
+	check(rules.gift(_mk_run_ctx("gemini"), "opener", 2) == 0, "nobody wears it and it pays")
+	done()
+
+
 ## Virgo (norepeat fx): a sign already spoken in this reading restores nothing
 ## the *second* time. Two water cards in a row -> second one scores 0.
 func _test_simulate_norepeat_sign() -> void:
 	var ctx := _mk_run_ctx("gemini")
 	var tea: Dictionary = content.get_card("Pour The Tea")               # water, f=3
-	var agree: Dictionary = content.get_card("Agree That It Is Unfair")  # water, f=2
+	var agree: Dictionary = content.get_card("Agree That It Is Unfair")  # water
 	var fight := _mk_fight("earth", "virgo", [tea, agree])
 	var sim: Dictionary = rules.simulate(ctx, fight)
 	check(sim["rows"][0]["total"] == 3, "first water card should score normally (3), got %s" % sim["rows"][0]["total"])

@@ -554,24 +554,44 @@ func _test_a_card_that_slips_is_seen_going() -> void:
 	done()
 
 
-## A code found lies over nothing that is being read or pressed.
+## A code found waits until nothing is being chosen, comes up on the Minitel and over
+## nothing else, goes when there is something to do, and one is enough for an hour.
 func _test_a_slip_is_out_of_the_way() -> void:
 	var slips: Node = root.get_node("Slips")
+	var codes: Array = root.get_node("Content").minitel_codes.keys()
 	for size in [PHONE, Vector2i(1280, 720)]:
 		root.size = size
 		shape.fit(Vector2(size))
 		_sit_down()
+		slips.clear()
 		run.state["pick"] = run.build_shop()
 		var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
 		root.add_child(page)
+		root.get_node("Minitel").heard.emit(codes[0])
+		root.get_node("Minitel").heard.emit(codes[1])
+		for k in 6:
+			await process_frame
+		check(slips.showing() == null, "%s: a code comes up while something is being chosen" % size)
+		page.free()
+		run.win(run.state["f"])
+		page = load("res://scenes/ResultScreen.tscn").instantiate()
+		root.add_child(page)
+		for k in 6:
+			await process_frame
+		check(slips.showing() != null, "%s: a code is not shown once there is nothing to choose" % size)
+		if slips.showing() != null:
+			var view := root.get_visible_rect().size
+			var machine: Rect2 = load("res://scenes/Table.gd").minitel_rect(view).grow(24.0)
+			for it: Control in slips.showing().get_children():
+				var here := it.get_global_rect()
+				check(here.intersects(machine) and here.end.x <= view.x and here.end.y <= machine.end.y + 20.0, "%s: %s is at %s, off the Minitel at %s" % [size, it.name, here, machine])
+				check(not here.intersects(page.find_child("Plate", true, false).get_global_rect()), "%s: %s is on what is being read" % [size, it.name])
+			slips._since = slips.SHOWN_FOR
+			for k in 6:
+				await process_frame
+			check(slips.showing() == null and slips._waiting.size() == 1, "%s: two codes in one hour" % size)
+		page.free()
 		slips.clear()
-		slips._waiting.append(root.get_node("Content").minitel_codes.keys()[0])
-		slips._next()
-		await create_timer(1.0).timeout
-		var here: Rect2 = slips.showing().get_global_rect().grow(-4.0)
-		check(not here.intersects(page.find_child("About", true, false).get_global_rect()), "%s: the slip is on what the choice does" % size)
-		slips.clear()
-		page.queue_free()
 		await process_frame
 	done()
 
@@ -767,4 +787,129 @@ func _test_a_very_full_hand_is_one_row() -> void:
 	check(reading._faces.size() == 12 and rows.size() == 1, "%d cards lie in %d rows" % [reading._faces.size(), rows.size()])
 	reading.queue_free()
 	await process_frame
+	done()
+
+
+## TEN CARDS LAID, at both sizes: what was said is on its own ground. Not on the candle, the
+## deck, the glass of the Minitel, the plate about them, or the hand.
+func _test_ten_cards_said_lie_on_nothing() -> void:
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var table := load("res://scenes/Table.gd")
+	for size in [PHONE, Vector2i(1280, 720)]:
+		root.size = size
+		shape.fit(Vector2(size))
+		_sit_down()
+		var f: Dictionary = run.state["f"]
+		for k in 10:
+			var c: Dictionary = f["hand"][k % f["hand"].size()].duplicate(true)
+			c["uid"] = "laid%d" % k
+			f["cross"].append(c)
+		var page: Control = load("res://scenes/Reading.tscn").instantiate()
+		root.add_child(page)
+		for k in 8:
+			await process_frame
+		var said: Rect2 = page.find_child("Said", true, false).get_global_rect()
+		var view := root.get_visible_rect().size
+		var wick: Vector2 = table.at(table.layout()["wick"], view)
+		var deck: Vector2 = table.at(table.layout()["deck_quad"][0], view)
+		var in_the_way := {"the glass": table.rect("minitel_screen", view), "the plate": page.find_child("Plate", true, false).get_global_rect(),
+			"the candle": Rect2(wick.x - view.y * 0.06, wick.y - 20.0, view.y * 0.12, view.y * 0.2), "the deck": Rect2(deck, Vector2(80, 50)),
+			"the energy": page.find_child("Energy", true, false).get_global_rect()}
+		for what: String in in_the_way:
+			check(not said.intersects(in_the_way[what]), "%s: what was said, at %s, is on %s at %s" % [size, said, what, in_the_way[what]])
+		check(said.position.y > 0.0 and said.end.x <= view.x and page._chips.size() == 10, "%s: all ten, on the screen: %s" % [size, said])
+		page.queue_free()
+		await process_frame
+	settings.set_value("locale", tongue)
+	done()
+
+
+## A phone has no window to size, and the settings do not offer to.
+func _test_a_phone_is_not_asked_about_its_window() -> void:
+	var settings: Node = root.get_node("Settings")
+	var i18n: Node = root.get_node("I18n")
+	for size in [PHONE, Vector2i(1280, 720)]:
+		root.size = size
+		shape.fit(Vector2(size))
+		var page: Control = load("res://scenes/SettingsMenu.tscn").instantiate()
+		root.add_child(page)
+		await process_frame
+		var v := VBoxContainer.new()
+		page.add_child(v)
+		page._pane_video(v)
+		var said: Array = v.find_children("*", "Label", true, false).map(func(l): return l.text)
+		for what in ["Window mode", "Window size", "V-Sync"]:
+			check(said.has(i18n.t(what)) == (size != PHONE), "%s: %s is %s" % [size, what, "offered" if said.has(i18n.t(what)) else "missing"])
+		check(said.has(i18n.t("Interface scale")), "%s: and the rest is still there" % size)
+		page.queue_free()
+		await process_frame
+	done()
+
+
+## Nobody at the door, past or behind a lock, has a name too small or too short to read.
+func _test_names_are_read_on_a_phone() -> void:
+	var settings: Node = root.get_node("Settings")
+	var tongue: Variant = settings.get_value("locale")
+	settings.set_value("locale", "fr")
+	var page: Control = load("res://scenes/SignSelect.tscn").instantiate()
+	root.add_child(page)
+	for k in 3:
+		await process_frame
+	var least := 99
+	for tile: Control in page._tiles:
+		for l: Label in tile.find_children("*", "Label", true, false):
+			least = mini(least, l.get_theme_font_size("font_size"))
+	check(least >= 11, "a name in the tray is set at %d" % least)
+	page.free()
+	for who: Dictionary in root.get_node("Content").sitters:
+		run.state = run.fresh("names")
+		run.pick_reader(0)
+		run.take_pick(0)
+		run.state["step"] = 1
+		run.state["log"] = [{"kind": "sitter", "name": who["name"], "outcome": "mended"}]
+		page = load("res://scenes/Map.tscn").instantiate()
+		root.add_child(page)
+		for k in 3:
+			await process_frame
+		var name_: String = root.get_node("I18n").content("sitter/" + root.get_node("Art").slug(who["name"]), "name", who["name"])
+		for l: Label in page.find_children("*", "Label", true, false):
+			if l.text == name_ and l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+				var wide: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				check(wide <= l.size.x, "%s is %d wide in %d" % [l.text, wide, l.size.x])
+		page.free()
+	settings.set_value("locale", tongue)
+	done()
+
+
+## The whole deck is on the table when one of them is to burn, however many there are.
+func _test_what_may_burn_is_all_in_sight() -> void:
+	var content: Node = root.get_node("Content")
+	var all: Array = []
+	for kind in content.registries:
+		if str(kind).begins_with("cards"):
+			all.append_array(Array(content.registries[kind]))
+	for size in [PHONE, Vector2i(1280, 720)]:
+		root.size = size
+		shape.fit(Vector2(size))
+		for n in [10, 13, 20, 30, -30]:
+			_sit_down()
+			run.state["deck"] = all.slice(0, absi(n)).map(func(c): return c.duplicate(true))
+			for k in absi(n):
+				run.state["deck"][k]["uid"] = "deck%d" % k
+			# From an event too, which says what it is over them.
+			var from: Dictionary = run.build_shop() if n > 0 else run.build_event(content.events[content.events.find_custom(func(e): return e["opts"][0].get("reward", {}).has("burn"))])
+			run.state["pick"] = run.build_burn(from, 0, 0)
+			var page: Control = load("res://scenes/PickScreen.tscn").instantiate()
+			root.add_child(page)
+			for k in 6:
+				await process_frame
+			var fan: Control = page.find_child("Deck", true, false)
+			var about: Rect2 = page.find_child("About", true, false).get_global_rect()
+			var low := 0.0
+			for face: Control in fan.get_children():
+				low = maxf(low, face.get_global_rect().end.y)
+			check(fan.get_child_count() == absi(n) and low <= about.position.y, "%s: %d cards come down to %d, and the plate is at %d" % [size, fan.get_child_count(), low, about.position.y])
+			page.free()
 	done()

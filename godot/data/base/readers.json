@@ -25,7 +25,7 @@
       "name": "The Bull",
       "fx": "steady",
       "line": "You do not change the subject. People find it restful, and then unbearable.",
-      "rule": "Earth restores +1, chaining the same element restores +5.",
+      "rule": "Earth restores +1, chaining the same element restores +7.",
       "unlock": null,
       "deck": [
         "Read Their Palm",
@@ -136,7 +136,8 @@
       "name": "The Archer",
       "fx": "turn",
       "line": "You have a tendency to make them overstay. Weirdly, the opposite never happens to you.",
-      "rule": "Fire restores +1, and every sitter stays two readings longer.",
+      "rule": "Every sitter stays two readings longer.",
+      "own": 0,
       "unlock": null,
       "deck": [
         "Read For Yourself",
@@ -151,8 +152,8 @@
       "name": "The Goat",
       "fx": "usury",
       "line": "You are eager to do the job and you do it well. The flaw is in the price.",
-      "rule": "Earth restores +1. Every sitter pays 5 centimes more, and your first card restores +1 for every 70 centimes you have.",
-      "grows": {"with": "coin", "per": 70},
+      "rule": "Earth restores +1. Every sitter pays 5 centimes more, and your first card restores +1 for every 30 centimes you have.",
+      "grows": {"with": "coin", "per": 30},
       "unlock": null,
       "deck": [
         "Count It Out In Coins",
@@ -167,7 +168,8 @@
       "name": "The Water Bearer",
       "fx": "perOwn",
       "line": "You can go on and on once they get you started. Some call it stubbornness.",
-      "rule": "Air restores +1, and each air card restores +2 for every other air card.",
+      "own": 3,
+      "rule": "Air restores +3, and each air card restores +2 for every other air card.",
       "unlock": null,
       "deck": [
         "Point Out The Pattern",

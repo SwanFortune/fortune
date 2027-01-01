@@ -120,16 +120,18 @@ func _medallion(i: int) -> Control:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var size := _medal()
 	col.add_child(_likeness(r, size, locked))
-	var name_ := UIKit.label(I18n.reader_field(r, "name"), 11 if Shape.low() else 13, UIKit.DIM if locked else UIKit.INK)
-	# A long name is set smaller rather than cut: "Le Serpentai…" on a phone.
+	var name_ := UIKit.label(I18n.reader_field(r, "name"), 11 if Shape.low() else 13, Color(UIKit.INK, 0.8) if locked else UIKit.INK)
+	# A long name is set smaller rather than cut: "Le Serpentai…" on a phone. One of several
+	# words that would have to be very small goes on two lines at the size of the others, and
+	# the picture gives it the second.
 	var px := name_.get_theme_font_size("font_size")
-	# A name of several words goes on two lines before it goes that small.
 	var face := name_.get_theme_font("font")
 	if face.get_string_size(name_.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > size.x:
-		px = 10
 		name_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_.add_theme_constant_override("line_spacing", -3)
-	while px > 8 and name_.autowrap_mode == TextServer.AUTOWRAP_OFF and name_.get_theme_font("font").get_string_size(name_.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x:
+		name_.add_theme_constant_override("line_spacing", -4)
+		var lines := roundi(face.get_multiline_string_size(name_.text, HORIZONTAL_ALIGNMENT_CENTER, size.x, px).y / face.get_height(px))
+		(col.get_child(0) as Control).custom_minimum_size.y -= (lines - 1) * (face.get_height(px) - 4.0)
+	while px > 8 and name_.autowrap_mode == TextServer.AUTOWRAP_OFF and face.get_string_size(name_.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x:
 		px -= 1
 	name_.add_theme_font_size_override("font_size", px)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -200,7 +202,7 @@ func _show(i: int) -> void:
 	for n in r.get("deck", []):
 		var c: Dictionary = Content.get_card(str(n))
 		if not c.is_empty():
-			var face := UIKit.big_card(c, 0.68 if low else 1.12)
+			var face := UIKit.big_card(c, 0.68 if low else 0.98)
 			cards.add_child(face)
 	_about.add_child(cards)
 	if locked:

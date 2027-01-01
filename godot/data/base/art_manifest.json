@@ -792,7 +792,7 @@
     "mark/a-long-white-line": {
       "display": "A Long White Line",
       "file": "",
-      "flavor": "Whatever you speak first restores +1.",
+      "flavor": "Whatever you speak first restores +5.",
       "kind": "mark",
       "mark_kind": "SCAR",
       "notes": "",
@@ -812,7 +812,7 @@
     "mark/a-split-knuckle": {
       "display": "A Split Knuckle",
       "file": "",
-      "flavor": "The first card with no element in a reading restores +2.",
+      "flavor": "The first card with no element in a reading restores +5.",
       "kind": "mark",
       "mark_kind": "SCAR",
       "notes": "",
@@ -862,7 +862,7 @@
     "mark/a-twelve-point-star": {
       "display": "A Twelve-Point Star",
       "file": "",
-      "flavor": "Whatever you speak last restores +2.",
+      "flavor": "Whatever you speak last restores +5.",
       "kind": "mark",
       "mark_kind": "TATTOO",
       "notes": "",

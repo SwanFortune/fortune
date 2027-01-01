@@ -162,7 +162,7 @@ func card_flavor(card: Dictionary) -> String:
 
 
 ## What a card SOUNDS LIKE when it is said out loud — "pour the tea" against the
-## name "Pour The Tea". Every card carries one; see UIKit.spoken_line().
+## name "Pour The Tea". Every card carries one; see UIKit.spoken_pieces().
 ##
 ## Lowercase and without punctuation on purpose: these are clauses that get
 ## joined into one sentence, not titles.

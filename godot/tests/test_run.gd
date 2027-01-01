@@ -316,8 +316,13 @@ func _test_the_ladder() -> void:
 		check(int(s["turns"]) <= last_turns,
 			"level %s should not give more readings than the rung below it" % rung.get("n"))
 		check(int(s["turns"]) >= 1, "no level may leave an encounter with no readings in it")
-		check(int(s["max"]) >= last_max,
-			"level %s should not ask for less composure than the rung below it" % rung.get("n"))
+		# A rung may ask for less only if that same rung takes something away: a reading out
+		# of five is worth more than one out of seven was, and a card out of the hand with
+		# it, and neither comes in halves. tests/test_evenings.gd plays the top of the
+		# ladder against the bottom, which is where "harder" is measured.
+		var takes: bool = rung.get("fx", {}).has("turns_sub") or rung.get("fx", {}).has("hand_sub")
+		check(int(s["max"]) >= last_max or takes,
+			"level %s asks for less composure than the rung below it, and takes nothing for it" % rung.get("n"))
 		# A rung's fractions must survive the fold. JSON hands every number over
 		# as a float, so a key folded as an amount turns a 1.1 multiplier into 1
 		# — a rung that silently does nothing, which is what this whole ladder was
@@ -460,7 +465,8 @@ func _test_the_ladder_reaches_everybody() -> void:
 	the_run.state = the_run.fresh("ladder", 5)
 	the_run.pick_reader(0)
 	var b: Dictionary = the_run.scale_boss(content.boss)
-	check(int(b["max"]) > int(content.boss["max"]) and int(b["turns"]) < int(content.boss["turns"]), "the Mayor at level 5 is the Mayor at level 0")
+	# What each of his readings has to restore: the hardest week takes one away from him.
+	check(float(b["max"]) / int(b["turns"]) > float(content.boss["max"]) / int(content.boss["turns"]) and int(b["turns"]) < int(content.boss["turns"]), "the Mayor at level 5 is the Mayor at level 0")
 	the_run.start_fight({"kind": "elite", "sitter": the_run.elite_of(content.sitters[0], true), "quirk": content.signs[0]})
 	var f: Dictionary = the_run.state["f"]
 	check(int(f["energy"]) == int(f["energyMax"]) - 1, "the first reading should have an energy fewer, has %d of %d" % [f["energy"], f["energyMax"]])
